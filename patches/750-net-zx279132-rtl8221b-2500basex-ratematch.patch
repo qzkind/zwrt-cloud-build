@@ -1,0 +1,127 @@
+From: WorkBuddy <dev@zte-openwrt.local>
+Subject: [PATCH] net: phy: realtek: force 2500base-x rate-matching on ZX279132 G7615 LAN1
+
+Root cause of G7615 V1 (ZX279132) LAN1 RX=0 / no DHCP:
+
+LAN1 is a 2.5G copper/SFP combo port wired as:
+
+    XMAC1 -> XPCS1 -> Uni-SerDes Lane1 -> RTL8221B-VB-CG (C45 MDIO0:01)
+
+On ZX279132 the ZTE driver hard-codes XPCS1 PCS_MODE=0 (2500BASE-X,
+3.125G line rate) and Uni-SerDes Lane1 uses the 2500base-x profile, so
+the SoC side of the serial link is ALWAYS 2500base-x regardless of the
+negotiated copper speed (723-net-zx279132-g7615-wired-bringup.patch).
+
+The RTL8221B side, however, is configured by rtl822x_set_serdes_option_mode()
+into RTL822X_VND1_SERDES_OPTION_MODE_2500BASEX_SGMII (option = 0) because
+the G7615 nppt node advertises both 2500BASEX and SGMII. In that dual-mode
+option the PHY switches its host SerDes to SGMII (0x7580 ctrl3 mode = 0x02,
+1.25G) when the copper link negotiates 1G.
+
+Result: SoC side 3.125G vs PHY side 1.25G -> serial link never locks,
+NPPT_GLB_LINK_STATUS (0x84) BIT(1) stays 0, and XMAC1 RX stays 0 while TX
+works. Observed on device:
+
+  Uni SerDes lane 1 2500base-x profile ready, status 0xffff7471/0x11
+  RTL822x SerDes armed: mode=0 force=1 75b5=0xe086 7580=0x9402 hold=-110
+  XMAC1 sgmii XPCS link down after Uni-SerDes rearm (0x84=0x0 ...)
+  ethtool -S lan1: xmac_rx_frames=0 cpu_rx_packets=0 sopc_ready=0
+
+  (7580=0x9402 -> ctrl3 mode = 0x02 = SGMII, confirming the mismatch)
+
+Live-device confirmation (G7615 V1, ZWRT 25.12-SNAPSHOT-261224):
+
+  mdio 14f01000.mdio mmd 1:30 raw 0x697a   -> 0x0000  (option = 2500BASEX_SGMII)
+  mdio 14f01000.mdio mmd 1:30 raw 0x7580   -> 0x9402  (ctrl3 mode = 0x02 = SGMII 1.25G)
+  ethtool -S lan1: cpu_rx_packets=0 xmac_rx_frames=0 sopc_ready=0 (TX works)
+
+  # runtime proof that option=2500BASEX is the right fix:
+  mdio 14f01000.mdio mmd 1:30 raw 0x697a 0x0002   # force option = 2500BASEX
+  mdio 14f01000.mdio mmd 1:30 raw 0x7580          # -> 0x9416 (ctrl3 = 0x16 = 2500base-x 3.125G)
+
+  # after `ip link set lan1 down; ip link set lan1 up`, config_init runs
+  # rtl822x_set_serdes_option_mode() again and reverts option to 0x0000,
+  # ctrl3 back to 0x9402 -> confirms the fix must live in the driver.
+
+Fix: force the RTL8221B SerDes option to 2500BASE-X rate-adapter mode
+(option = 2) on ZX279132, so the host SerDes stays at 2500base-x and
+rate-matches 1G/2.5G copper instead of switching to SGMII. This also
+makes rtl822xb_get_rate_matching() return RATE_MATCH_PAUSE, so phylink
+keeps 2500base-x for a 1G link and matches the SoC-side PCS_MODE=0.
+
+Signed-off-by: WorkBuddy <dev@zte-openwrt.local>
+---
+--- a/drivers/net/phy/realtek/realtek_main.c
++++ b/drivers/net/phy/realtek/realtek_main.c
+@@ -2197,6 +2197,33 @@ static int rtl822x_zte_config_init(struct phy_device *phydev, bool gen1)
+ 	ret = rtl822x_set_serdes_option_mode(phydev, gen1);
+ 	if (ret < 0)
+ 		return ret;
+ 
++	/*
++	 * ZX279132 (G7615 V1): LAN1 is a XMAC1/XPCS1/Uni-SerDes Lane1 ->
++	 * RTL8221B 2.5G combo port. XPCS1 is hard-coded PCS_MODE=0
++	 * (2500BASE-X, 3.125G) and Uni-SerDes Lane1 uses the 2500base-x
++	 * profile, so the SoC side of the serial link is always 2500base-x.
++	 *
++	 * Keep the PHY host SerDes in 2500base-x rate-adapter mode
++	 * (option = 2500BASEX) instead of the dual 2500BASEX/SGMII mode:
++	 * in the dual mode a 1G copper link switches the host SerDes to
++	 * SGMII (1.25G, 0x7580 ctrl3 mode 0x02), which cannot lock against
++	 * the SoC's 3.125G link, leaving NPPT 0x84 BIT(1) at 0 and XMAC1
++	 * RX at 0. With option = 2500BASEX, rtl822xb_get_rate_matching()
++	 * returns RATE_MATCH_PAUSE and phylink keeps 2500base-x for 1G.
++	 */
++	if (of_machine_is_compatible("zte,zx279132")) {
++		ret = phy_modify_mmd(phydev, MDIO_MMD_VEND1,
++				     RTL822X_VND1_SERDES_OPTION,
++				     RTL822X_VND1_SERDES_OPTION_MODE_MASK,
++				     RTL822X_VND1_SERDES_OPTION_MODE_2500BASEX);
++		if (ret < 0)
++			return ret;
++	}
++
+ 	/*
+ 	 * On ZTE ZX279132/ZX279133 cold boot (and boards without a dedicated
+ 	 * PHY reset GPIO such as G7615/G7615V2), RTL8226/RTL8226B/RTL8221B
+ 	 * host-side SerDes stays silent or stuck in HiSGMII until
+ 	 * 30.0x75b5[3:0] == 8 is latched via OEM PHY_HOLD (31.0xa400 BIT(14)).
+	 * Preserve the SerDes option mode chosen above so 2500BASE-X-only
+	 * rate-adapter boards (e.g. G7615AV5 behind ZX279201A) stay intact.
+	 */
+ 	if (is_zte &&
+ 	    (test_bit(PHY_INTERFACE_MODE_2500BASEX, phydev->possible_interfaces) ||
+ 	     test_bit(PHY_INTERFACE_MODE_SGMII, phydev->possible_interfaces))) {
+ 		int new_opt = phy_read_mmd(phydev, MDIO_MMD_VEND1,
+ 					   RTL822X_VND1_SERDES_OPTION);
+ 		u16 mode;
+ 		bool opt_changed;
+ 
+ 		if (new_opt < 0)
+ 			return new_opt;
+ 
+ 		mode = new_opt & RTL822X_VND1_SERDES_OPTION_MODE_MASK;
+ 		opt_changed = old_opt < 0 ||
+ 			      (old_opt & RTL822X_VND1_SERDES_OPTION_MODE_MASK) != mode;
+ 
+ 		ret = rtl822xb_zte_arm_serdes(phydev, mode, opt_changed);
+ 		if (ret < 0)
+ 			return ret;
+ 
+ 		if (phydev->interface == PHY_INTERFACE_MODE_2500BASEX ||
+ 		    phydev->interface == PHY_INTERFACE_MODE_SGMII) {
+ 			/*
+ 			 * Disable SerDes in-band AN (SDS 0x02=0x71d0) right
+ 			 * after waking LPOWER so both initial 2500BASE-X
+ 			 * bring-up and same-mode SGMII ifdown/ifup match
+ 			 * XPCS's out-of-band (BMCR_ANENABLE=0) polarity.
+ 			 */
+ 			ret = rtl822x_config_inband(phydev,
+ 						    LINK_INBAND_DISABLE);
+ 			if (ret < 0)
+ 				return ret;
+ 		}
+ 	}
+ 
+ 	return 0;
+ }
