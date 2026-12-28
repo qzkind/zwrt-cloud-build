@@ -36,7 +36,7 @@ jobs:
         working-directory: zwrt
         run: |
           make -j$(nproc) tools/install toolchain/install
-          make -j$(nproc) target/linux/prepare V=s
+          make -j$(nproc) target/linux/compile V=s
 
       - name: Build mtd-rw.ko
         working-directory: zwrt
@@ -52,14 +52,7 @@ jobs:
           CROSS="$ZWRT_ROOT/$TC_DIR/bin/aarch64-openwrt-linux-musl-"
           echo "CROSS=$CROSS"
           ls "$ZWRT_ROOT/$TC_DIR/bin/" | grep -E "aarch64.*gcc$" || true
-          # 生成内核 .config（OpenWrt target config）
-          cp target/linux/zte/zx279133/config-7.3 "$LINUX_DIR/.config"
-          for gc in target/linux/generic/config-7.3 target/linux/generic/config-7.*; do
-            [ -f "$gc" ] && cat "$gc" >> "$LINUX_DIR/.config"
-          done
-          make -C "$LINUX_DIR" ARCH=arm64 CROSS_COMPILE="$CROSS" olddefconfig
-          # 生成编译外部模块所需的头文件（asm-offsets.h 等）
-          make -C "$LINUX_DIR" ARCH=arm64 CROSS_COMPILE="$CROSS" modules_prepare
+          # target/linux/compile 已生成内核 .config + Module.symvers + 生成头文件，直接编译外部模块
           git clone --depth=1 https://github.com/jclehner/mtd-rw.git /tmp/mtd-rw
           make -C "$LINUX_DIR" ARCH=arm64 CROSS_COMPILE="$CROSS" \
                M=/tmp/mtd-rw CONFIG_MTD_RW=m modules
