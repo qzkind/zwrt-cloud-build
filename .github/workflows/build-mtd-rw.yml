@@ -42,16 +42,22 @@ jobs:
         working-directory: zwrt
         run: |
           set -x
+          ZWRT_ROOT=$(pwd)
           # 定位 target 内核源码目录（排除 toolchain 自带的 linux headers）
           LINUX_DIR=$(find build_dir/target-* -maxdepth 4 -type d -name "linux-7.3.10" | head -1)
           [ -z "$LINUX_DIR" ] && LINUX_DIR=$(find build_dir -maxdepth 5 -type d -name "linux-7.3.10" -not -path "*toolchain*" | head -1)
           echo "LINUX_DIR=$LINUX_DIR"
-          # 定位交叉工具链前缀
+          # 定位交叉工具链前缀（绝对路径，避免 make 切目录后找不到）
           TC_DIR=$(find staging_dir -maxdepth 2 -type d -name "toolchain-*" | head -1)
-          echo "TC_DIR=$TC_DIR"
-          CROSS="$TC_DIR/bin/aarch64-openwrt-linux-musl-"
+          CROSS="$ZWRT_ROOT/$TC_DIR/bin/aarch64-openwrt-linux-musl-"
           echo "CROSS=$CROSS"
-          ls "$TC_DIR/bin/" | grep -E "aarch64.*gcc" || true
+          ls "$ZWRT_ROOT/$TC_DIR/bin/" | grep -E "aarch64.*gcc$" || true
+          # 生成内核 .config（OpenWrt target config）
+          cp target/linux/zte/zx279133/config-7.3 "$LINUX_DIR/.config"
+          for gc in target/linux/generic/config-7.3 target/linux/generic/config-7.*; do
+            [ -f "$gc" ] && cat "$gc" >> "$LINUX_DIR/.config"
+          done
+          make -C "$LINUX_DIR" ARCH=arm64 CROSS_COMPILE="$CROSS" olddefconfig
           # 生成编译外部模块所需的头文件（asm-offsets.h 等）
           make -C "$LINUX_DIR" ARCH=arm64 CROSS_COMPILE="$CROSS" modules_prepare
           git clone --depth=1 https://github.com/jclehner/mtd-rw.git /tmp/mtd-rw
