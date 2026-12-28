@@ -6,7 +6,6 @@ on:
     paths:
       - 'configs/**'
       - 'patches/**'
-      - '.github/workflows/**'
   workflow_dispatch:
     inputs:
       config_file:
