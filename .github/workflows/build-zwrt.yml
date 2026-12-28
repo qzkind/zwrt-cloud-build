@@ -78,12 +78,11 @@ jobs:
             zwrt-ccache-${{ hashFiles('configs/**') }}-
             zwrt-ccache-
 
-      - name: Apply ZX279132 RTL8221B rate-match patch (750, optional)
+      - name: Apply custom patches
         run: |
-          cp patches/750-net-zx279132-rtl8221b-2500basex-ratematch.patch \
-             zwrt/target/linux/zte/patches-7.3/ || true
+          cp patches/*.patch zwrt/target/linux/zte/patches-7.3/ || true
           echo "=== patches-7.3 末尾相关补丁 ==="
-          ls zwrt/target/linux/zte/patches-7.3/ | grep -E "^(723|728|733|734|741|750)" || true
+          ls zwrt/target/linux/zte/patches-7.3/ | grep -E "^(723|728|733|734|741|750|751)" || true
 
       - name: Add custom feeds / plugins (optional)
         working-directory: zwrt
@@ -152,5 +151,6 @@ jobs:
             - Source: `fxfall/ZWRT@next` (`${{ steps.zwrt.outputs.sha }}`)
             - Config: `${{ inputs.config_file || 'configs/my.config' }}`
             - 目标机型: ZTE ZXHN G100 (ZX279132) — 恢复 lan5 SFP 光电 Combo 口
-            - 额外补丁: `patches/750-net-zx279132-rtl8221b-2500basex-ratematch.patch` (ZX279132 RTL8221B rate-match, 对 SFP 口无影响、对 2.5G 电口模式有益)
+            - 补丁 750: ZX279132 RTL8221B rate-match（对 SFP 口无影响、对 2.5G 电口模式有益）
+            - 补丁 751: 10GBASE-R XPCS 补全 PSEQ Power-Good 轮询 + SPEED_SEL(10G) 置位，修复 lan5 SFP+ 10G 链路无法建立 PCS 同步
           files: release/*
