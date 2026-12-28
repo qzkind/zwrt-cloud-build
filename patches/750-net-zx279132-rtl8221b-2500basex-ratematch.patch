@@ -53,7 +53,7 @@ Signed-off-by: WorkBuddy <dev@zte-openwrt.local>
 ---
 --- a/drivers/net/phy/realtek/realtek_main.c
 +++ b/drivers/net/phy/realtek/realtek_main.c
-@@ -2218,48 +2218,71 @@ static int rtl822x_zte_config_init(struct phy_device *phydev, bool gen1)
+@@ -2537,48 +2537,71 @@ static int rtl822x_zte_config_init(struct phy_device *phydev, bool gen1)
  	ret = rtl822x_set_serdes_option_mode(phydev, gen1);
  	if (ret < 0)
  		return ret;
@@ -101,7 +101,7 @@ Signed-off-by: WorkBuddy <dev@zte-openwrt.local>
  			return new_opt;
  
  		mode = new_opt & RTL822X_VND1_SERDES_OPTION_MODE_MASK;
- 		opt_changed = old_opt < 0 ||
+ 		opt_changed = oem_patched || old_opt < 0 ||
  			      (old_opt & RTL822X_VND1_SERDES_OPTION_MODE_MASK) != mode;
  
  		ret = rtl822xb_zte_arm_serdes(phydev, mode, opt_changed);
