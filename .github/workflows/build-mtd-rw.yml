@@ -42,15 +42,18 @@ jobs:
         working-directory: zwrt
         run: |
           set -x
-          LINUX_DIR=$(find build_dir -maxdepth 5 -type d -name "linux-7.3.10" | head -1)
-          [ -z "$LINUX_DIR" ] && LINUX_DIR=$(find build_dir -maxdepth 5 -type d -name "linux-*" | head -1)
+          # 定位 target 内核源码目录（排除 toolchain 自带的 linux headers）
+          LINUX_DIR=$(find build_dir/target-* -maxdepth 4 -type d -name "linux-7.3.10" | head -1)
+          [ -z "$LINUX_DIR" ] && LINUX_DIR=$(find build_dir -maxdepth 5 -type d -name "linux-7.3.10" -not -path "*toolchain*" | head -1)
           echo "LINUX_DIR=$LINUX_DIR"
-          TC_BIN=$(find staging_dir -maxdepth 6 -type d -path "*toolchain*/bin" | head -1)
-          echo "TC_BIN=$TC_BIN"
-          GCC=$(ls "$TC_BIN"/*-gcc 2>/dev/null | head -1)
-          echo "GCC=$GCC"
-          CROSS="${GCC%gcc}"
+          # 定位交叉工具链前缀
+          TC_DIR=$(find staging_dir -maxdepth 2 -type d -name "toolchain-*" | head -1)
+          echo "TC_DIR=$TC_DIR"
+          CROSS="$TC_DIR/bin/aarch64-openwrt-linux-musl-"
           echo "CROSS=$CROSS"
+          ls "$TC_DIR/bin/" | grep -E "aarch64.*gcc" || true
+          # 生成编译外部模块所需的头文件（asm-offsets.h 等）
+          make -C "$LINUX_DIR" ARCH=arm64 CROSS_COMPILE="$CROSS" modules_prepare
           git clone --depth=1 https://github.com/jclehner/mtd-rw.git /tmp/mtd-rw
           make -C "$LINUX_DIR" ARCH=arm64 CROSS_COMPILE="$CROSS" \
                M=/tmp/mtd-rw CONFIG_MTD_RW=m modules
