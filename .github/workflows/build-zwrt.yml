@@ -74,6 +74,7 @@ jobs:
           path: |
             zwrt/.ccache
             zwrt/dl
+            !zwrt/dl/go-mod-cache
           key: zwrt-ccache-${{ hashFiles('configs/**') }}-${{ github.run_id }}
           restore-keys: |
             zwrt-ccache-${{ hashFiles('configs/**') }}-
@@ -148,7 +149,10 @@ jobs:
         working-directory: zwrt
         run: |
           make download -j$(nproc)
-          find dl -size -1024c -exec rm -f {} \;
+          # 仅清理 dl/ 顶层残留的残缺下载（HTML 错误页/半截文件），
+          # 不得递归删除 dl/go-mod-cache/ 内 <1KB 的合法 Go 源码小文件，
+          # 否则会破坏 Go 模块缓存，导致 ddns-go/xray-core 编译报 undefined 符号。
+          find dl -maxdepth 1 -type f -size -1024c -exec rm -f {} \;
 
       - name: Build firmware
         working-directory: zwrt
