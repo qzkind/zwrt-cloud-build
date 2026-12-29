@@ -1,7 +1,10 @@
 # PPPoE 客户端网段 forward 放行（chain-pre/forward）
 # 修复：PPPoE 客户端拨号成功但上不了网（防火墙丢包）
-# IPv4 + IPv6 双栈放行（IPv6 前缀与 pppoe-accounts.ipv6_prefix 一致）
+# IPv4：客户端私网段；IPv6：按会话接口 ppp0..pppN 放行（全局前缀动态，无法静态匹配地址）
+# 接口匹配 ppp?/ppp?? 精确覆盖 ppp0..ppp99，排除上游 pppoe-wan。
 ip saddr 192.168.20.0/24 accept
 ip daddr 192.168.20.0/24 accept
-ip6 saddr fd00:1::/64 accept
-ip6 daddr fd00:1::/64 accept
+iifname "ppp?" accept
+iifname "ppp??" accept
+oifname "ppp?" accept
+oifname "ppp??" accept

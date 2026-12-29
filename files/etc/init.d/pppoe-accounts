@@ -16,6 +16,7 @@ PPPOE_CFG=/etc/config/pppoe
 extra_command "gen" "Regenerate pap-secrets from UCI"
 extra_command "gen_options" "Regenerate pppoe-server-options IPv6 section"
 extra_command "gen_ipv6up" "Regenerate ipv6-up hook"
+extra_command "gen_ra" "Regenerate pppoe-ra.conf"
 extra_command "sync_server" "Sync server settings into /etc/config/pppoe"
 extra_command "srv_status" "Dump accounts + server settings as JSON"
 
@@ -24,12 +25,38 @@ load_cfg() {
 	config_load pppoe-accounts
 	config_get_bool DUAL pppoe_accounts dual_stack 1
 	config_get_bool FREEAUTH pppoe_accounts free_auth 1
-	config_get PFX pppoe_accounts ipv6_prefix 'fd00:1::/64'
-	PFX="${PFX%%/*}"
-	# 去掉末尾冒号, 得到前缀主体(如 fd00:1), 供后续拼接 ::IFID
-	while [ "${PFX%:}" != "$PFX" ]; do PFX="${PFX%:}"; done
-	PREFIX="$PFX"
+	# ipv6_prefix: 'auto' 从 WAN 的 PD 前缀动态取第 1 个 /64（全局 IPv6 双栈），
+	#              或显式静态前缀如 'fd00:1::/64'（ULA 私网，向后兼容）。
+	config_get PFX pppoe_accounts ipv6_prefix 'auto'
 	config_get IFID pppoe_accounts ipv6_local_ifid 1
+}
+
+# 解析 PPPoE 客户端前缀主体（无 '::' 和 '/64' 后缀）。
+# auto 模式：从 br-lan 全局地址取 PD 前缀，取第 1 个 /64（第 4 组 hextet +1）；
+#            无全局前缀时回退 ULA fd00:1。
+# 静态模式：直接使用 ipv6_prefix（去 /64 与末尾冒号）。
+# 结果写入全局变量 PREFIX。
+resolve_prefix() {
+	local addr base g1 g2 g3 g4 rest
+	if [ "$PFX" != "auto" ]; then
+		PREFIX="${PFX%%/*}"
+		while [ "${PREFIX%:}" != "$PREFIX" ]; do PREFIX="${PREFIX%:}"; done
+		return 0
+	fi
+	addr=$(ip -6 addr show br-lan 2>/dev/null | awk '/scope global/ && $2 !~ /^fd/ && $2 !~ /^fe80/ {print $2; exit}')
+	if [ -n "$addr" ]; then
+		base="${addr%%/*}"
+		base="${base%%::*}"
+		g1="${base%%:*}"; rest="${base#*:}"
+		g2="${rest%%:*}"; rest="${rest#*:}"
+		g3="${rest%%:*}"; g4="${rest#*:}"
+		g4=$((0x$g4 + 1))
+		g4=$(printf '%x' "$g4")
+		PREFIX="$g1:$g2:$g3:$g4"
+	else
+		PREFIX="fd00:1"
+	fi
+	return 0
 }
 
 # 单个账号 -> pap-secrets 行 (账号/密码/固定IP)
@@ -122,25 +149,70 @@ gen_ipv6up() {
 	load_cfg
 	if [ "$DUAL" = "1" ]; then
 		mkdir -p /etc/ppp
-		cat > "$V6UP" <<EOF
+		# 生成运行时动态解析前缀的 ipv6-up：PD 前缀在拨号成功后才就绪，
+		# 故脚本在会话建立时（$1=接口名）现场解析前缀，而非生成时硬编码。
+		cat > "$V6UP" <<'V6UPEOF'
 #!/bin/sh
-# 由 pppoe-accounts 生成: PPPoE 会话 IPv6 建立后配置服务器端全局地址 (\$1=接口名)
-[ -n "\$1" ] || exit 0
-ip -6 addr add ${PREFIX}::${IFID}/64 dev "\$1" 2>/dev/null
-ip -6 route replace ${PREFIX}::/64 dev "\$1" 2>/dev/null
+# PPPoE 会话 IPv6 建立后配置服务器端全局地址（$1=接口名）
+[ -n "$1" ] || exit 0
+IFNAME="$1"
+IFID="$(uci -q get pppoe-accounts.pppoe_accounts.ipv6_local_ifid 2>/dev/null || echo 1)"
+PFX="$(uci -q get pppoe-accounts.pppoe_accounts.ipv6_prefix 2>/dev/null || echo auto)"
+
+PREFIX=""
+if [ "$PFX" != "auto" ]; then
+	PREFIX="${PFX%%/*}"
+	while [ "${PREFIX%:}" != "$PREFIX" ]; do PREFIX="${PREFIX%:}"; done
+else
+	addr=$(ip -6 addr show br-lan 2>/dev/null | awk '/scope global/ && $2 !~ /^fd/ && $2 !~ /^fe80/ {print $2; exit}')
+	if [ -n "$addr" ]; then
+		base="${addr%%/*}"
+		base="${base%%::*}"
+		g1="${base%%:*}"; rest="${base#*:}"
+		g2="${rest%%:*}"; rest="${rest#*:}"
+		g3="${rest%%:*}"; g4="${rest#*:}"
+		g4=$((0x$g4 + 1))
+		g4=$(printf '%x' "$g4")
+		PREFIX="$g1:$g2:$g3:$g4"
+	else
+		PREFIX="fd00:1"
+	fi
+fi
+
+ip -6 addr add "${PREFIX}::${IFID}/64" dev "$IFNAME" 2>/dev/null
+ip -6 route replace "${PREFIX}::/64" dev "$IFNAME" 2>/dev/null
 exit 0
-EOF
-		cat > "$V6DOWN" <<EOF
+V6UPEOF
+		cat > "$V6DOWN" <<'V6DOWNEOF'
 #!/bin/sh
-# 由 pppoe-accounts 生成: PPPoE 会话 IPv6 关闭后清理服务器端全局地址 (\$1=接口名)
-[ -n "\$1" ] || exit 0
-ip -6 addr del ${PREFIX}::${IFID}/64 dev "\$1" 2>/dev/null
+# PPPoE 会话 IPv6 关闭后兜底清理（ppp 接口 down 时内核自动释放地址）
+[ -n "$1" ] || exit 0
+ip -6 addr flush dev "$1" scope global 2>/dev/null
 exit 0
-EOF
+V6DOWNEOF
 		chmod 755 "$V6UP" "$V6DOWN"
 	else
 		rm -f "$V6UP" "$V6DOWN" /etc/ppp/ipv6-up.d/99-pppoe-server
 	fi
+}
+
+# 生成 pppoe-ra.conf（独立 dnsmasq 只发 RA/SLAAC 给 PPPoE 会话接口）。
+# 前缀与 ipv6-up 保持一致：auto 时动态取 PD 前缀第 1 个 /64，静态时用配置值。
+gen_ra() {
+	load_cfg
+	[ "$DUAL" = "1" ] || { rm -f /etc/ppp/pppoe-ra.conf; return 0; }
+	resolve_prefix
+	mkdir -p /etc/ppp
+	cat > /etc/ppp/pppoe-ra.conf <<RAEOF
+# 由 pppoe-accounts 生成: PPPoE 服务器 IPv6 RA（SLAAC）
+port=0
+bind-dynamic
+interface=ppp*
+except-interface=pppoe*
+enable-ra
+dhcp-range=${PREFIX}::,ra-only,64
+log-dhcp
+RAEOF
 }
 
 # 把服务器通用设置同步到 /etc/config/pppoe 的 pppoe_server 'server' 段，
@@ -218,6 +290,7 @@ start() {
 	gen >/dev/null 2>&1
 	gen_options
 	gen_ipv6up
+	gen_ra
 	sync_server
 }
 
@@ -225,6 +298,7 @@ reload() {
 	gen >/dev/null 2>&1
 	gen_options
 	gen_ipv6up
+	gen_ra
 	sync_server
 	[ -x /etc/init.d/pppoe-server ] && /etc/init.d/pppoe-server restart >/dev/null 2>&1
 	[ -x /etc/init.d/pppoe-ra ] && /etc/init.d/pppoe-ra restart >/dev/null 2>&1

@@ -3,7 +3,9 @@ config pppoe_accounts 'pppoe_accounts'
 	option free_auth '1'
 	# --- IPv4/IPv6 双栈 ---
 	option dual_stack '1'
-	option ipv6_prefix 'fd00:1::/64'
+	# ipv6_prefix: 'auto' = 从 WAN 的 DHCPv6-PD 全局前缀动态取第 1 个 /64（客户端拿到运营商全局 IPv6，可直接访问公网）；
+	#              显式静态前缀（如 'fd00:1::/64'）= ULA 私网 IPv6，向后兼容。
+	option ipv6_prefix 'auto'
 	option ipv6_local_ifid '1'
 	# --- PPPoE 服务器通用设置 (同步到 /etc/config/pppoe) ---
 	# interface 用实际桥接口名 br-lan；localip 必须独立网段，避开 br-lan 的 192.168.1.1
