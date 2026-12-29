@@ -1,0 +1,20 @@
+{
+	"luci-app-apex": {
+		"description": "Grant access to feiniao (apex) proxy",
+		"read": {
+			"uci": [ "apex" ],
+			"file": {
+				"/etc/init.d/apex srv_status": [ "exec" ]
+			}
+		},
+		"write": {
+			"uci": [ "apex" ],
+			"file": {
+				"/etc/init.d/apex start": [ "exec" ],
+				"/etc/init.d/apex stop": [ "exec" ],
+				"/etc/init.d/apex restart": [ "exec" ],
+				"/etc/init.d/apex gen_config": [ "exec" ]
+			}
+		}
+	}
+}

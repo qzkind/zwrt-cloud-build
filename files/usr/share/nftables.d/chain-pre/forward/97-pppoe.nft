@@ -1,0 +1,4 @@
+# PPPoE 客户端网段 forward 放行（chain-pre/forward）
+# 修复：PPPoE 客户端拨号成功但上不了网（防火墙丢包）
+ip saddr 192.168.20.0/24 accept
+ip daddr 192.168.20.0/24 accept

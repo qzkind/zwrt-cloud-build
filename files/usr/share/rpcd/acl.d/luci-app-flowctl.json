@@ -1,0 +1,18 @@
+{
+	"luci-app-flowctl": {
+		"description": "Grant access to flow control / policy routing",
+		"read": {
+			"uci": [ "flowctl" ],
+			"file": {
+				"/etc/init.d/flowctl srv_status": [ "exec" ]
+			}
+		},
+		"write": {
+			"uci": [ "flowctl", "mwan3" ],
+			"file": {
+				"/etc/init.d/flowctl apply": [ "exec" ],
+				"/etc/init.d/flowctl gen": [ "exec" ]
+			}
+		}
+	}
+}

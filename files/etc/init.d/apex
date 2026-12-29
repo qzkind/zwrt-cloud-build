@@ -1,0 +1,230 @@
+#!/bin/sh /etc/rc.common
+# 飞鸟(apex) - Mihomo Meta 7.5.1 定制客户端
+# 支持两种模式:
+#   - subscribe: 粘贴飞鸟订阅链接(subscribe_url 或 access_token), 生成标准 Mihomo
+#                config.yaml(proxy-providers 订阅 + external-controller), apex 拉订阅运行。
+#   - openwrt : 飞鸟账号认证模式(apex -apex-openwrt), 需飞鸟账号邮箱/密码登录。
+# start/stop/restart/srv_status/gen_config 输出 JSON 供前端解析。
+START=95
+STOP=11
+
+APEX=/usr/bin/apex
+APEX_DIR=/root/.config/mihomo
+APEX_CONF=/root/.config/mihomo/config.yaml
+APEX_KEY=/etc/apex.key
+LOG=/tmp/apex.log
+
+EXTRA_COMMANDS="gen_config srv_status"
+EXTRA_HELP="	gen_config	从 UCI 重新生成 config.yaml
+	srv_status	查看服务/订阅/控制器状态"
+
+ensure_key() {
+	[ -s "$APEX_KEY" ] || {
+		openssl rand -hex 32 > "$APEX_KEY" 2>/dev/null
+		chmod 600 "$APEX_KEY" 2>/dev/null
+	}
+}
+
+decrypt_secret() {
+	local v="$1"
+	case "$v" in
+		ENC:*)
+			echo "$v" | sed 's/^ENC://' | openssl enc -d -aes-256-cbc -a -pbkdf2 -pass "file:$APEX_KEY" 2>/dev/null
+			;;
+		*) echo "$v" ;;
+	esac
+}
+
+encrypt_secret() {
+	local v="$1" b
+	[ -n "$v" ] || return 0
+	b="$(printf '%s' "$v" | openssl enc -aes-256-cbc -a -pbkdf2 -pass "file:$APEX_KEY" 2>/dev/null | tr -d '\n')"
+	[ -n "$b" ] && echo "ENC:$b"
+}
+
+apex_pid() {
+	pidof apex 2>/dev/null | awk '{print $1}'
+}
+
+# 生成标准 Mihomo config.yaml(订阅模式)
+gen_config() {
+	. /usr/share/libubox/jshn.sh
+	ensure_key
+	config_load apex
+	local mode sub email pass token mixed ext_ctl secret allow_lan log_level
+	config_get mode apex mode 'subscribe'
+	config_get sub apex subscribe_url ''
+	config_get email apex email ''
+	config_get pass apex password ''
+	config_get token apex access_token ''
+	config_get mixed apex mixed_port '7890'
+	config_get ext_ctl apex ext_ctl '0.0.0.0:9090'
+	config_get secret apex secret ''
+	config_get allow_lan apex allow_lan '0'
+	config_get log_level apex log_level 'info'
+	pass="$(decrypt_secret "$pass")"
+
+	# 密码/订阅 token 明文回写加密(首次保存自动转 ENC:)
+	if [ -n "$pass" ] && [ "${pass#ENC:}" = "$pass" ]; then
+		enc="$(encrypt_secret "$pass")"
+		[ -n "$enc" ] && uci set "apex.apex.password=$enc"
+	fi
+	if [ -n "$token" ] && [ "${token#ENC:}" = "$token" ]; then
+		enc="$(encrypt_secret "$token")"
+		[ -n "$enc" ] && uci set "apex.apex.access_token=$enc"
+	fi
+	uci commit apex 2>/dev/null
+
+	local suburl="$sub"
+	[ -z "$suburl" ] && suburl="$(decrypt_secret "$token")"
+
+	mkdir -p "$APEX_DIR"
+
+	{
+		echo "mixed-port: $mixed"
+		if [ "$allow_lan" = "1" ]; then
+			echo "allow-lan: true"
+		else
+			echo "allow-lan: false"
+		fi
+		echo "mode: rule"
+		echo "log-level: $log_level"
+		echo "ipv6: false"
+		echo "external-controller: $ext_ctl"
+		[ -n "$secret" ] && echo "secret: \"$secret\""
+		echo "profile:"
+		echo "  store-selected: true"
+		echo "  store-fake-ip: true"
+		if [ -n "$suburl" ]; then
+			echo "proxy-providers:"
+			echo "  feiniao:"
+			echo "    type: http"
+			echo "    url: \"$suburl\""
+			echo "    interval: 86400"
+			echo "    path: ./feiniao.yaml"
+			echo "    health-check:"
+			echo "      enable: true"
+			echo "      url: http://www.gstatic.com/generate_204"
+			echo "      interval: 300"
+		fi
+		echo "rules:"
+		echo "  - GEOIP,CN,DIRECT"
+		echo "  - MATCH,feiniao"
+	} > "$APEX_CONF"
+
+	json_init
+	json_add_boolean "ok" 1
+	json_add_string "message" "config.yaml 已生成"
+	json_dump
+}
+
+srv_status() {
+	. /usr/share/libubox/jshn.sh
+	config_load apex
+	local en mode sub mixed ext_ctl secret allow_lan
+	config_get_bool en apex enabled 0
+	config_get mode apex mode 'subscribe'
+	config_get sub apex subscribe_url ''
+	config_get mixed apex mixed_port '7890'
+	config_get ext_ctl apex ext_ctl '0.0.0.0:9090'
+	config_get secret apex secret ''
+	config_get allow_lan apex allow_lan '0'
+
+	local pid running api_ok proxy_count
+	pid="$(apex_pid)"
+	running=0
+	[ -n "$pid" ] && running=1
+
+	api_ok=0
+	proxy_count=0
+	if [ "$running" = "1" ]; then
+		local api_url="http://127.0.0.1:${ext_ctl#*:}"
+		# 带 secret 的 API 查询 /version
+		local hdr=""
+		[ -n "$secret" ] && hdr="-H Authorization:Bearer$secret"
+		if curl -s --max-time 3 $hdr "$api_url/version" 2>/dev/null | grep -q 'version'; then
+			api_ok=1
+		fi
+		# 节点数(带 secret)
+		local pj
+		pj="$(curl -s --max-time 3 $hdr "$api_url/proxies" 2>/dev/null)"
+		if [ -n "$pj" ]; then
+			proxy_count="$(echo "$pj" | grep -o '"name"' | wc -l | tr -d ' ')"
+		fi
+	fi
+
+	json_init
+	json_add_boolean "enabled" "$en"
+	json_add_boolean "running" "$running"
+	json_add_int "pid" "${pid:-0}"
+	json_add_string "mode" "$mode"
+	json_add_string "mixed_port" "$mixed"
+	json_add_string "ext_ctl" "$ext_ctl"
+	json_add_boolean "allow_lan" "$allow_lan"
+	json_add_boolean "api_ok" "$api_ok"
+	json_add_int "proxy_count" "$proxy_count"
+	json_dump
+}
+
+start() {
+	. /usr/share/libubox/jshn.sh
+	json_init
+	if [ ! -x "$APEX" ]; then
+		json_add_boolean "ok" 0
+		json_add_string "error" "未找到 /usr/bin/apex"
+		json_dump
+		return 0
+	fi
+	local pid mode
+	pid="$(apex_pid)"
+	if [ -n "$pid" ]; then
+		json_add_boolean "ok" 1
+		json_add_int "pid" "$pid"
+		json_add_string "message" "已在运行 (pid $pid)"
+		json_dump
+		return 0
+	fi
+	config_load apex
+	config_get mode apex mode 'subscribe'
+	gen_config >/dev/null 2>&1
+
+	if [ "$mode" = "openwrt" ]; then
+		# 飞鸟账号认证模式: 用 -apex-openwrt
+		apex -apex-openwrt -d "$APEX_DIR" >"$LOG" 2>&1 &
+	else
+		apex -d "$APEX_DIR" >"$LOG" 2>&1 &
+	fi
+	sleep 2
+	pid="$(apex_pid)"
+	if [ -n "$pid" ]; then
+		json_add_boolean "ok" 1
+		json_add_int "pid" "$pid"
+		json_add_string "message" "飞鸟已启动 (pid $pid, mode=$mode)"
+	else
+		json_add_boolean "ok" 0
+		json_add_string "error" "启动失败，详见 /tmp/apex.log"
+	fi
+	json_dump
+	return 0
+}
+
+stop() {
+	. /usr/share/libubox/jshn.sh
+	local pid
+	pid="$(apex_pid)"
+	[ -n "$pid" ] && kill "$pid" 2>/dev/null
+	sleep 1
+	pid="$(apex_pid)"
+	[ -n "$pid" ] && kill -9 "$pid" 2>/dev/null
+	json_init
+	json_add_boolean "ok" 1
+	json_add_string "message" "飞鸟已停止"
+	json_dump
+	return 0
+}
+
+restart() {
+	stop >/dev/null 2>&1
+	sleep 1
+	start
+}

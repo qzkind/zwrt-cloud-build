@@ -1,0 +1,401 @@
+#!/bin/sh /etc/rc.common
+# 统一 VPN 服务中枢
+# 编排四种协议: WireGuard / OpenVPN / IPsec(strongSwan IKEv1+Xauth) / PPTP
+# 每个协议独立开关、端口、绑定接口与账号池。账号统一 "用户名:密码" 格式。
+START=96
+STOP=10
+
+WG_DIR=/etc/wireguard
+OVPN_DIR=/etc/openvpn
+IPSEC_CONN=/etc/ipsec.d/vpn-server.conf
+IPSEC_SECRETS=/etc/ipsec.d/vpn-server.secrets
+PPTP_CONF=/etc/pptpd.conf
+CHAP=/etc/ppp/chap-secrets
+
+extra_command "gen" "Regenerate all backend configs from UCI"
+extra_command "srv_status" "Show unified VPN status as JSON"
+extra_command "wg_gen" "Regenerate WireGuard config"
+extra_command "ovpn_gen" "Regenerate OpenVPN config + certs"
+extra_command "ipsec_gen" "Regenerate IPsec config"
+extra_command "pptp_gen" "Regenerate PPTP config"
+
+# ---------- 工具 ----------
+# 提取接口首个 IPv4 地址(供绑定接口使用), 空接口返回空
+if_ip() {
+	local if="$1"
+	[ -z "$if" ] && return 0
+	ip -4 addr show dev "$if" 2>/dev/null | awk '/inet /{print $2; exit}' | cut -d/ -f1
+}
+
+_account_list() {
+	# 从 UCI list 读取账号, 输出多行 "user:pass"
+	config_list_foreach "$1" account _echo_acct
+}
+_echo_acct() { echo "$1"; }
+
+# ---------- WireGuard ----------
+wg_gen() {
+	local en port iface addr mtu key
+	config_get_bool en wireguard enabled 0
+	config_get port wireguard listen_port 51820
+	config_get iface wireguard bind_interface ''
+	config_get addr wireguard address '10.253.0.1/24'
+	config_get mtu wireguard mtu 1420
+	config_get key wireguard private_key ''
+
+	mkdir -p "$WG_DIR"
+	# 密钥: 留空则首次生成并持久化
+	if [ -z "$key" ]; then
+		if [ -f "$WG_DIR/wg0.key" ]; then
+			key=$(cat "$WG_DIR/wg0.key")
+		else
+			key=$(wg genkey 2>/dev/null)
+			echo "$key" > "$WG_DIR/wg0.key"
+			chmod 600 "$WG_DIR/wg0.key"
+		fi
+	fi
+
+	cat > "$WG_DIR/wg0.conf" <<EOF
+# 由 vpn 生成 (仅 wg setconf 原生键; Address/MTU 由 ip 命令单独配置)
+[Interface]
+ListenPort = $port
+PrivateKey = $key
+EOF
+	# 对端: "名称:公钥:允许IPs(逗号分隔)"
+	config_list_foreach wireguard peer _wg_peer
+	chmod 600 "$WG_DIR/wg0.conf"
+}
+
+_wg_peer() {
+	local p="$1" name pubkey allowed
+	name="${p%%:*}"; p="${p#*:}"
+	pubkey="${p%%:*}"; allowed="${p#*:}"
+	[ "$p" = "$allowed" ] && allowed=""
+	[ -z "$pubkey" ] && return 0
+	{
+		echo ""
+		echo "[Peer]"
+		[ -n "$name" ] && echo "# $name"
+		echo "PublicKey = $pubkey"
+		[ -n "$allowed" ] && echo "AllowedIPs = $(echo "$allowed" | tr ',' ' ')"
+	} >> "$WG_DIR/wg0.conf"
+}
+
+wg_up() {
+	local addr mtu
+	config_get addr wireguard address '10.253.0.1/24'
+	config_get mtu wireguard mtu 1420
+	ip link del wg0 2>/dev/null
+	ip link add dev wg0 type wireguard || return 1
+	wg setconf wg0 "$WG_DIR/wg0.conf" 2>/dev/null
+	ip addr add "$addr" dev wg0 2>/dev/null
+	ip link set mtu "$mtu" dev wg0 2>/dev/null
+	ip link set wg0 up
+}
+
+wg_down() {
+	ip link del wg0 2>/dev/null
+}
+
+# ---------- OpenVPN ----------
+# 生成 CA / 服务端证书 / tls-crypt 密钥(若不存在)
+ovpn_gen_certs() {
+	mkdir -p "$OVPN_DIR"
+	cd "$OVPN_DIR" || return 1
+	if [ ! -f ca.crt ] || [ ! -f ca.key ]; then
+		openssl req -new -x509 -days 3650 -nodes -newkey rsa:2048 \
+			-keyout ca.key -out ca.crt -subj "/CN=VPN-CA" 2>/dev/null
+		chmod 600 ca.key
+	fi
+	if [ ! -f server.crt ] || [ ! -f server.key ]; then
+		openssl req -new -nodes -newkey rsa:2048 \
+			-keyout server.key -out server.csr -subj "/CN=vpn-server" 2>/dev/null
+		openssl x509 -req -days 3650 -in server.csr -CA ca.crt -CAkey ca.key \
+			-CAcreateserial -out server.crt 2>/dev/null
+		rm -f server.csr
+		chmod 600 server.key
+	fi
+	if [ ! -f ta.key ]; then
+		openvpn --genkey secret ta.key 2>/dev/null
+		chmod 600 ta.key
+	fi
+}
+
+ovpn_gen() {
+	local proto port iface net mask dns cipher laddr
+	config_get proto openvpn proto udp
+	config_get port openvpn port 1194
+	config_get iface openvpn bind_interface ''
+	config_get net openvpn network '10.8.0.0'
+	config_get mask openvpn netmask '255.255.255.0'
+	config_get dns openvpn dns '10.8.0.1'
+	config_get cipher openvpn cipher 'AES-256-GCM'
+
+	ovpn_gen_certs
+	laddr="$(if_ip "$iface")"
+	[ -z "$laddr" ] && laddr="0.0.0.0"
+
+	cat > "$OVPN_DIR/server.conf" <<EOF
+# 由 vpn 生成: 服务端配置
+port $port
+proto $proto
+dev tun
+local $laddr
+
+ca $OVPN_DIR/ca.crt
+cert $OVPN_DIR/server.crt
+key $OVPN_DIR/server.key
+dh none
+tls-crypt $OVPN_DIR/ta.key
+
+server $net $mask
+topology subnet
+keepalive 10 120
+cipher $cipher
+data-ciphers $cipher
+auth SHA256
+tls-version-min 1.2
+
+# 用户名密码认证(客户端无需证书)
+auth-user-pass-verify $OVPN_DIR/checkpsw.sh via-file
+script-security 2
+verify-client-cert none
+username-as-common-name
+
+push "redirect-gateway def1 bypass-dhcp"
+push "dhcp-option DNS $dns"
+status $OVPN_DIR/status.log
+log-append $OVPN_DIR/openvpn.log
+verb 3
+EOF
+	chmod 600 "$OVPN_DIR/server.conf"
+
+	# 账号文件
+	: > "$OVPN_DIR/psw-file"
+	config_list_foreach openvpn account _ovpn_acct
+	chmod 600 "$OVPN_DIR/psw-file"
+
+	# 校验脚本
+	cat > "$OVPN_DIR/checkpsw.sh" <<'EOF'
+#!/bin/sh
+# 校验 OpenVPN 用户名密码(via-file 模式: $1 为临时文件, 第1行用户名第2行密码)
+user=$(sed -n 1p "$1" 2>/dev/null)
+pass=$(sed -n 2p "$1" 2>/dev/null)
+while IFS=: read -r u p; do
+	[ -n "$u" ] || continue
+	[ "$u" = "$user" ] && [ "$p" = "$pass" ] && exit 0
+done < /etc/openvpn/psw-file
+exit 1
+EOF
+	chmod 755 "$OVPN_DIR/checkpsw.sh"
+}
+
+_ovpn_acct() {
+	local a="$1" u p
+	u="${a%%:*}"; p="${a#*:}"
+	[ -n "$u" ] && echo "$u:$p" >> "$OVPN_DIR/psw-file"
+}
+
+ovpn_up() {
+	local proto
+	config_get proto openvpn proto udp
+	openvpn --config "$OVPN_DIR/server.conf" --daemon 2>/dev/null
+}
+
+ovpn_down() {
+	local p
+	for p in $(pgrep -f 'openvpn --config' 2>/dev/null); do
+		kill "$p" 2>/dev/null
+	done
+	sleep 1
+}
+
+# ---------- IPsec (strongSwan IKEv1 + PSK + Xauth) ----------
+ipsec_gen() {
+	local iface addr dns localid psk
+	config_get iface ipsec bind_interface ''
+	config_get addr ipsec address '10.10.10.0/24'
+	config_get dns ipsec dns '10.10.10.1'
+	config_get localid ipsec local_id ''
+	config_get psk ipsec psk 'changeme'
+
+	mkdir -p /etc/ipsec.d
+	local left
+	left="$(if_ip "$iface")"
+	[ -z "$left" ] && left="%any"
+	[ -n "$localid" ] && left="$( [ "$left" = "%any" ] && echo "$localid" || echo "$left" )"
+
+	cat > "$IPSEC_CONN" <<EOF
+# 由 vpn 生成: IKEv1 + PSK + Xauth 服务端
+conn vpn-server
+	keyexchange=ikev1
+	authby=xauthpsk
+	left=$left
+	leftsubnet=0.0.0.0/0
+	leftfirewall=yes
+	right=%any
+	rightsubnet=0.0.0.0/0
+	rightauth=psk
+	rightauth2=xauth
+	rightsourceip=$addr
+	xauth=server
+	auto=add
+EOF
+
+	# secrets: PSK + Xauth 账号
+	{
+		echo ": PSK \"$psk\""
+		config_list_foreach ipsec account _ipsec_acct
+	} > "$IPSEC_SECRETS"
+	chmod 600 "$IPSEC_SECRETS"
+}
+
+_ipsec_acct() {
+	local a="$1" u p
+	u="${a%%:*}"; p="${a#*:}"
+	[ -n "$u" ] && echo "$u : XAUTH \"$p\""
+}
+
+ipsec_up() {
+	[ -x /etc/init.d/ipsec ] && /etc/init.d/ipsec restart >/dev/null 2>&1
+}
+
+ipsec_down() {
+	ipsec stop 2>/dev/null
+}
+
+# ---------- PPTP ----------
+pptp_gen() {
+	local localip remoteip
+	config_get localip pptp localip '10.9.0.1'
+	config_get remoteip pptp remoteip '10.9.0.10-100'
+
+	cat > "$PPTP_CONF" <<EOF
+# 由 vpn 生成
+speed 115200
+stimeout 10
+localip $localip
+remoteip $remoteip
+EOF
+
+	# chap-secrets: 追加 vpn 账号(保留其他用途的账号)
+	sed -i '/^# >>> vpn >>>/,/^# <<< vpn <<</d' "$CHAP" 2>/dev/null
+	[ -f "$CHAP" ] || : > "$CHAP"
+	{
+		echo "# >>> vpn >>>"
+		echo "#USERNAME  PROVIDER  PASSWORD  IPADDRESS"
+		config_list_foreach pptp account _pptp_acct
+		echo "# <<< vpn <<<"
+	} >> "$CHAP"
+	chmod 600 "$CHAP"
+}
+
+_pptp_acct() {
+	local a="$1" u p
+	u="${a%%:*}"; p="${a#*:}"
+	[ -n "$u" ] && echo "$u * $p *"
+}
+
+pptp_up() {
+	# pptpd 自带 daemonize, 直接启动(读 /etc/pptpd.conf), 绕过 procd 的 UCI 依赖
+	/usr/sbin/pptpd 2>/dev/null || return 1
+}
+
+pptp_down() {
+	local p
+	for p in $(pgrep -f '/usr/sbin/pptpd' 2>/dev/null); do
+		kill "$p" 2>/dev/null
+	done
+	sleep 1
+}
+
+# ---------- 汇总 ----------
+gen() {
+	config_load vpn
+	wg_gen
+	ovpn_gen
+	ipsec_gen
+	pptp_gen
+}
+
+srv_status() {
+	local en
+	. /usr/share/libubox/jshn.sh
+	config_load vpn
+	json_init
+
+	# WireGuard
+	json_add_object "wireguard"
+	config_get_bool en wireguard enabled 0
+	json_add_boolean "enabled" "$en"
+	json_add_boolean "running" "$([ -d /sys/class/net/wg0 ] && echo 1 || echo 0)"
+	json_close_object
+
+	# OpenVPN
+	json_add_object "openvpn"
+	config_get_bool en openvpn enabled 0
+	json_add_boolean "enabled" "$en"
+	json_add_boolean "running" "$([ -n "$(pgrep -f 'openvpn --config' 2>/dev/null)" ] && echo 1 || echo 0)"
+	json_close_object
+
+	# IPsec (running = charon 守护进程存在)
+	json_add_object "ipsec"
+	config_get_bool en ipsec enabled 0
+	json_add_boolean "enabled" "$en"
+	json_add_boolean "running" "$([ -n "$(pgrep -f 'charon' 2>/dev/null)" ] && echo 1 || echo 0)"
+	json_close_object
+
+	# PPTP
+	json_add_object "pptp"
+	config_get_bool en pptp enabled 0
+	json_add_boolean "enabled" "$en"
+	json_add_boolean "running" "$([ -n "$(pgrep -f pptpd 2>/dev/null)" ] && echo 1 || echo 0)"
+	json_close_object
+
+	json_dump
+}
+
+# ---------- 生命周期 ----------
+start() {
+	. /usr/share/libubox/jshn.sh
+	gen
+	local en n=0
+	config_get_bool en wireguard enabled 0
+	[ "$en" = "1" ] && { wg_up; n=$((n+1)); }
+	config_get_bool en openvpn enabled 0
+	[ "$en" = "1" ] && { ovpn_up; n=$((n+1)); }
+	config_get_bool en ipsec enabled 0
+	[ "$en" = "1" ] && { ipsec_up; n=$((n+1)); }
+	config_get_bool en pptp enabled 0
+	[ "$en" = "1" ] && { pptp_up; n=$((n+1)); }
+	json_init
+	json_add_boolean "ok" 1
+	json_add_string "message" "VPN 服务已启动 ($n 个协议启用)"
+	json_dump
+	return 0
+}
+
+stop() {
+	. /usr/share/libubox/jshn.sh
+	wg_down
+	ovpn_down
+	ipsec_down
+	pptp_down
+	json_init
+	json_add_boolean "ok" 1
+	json_add_string "message" "VPN 服务已停止"
+	json_dump
+	return 0
+}
+
+restart() {
+	stop >/dev/null 2>&1
+	sleep 1
+	start
+}
+
+reload() {
+	stop >/dev/null 2>&1
+	sleep 1
+	start
+}

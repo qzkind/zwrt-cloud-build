@@ -1,0 +1,41 @@
+#!/bin/sh
+# G100 自研服务固化（首次启动执行一次，幂等）
+# 1) 启用开机自启服务
+# 2) 追加 crontab 兜底（apex mwan3 修复 + 流量统计）
+# 3) PPPoE 修复固化（DNS 劫持关闭 + 硬件 offload 关闭）
+
+# --- 1) 开机自启 ---
+for s in apex-mwan3-fix apex-traffic zz-apex-boot; do
+	[ -x "/etc/init.d/$s" ] && /etc/init.d/$s enable 2>/dev/null
+done
+
+# --- 2) crontab 兜底（每分钟） ---
+CRON=/etc/crontabs/root
+[ -f "$CRON" ] || touch "$CRON"
+grep -q 'apex-mwan3-fix.sh' "$CRON" 2>/dev/null || \
+	echo '* * * * * /usr/bin/apex-mwan3-fix.sh >/dev/null 2>&1' >> "$CRON"
+grep -q 'apex-traffic-save.sh' "$CRON" 2>/dev/null || \
+	echo '* * * * * /usr/bin/apex-traffic-save.sh >/dev/null 2>&1' >> "$CRON"
+
+# --- 3) PPPoE 修复固化 ---
+# 3a) DNS 劫持关闭（否则 PPPoE 客户端 DNS 被重定向到 dnsmasq 后 ICMP unreachable）
+uci -q get dhcp.@dnsmasq[0] >/dev/null 2>&1 && {
+	uci set dhcp.@dnsmasq[0].dns_redirect='0'
+}
+# 3b) 硬件 offload 关闭（ZX279132 NPU 对 PPPoE 客户端大流量有 bug，导致视频卡顿）
+uci -q get firewall.@defaults[0] >/dev/null 2>&1 && {
+	uci set firewall.@defaults[0].flow_offloading_hw='0'
+}
+# 3c) 语音 sip/voip 口不抢默认路由（根治默认路由指向 pon.132）
+if uci -q get network.voip >/dev/null 2>&1; then
+	uci set network.voip.defaultroute='0'
+fi
+if uci -q get network.sip >/dev/null 2>&1; then
+	uci set network.sip.defaultroute='0'
+fi
+
+uci commit dhcp 2>/dev/null
+uci commit firewall 2>/dev/null
+uci commit network 2>/dev/null
+
+exit 0

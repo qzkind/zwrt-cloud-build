@@ -100,6 +100,19 @@ jobs:
           echo "=== bi-switch-sel 电平 ==="
           grep -n -A5 'bi-switch-sel-hog' "$DST" | grep -E 'output|sel-hog'
 
+      # 自研服务（voice/speedtest/pppoe-accounts/vpn/ports/flowctl/netdiag/diag/apex/btssv
+      # + x86emu 测速后端 + PPPoE 修复）通过 rootfs files/ overlay 打进固件。
+      - name: Deploy services to rootfs overlay
+        run: |
+          mkdir -p zwrt/files
+          cp -a files/etc zwrt/files/ 2>/dev/null || true
+          cp -a files/usr zwrt/files/ 2>/dev/null || true
+          cp -a files/www zwrt/files/ 2>/dev/null || true
+          echo "=== rootfs files/ 总览 ==="
+          find zwrt/files -type f | sort | head -120
+          echo "=== 大小 ==="
+          du -sh zwrt/files 2>/dev/null
+
       - name: Add custom feeds / plugins (optional)
         working-directory: zwrt
         run: |

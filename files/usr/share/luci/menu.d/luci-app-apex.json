@@ -1,0 +1,13 @@
+{
+	"admin/services/apex": {
+		"title": "飞鸟加速",
+		"order": 40,
+		"action": {
+			"type": "view",
+			"path": "apex"
+		},
+		"depends": {
+			"acl": [ "luci-app-apex" ]
+		}
+	}
+}

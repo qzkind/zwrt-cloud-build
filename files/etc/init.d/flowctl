@@ -1,0 +1,175 @@
+#!/bin/sh /etc/rc.common
+# 流控/分流: 多 WAN 链路聚合/主备 + 按源 IP 指定出口
+# 生成 /etc/config/mwan3 并重载 mwan3 策略路由。
+START=91
+STOP=10
+
+extra_command "apply" "Generate mwan3 config and reload"
+extra_command "gen" "Generate mwan3 config only"
+extra_command "srv_status" "Show flowctl/mwan3 status as JSON"
+
+WAN_LIST=""
+MEMBERS=""
+
+# ---------- 收集 WAN ----------
+_append_wan() { WAN_LIST="${WAN_LIST:+$WAN_LIST }$1"; }
+
+load_wan() {
+	WAN_LIST=""
+	config_load flowctl
+	config_list_foreach flowctl wan _append_wan
+}
+
+# ---------- 生成 mwan3 ----------
+gen() {
+	load_wan
+	local wan m idx=0 first=""
+	MEMBERS=""
+	for wan in $WAN_LIST; do
+		MEMBERS="${MEMBERS:+$MEMBERS }${wan}_m1_w1"
+		[ -z "$first" ] && first="$wan"
+	done
+
+	# 若未显式配置 wan 列表, 默认用 wan2
+	[ -z "$WAN_LIST" ] && WAN_LIST="wan2" && MEMBERS="wan2_m1_w1" && first="wan2"
+
+	local mode sticky
+	config_get mode flowctl mode 'loadbalance'
+	config_get sticky flowctl sticky '1'
+
+	# 写 mwan3 配置
+	{
+		echo "config globals 'globals'"
+		echo "	option mmx_mask '0x3F00'"
+		echo "	option rtmon_interval '5'"
+		echo ""
+		for wan in $WAN_LIST; do
+			echo "config interface '$wan'"
+			echo "	option enabled '1'"
+			echo "	option family 'ipv4'"
+			echo "	list track_ip '223.5.5.5'"
+			echo "	list track_ip '119.29.29.29'"
+			echo "	option reliability '1'"
+			echo "	option count '1'"
+			echo "	option timeout '2'"
+			echo "	option interval '5'"
+			echo "	option down '3'"
+			echo "	option up '8'"
+			echo ""
+		done
+		for wan in $WAN_LIST; do
+			echo "config member '${wan}_m1_w1'"
+			echo "	option interface '$wan'"
+			echo "	option metric '1'"
+			echo "	option weight '1'"
+			echo ""
+		done
+
+		# 默认策略
+		if [ "$mode" = "backup" ]; then
+			# 主备: 第一个成员为主, 其余作为 backup
+			echo "config policy 'balanced'"
+			echo "	list use_member '${first}_m1_w1'"
+			for m in $MEMBERS; do
+				[ "$m" = "${first}_m1_w1" ] || echo "	list use_member '$m'"
+			done
+			echo "	option last_resort 'default'"
+			echo ""
+		else
+			echo "config policy 'balanced'"
+			for m in $MEMBERS; do
+				echo "	list use_member '$m'"
+			done
+			echo "	option last_resort 'default'"
+			echo ""
+		fi
+
+	} > /etc/config/mwan3
+
+	# 分流策略(每个 rule 一个 policy) — 追加在默认规则之前
+	config_foreach _gen_rule_policy rule
+
+	# 默认规则放最后: 未命中分流规则的全部走 balanced
+	cat >> /etc/config/mwan3 <<EOF
+config rule 'default_rule'
+	option sticky '$sticky'
+	option use_policy 'balanced'
+
+EOF
+	. /usr/share/libubox/jshn.sh
+	json_init
+	json_add_boolean "ok" 1
+	json_add_string "message" "mwan3 配置已生成"
+	json_dump
+}
+
+_gen_rule_policy() {
+	local cfg="$1" name enabled src_ip dest_ip dest_port proto wan
+	config_get name "$cfg" name ''
+	config_get_bool enabled "$cfg" enabled 0
+	config_get src_ip "$cfg" src_ip ''
+	config_get dest_ip "$cfg" dest_ip ''
+	config_get dest_port "$cfg" dest_port ''
+	config_get proto "$cfg" proto 'all'
+	config_get wan "$cfg" wan ''
+
+	[ "$enabled" = "1" ] || return 0
+	[ -z "$wan" ] && return 0
+	[ -n "$src_ip$dest_ip$dest_port" ] || return 0
+
+	local pol="policy_${name}"
+	cat >> /etc/config/mwan3 <<EOF
+config policy '$pol'
+	list use_member '${wan}_m1_w1'
+	option last_resort 'unreachable'
+
+config rule '$name'
+	option use_policy '$pol'
+	option proto '$proto'
+EOF
+	[ -n "$src_ip" ] && echo "	option src_ip '$src_ip'" >> /etc/config/mwan3
+	[ -n "$dest_ip" ] && echo "	option dest_ip '$dest_ip'" >> /etc/config/mwan3
+	[ -n "$dest_port" ] && echo "	option dest_port '$dest_port'" >> /etc/config/mwan3
+	echo "" >> /etc/config/mwan3
+}
+
+apply() {
+	gen >/dev/null 2>&1
+	. /usr/share/libubox/jshn.sh
+	json_init
+	if [ -x /etc/init.d/mwan3 ]; then
+		/etc/init.d/mwan3 restart >/dev/null 2>&1
+		json_add_boolean "ok" 1
+		json_add_string "message" "流控已应用并重载 mwan3"
+	else
+		json_add_boolean "ok" 0
+		json_add_string "error" "mwan3 未安装，仅生成配置"
+	fi
+	json_dump
+	return 0
+}
+
+srv_status() {
+	. /usr/share/libubox/jshn.sh
+	local mode wan
+	json_init
+	config_load flowctl
+	config_get mode flowctl mode 'loadbalance'
+	config_get_bool en flowctl enabled 1
+	json_add_boolean "enabled" "$en"
+	json_add_string "mode" "$mode"
+	json_add_array "wans"
+	config_list_foreach flowctl wan _json_wan
+	json_close_array
+	json_add_boolean "mwan3_running" "$([ -n "$(pgrep -f mwan3 2>/dev/null)" ] && echo 1 || echo 0)"
+	json_dump
+}
+
+_json_wan() {
+	local up="false"
+	up="$(ifstatus "$1" 2>/dev/null | jsonfilter -e '@.up' 2>/dev/null)"
+	json_add_object
+	json_add_string "wan" "$1"
+	json_add_boolean "up" "$([ "$up" = "true" ] && echo 1 || echo 0)"
+	json_close_object
+}

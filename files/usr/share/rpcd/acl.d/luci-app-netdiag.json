@@ -1,0 +1,15 @@
+{
+	"luci-app-netdiag": {
+		"description": "Grant access to network stress diagnostics",
+		"read": {
+			"file": {
+				"/etc/init.d/netdiag": [ "exec" ]
+			}
+		},
+		"write": {
+			"file": {
+				"/etc/init.d/netdiag": [ "exec" ]
+			}
+		}
+	}
+}

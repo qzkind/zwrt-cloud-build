@@ -1,0 +1,14 @@
+
+config flowctl 'flowctl'
+	option enabled '1'
+	option mode 'loadbalance'
+	option sticky '1'
+	list wan 'wan2'
+	list wan 'wan3'
+
+config rule
+	option name 'rule1'
+	option enabled '0'
+	option proto 'all'
+	option wan 'wan2'
+

@@ -1,0 +1,219 @@
+#!/bin/sh /etc/rc.common
+# 网络诊断: 连接数统计/压力测试 + 运营商限制检测(公网IP/大内网、NAT、DNS、MTU)
+START=99
+STOP=10
+
+extra_command "conn_stats" "连接数实时统计 (JSON)"
+extra_command "conn_stress" "连接数压力测试 (可选参数: 并发数)"
+extra_command "wan_check" "公网 IP / NAT444 大内网检测"
+extra_command "nat_probe" "NAT 映射探测 (STUN)"
+extra_command "dns_check" "DNS 劫持/污染检测"
+extra_command "mtu_check" "PPPoE/链路 MTU 检测"
+
+CT=/proc/net/nf_conntrack
+CT_COUNT=/proc/sys/net/netfilter/nf_conntrack_count
+CT_MAX=/proc/sys/net/netfilter/nf_conntrack_max
+
+# 取 WAN 真实接口 (PPPoE 时 IP 在 pppoe-wanX 上)
+wan_dev() {
+	local iface
+	for iface in wan2 wan wan3 wan4; do
+		if [ -n "$(ip -4 addr show dev "pppoe-$iface" 2>/dev/null | grep 'inet ')" ]; then
+			echo "pppoe-$iface"; return 0
+		fi
+		if [ -n "$(ip -4 addr show dev "$iface" 2>/dev/null | grep 'inet ')" ]; then
+			echo "$iface"; return 0
+		fi
+	done
+}
+
+# 判断是否私网/CGNAT 地址
+is_private() {
+	case "$1" in
+		10.*|127.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[0-1].*|100.6[4-9].*|100.[7-9][0-9].*|100.1[0-1][0-9].*|100.12[0-7].*) return 0 ;;
+		'') return 0 ;;
+		*) return 1 ;;
+	esac
+}
+
+# ---------- 连接数统计 ----------
+conn_stats() {
+	. /usr/share/libubox/jshn.sh
+	local total=0 max=0 tcp=0 udp=0 icmp=0 other=0
+	local est=0 syn=0 fin=0 tw=0 cw=0 lw=0 ost=0
+
+	max="$(cat "$CT_MAX" 2>/dev/null)"
+	total="$(cat "$CT_COUNT" 2>/dev/null)"
+
+	if [ -r "$CT" ]; then
+		eval "$(awk '
+			{ proto=$3; state=$5 }
+			proto=="tcp" { tcp++ }
+			proto=="udp" { udp++ }
+			proto=="icmp" { icmp++ }
+			proto!="tcp" && proto!="udp" && proto!="icmp" { other++ }
+			proto=="tcp" {
+				if (state=="ESTABLISHED") est++;
+				else if (state=="SYN_SENT"||state=="SYN_RECV") syn++;
+				else if (state=="TIME_WAIT") tw++;
+				else if (state=="FIN_WAIT1"||state=="FIN_WAIT2") fin++;
+				else if (state=="CLOSE_WAIT"||state=="LAST_ACK") cw++;
+				else if (state=="LISTEN") lw++;
+				else ost++;
+			}
+			END { printf "tcp=%d udp=%d icmp=%d other=%d est=%d syn=%d tw=%d fin=%d cw=%d lw=%d ost=%d\n", tcp,udp,icmp,other,est,syn,tw,fin,cw,lw,ost }
+		' "$CT")"
+	fi
+
+	json_init
+	json_add_int "total" "$total"
+	json_add_int "max" "$max"
+	json_add_int "percent" "$([ "$max" -gt 0 ] && echo $(( total * 100 / max )) || echo 0)"
+	json_add_int "tcp" "$tcp"
+	json_add_int "udp" "$udp"
+	json_add_int "icmp" "$icmp"
+	json_add_int "other" "$other"
+	json_add_int "established" "$est"
+	json_add_int "syn" "$syn"
+	json_add_int "fin_wait" "$fin"
+	json_add_int "time_wait" "$tw"
+	json_add_int "close_wait" "$cw"
+	json_add_int "listen" "$lw"
+	json_add_int "other_state" "$ost"
+	json_dump
+}
+
+# ---------- 连接数压力测试 ----------
+# 并发建立 TCP 连接到目标, 观察 conntrack 峰值 (用于探测运营商连接数限制)
+conn_stress() {
+	. /usr/share/libubox/jshn.sh
+	local count="${1:-200}" target="${2:-127.0.0.1}" port="${3:-22}"
+	local start peak cur i
+	start="$(cat "$CT_COUNT" 2>/dev/null)"
+	peak="$start"
+
+	for i in $(seq 1 "$count"); do
+		nc -w 3 "$target" "$port" </dev/null >/dev/null 2>&1 &
+		[ $((i % 40)) -eq 0 ] && sleep 0.1
+	done
+
+	for i in $(seq 1 25); do
+		cur="$(cat "$CT_COUNT" 2>/dev/null)"
+		[ -n "$cur" ] && [ "$cur" -gt "$peak" ] && peak="$cur"
+		sleep 0.1
+	done
+	wait 2>/dev/null
+
+	json_init
+	json_add_int "start" "$start"
+	json_add_int "peak" "$peak"
+	json_add_int "max" "$(cat "$CT_MAX" 2>/dev/null)"
+	json_add_int "requested" "$count"
+	json_add_int "increase" "$(( peak - start ))"
+	json_dump
+}
+
+# ---------- 公网 IP / 大内网 ----------
+wan_check() {
+	. /usr/share/libubox/jshn.sh
+	local dev wan_ip pub_ip ipv6
+	dev="$(wan_dev)"
+	wan_ip="$(ip -4 addr show dev "$dev" 2>/dev/null | awk '/inet /{print $2}' | cut -d/ -f1 | head -1)"
+	ipv6="$(ip -6 addr show dev "$dev" 2>/dev/null | awk '/inet6 .*global/{print $2}' | head -1)"
+
+	# 多个公网 IP 查询源, 逐个尝试
+	for u in "https://api.ipify.org" "http://members.3322.org/dyndns/getip" "https://ifconfig.me/ip" "https://4.ipw.cn"; do
+		pub_ip="$(curl -s --max-time 6 "$u" 2>/dev/null | tr -d '\r\n ' | grep -Eo '([0-9]{1,3}\.){3}[0-9]{1,3}')"
+		[ -n "$pub_ip" ] && break
+	done
+
+	json_init
+	json_add_string "device" "$dev"
+	json_add_string "wan_ip" "$wan_ip"
+	json_add_string "public_ip" "$pub_ip"
+	json_add_string "ipv6" "$ipv6"
+	json_add_boolean "is_public" "$(is_private "$wan_ip" && echo 0 || echo 1)"
+	json_add_boolean "has_ipv6" "$([ -n "$ipv6" ] && echo 1 || echo 0)"
+	# 运营商做了大内网(NAT444/CGNAT)时, 外网看到的 IP 与本机 WAN IP 不一致
+	json_add_boolean "nat444" "$([ -n "$pub_ip" ] && [ -n "$wan_ip" ] && [ "$pub_ip" != "$wan_ip" ] && echo 1 || echo 0)"
+	json_dump
+}
+
+# ---------- NAT 映射探测 (STUN) ----------
+nat_probe() {
+	. /usr/share/libubox/jshn.sh
+	local dev out mapped nat_type="unknown"
+	dev="$(wan_dev)"
+	[ -z "$dev" ] && dev="pppoe-wan2"
+
+	# 用 natmap + 公共 STUN 做一次映射探测
+	out="$(timeout 8 natmap -4 -i "$dev" -s stun.miwifi.com -b 0 -e /bin/true 2>&1 | grep -iE 'mapped|local|nat' | head -5)"
+
+	mapped="$(echo "$out" | grep -oiE '([0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]+' | head -1)"
+	[ -z "$mapped" ] && out="$(timeout 8 natmap -4 -i "$dev" -s stun.qq.com -b 0 2>&1 | head -20)"
+
+	json_init
+	json_add_string "device" "$dev"
+	json_add_string "stun" "stun.miwifi.com"
+	json_add_string "mapped" "${mapped:-unknown}"
+	json_add_string "raw" "$out"
+	json_dump
+}
+
+# ---------- DNS 劫持/污染检测 ----------
+# 从 nslookup 输出提取域名真实解析的 IPv4 (跳过 DNS 服务器地址行)
+dns_ip() {
+	nslookup "$1" 2>/dev/null | awk '
+		/^Name:/ { name=1; next }
+		name && /^Address:/ {
+			for (i=2; i<=NF; i++) {
+				gsub(/,/, "", $i);
+				if ($i ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) { print $i; exit }
+			}
+		}
+	'
+}
+
+dns_check() {
+	. /usr/share/libubox/jshn.sh
+	local hijack=0 poison=0 fake ip kip
+	fake="$(date +%s).not-exist-test.com"
+
+	# 1) 查询必然不存在的域名, 若返回 IP 则被劫持
+	ip="$(dns_ip "$fake")"
+	if [ -n "$ip" ]; then
+		hijack=1
+	fi
+
+	# 2) 查询标准域名, 检测是否解析出私网/异常地址(污染)
+	local known="www.baidu.com"
+	kip="$(dns_ip "$known")"
+	if is_private "$kip" || [ -z "$kip" ]; then
+		poison=1
+	fi
+
+	json_init
+	json_add_string "nxdomain_probe" "$fake"
+	json_add_boolean "hijack" "$hijack"
+	json_add_string "hijack_ip" "${ip:-}"
+	json_add_string "known_domain" "$known"
+	json_add_string "known_ip" "${kip:-}"
+	json_add_boolean "poisoned" "$poison"
+	json_dump
+}
+
+# ---------- MTU 检测 ----------
+mtu_check() {
+	. /usr/share/libubox/jshn.sh
+	local dev mtu br_mtu
+	dev="$(wan_dev)"
+	mtu="$(cat /sys/class/net/"$dev"/mtu 2>/dev/null)"
+	br_mtu="$(cat /sys/class/net/br-lan/mtu 2>/dev/null)"
+	json_init
+	json_add_string "device" "$dev"
+	json_add_int "mtu" "$mtu"
+	json_add_int "br_lan_mtu" "$br_mtu"
+	json_add_boolean "ok" "$([ -n "$mtu" ] && [ "$mtu" -gt 0 ] && echo 1 || echo 0)"
+	json_add_string "note" "WAN 接口当前 MTU（PPPoE 标准 1492、以太网 1500）"
+	json_dump
+}

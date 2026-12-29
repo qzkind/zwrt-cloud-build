@@ -1,0 +1,33 @@
+#!/bin/sh /etc/rc.common
+# BTSSVDownServiceNew (x86_64 glibc) via qemu-user-static on aarch64/musl
+# Program self-daemonizes on "start", so use classic start/stop (no procd respawn).
+START=95
+STOP=10
+
+EXE=/usr/share/x86emu/qemu-x86_64-static
+
+start() {
+    if [ -n "$(pgrep -f "^$EXE")" ]; then
+        echo "btssv already running"
+        return 0
+    fi
+    /usr/share/x86emu/btssv-run.sh
+    sleep 2
+    pgrep -f "^$EXE" >/dev/null && echo "btssv started"
+}
+
+stop() {
+    local pids
+    pids="$(pgrep -f "^$EXE")"
+    [ -z "$pids" ] && return 0
+    kill $pids 2>/dev/null
+    sleep 2
+    pids="$(pgrep -f "^$EXE")"
+    [ -n "$pids" ] && kill -9 $pids 2>/dev/null
+}
+
+restart() {
+    stop
+    sleep 1
+    start
+}

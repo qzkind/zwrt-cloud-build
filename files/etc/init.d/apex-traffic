@@ -1,0 +1,15 @@
+#!/bin/sh /etc/rc.common
+START=98
+STOP=10
+
+start() {
+  # 加载 nft 流量统计规则（幂等：先删旧表再建）
+  nft delete table inet apex_traffic 2>/dev/null
+  nft -f /etc/apex_traffic.nft 2>/dev/null
+  # 累计值持久化在 /overlay（jffs2），冷启不清零
+  [ -f /overlay/apex_traffic_total ] || echo "0 0" > /overlay/apex_traffic_total
+}
+
+stop() {
+  nft delete table inet apex_traffic 2>/dev/null
+}

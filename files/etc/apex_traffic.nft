@@ -1,0 +1,14 @@
+table inet apex_traffic {
+	counter vpn_up { }
+	counter vpn_down { }
+	chain output {
+		type filter hook output priority filter; policy accept;
+		tcp dport 14300-14399 counter name "vpn_up"
+		udp dport 14300-14399 counter name "vpn_up"
+	}
+	chain input {
+		type filter hook input priority filter; policy accept;
+		tcp sport 14300-14399 counter name "vpn_down"
+		udp sport 14300-14399 counter name "vpn_down"
+	}
+}

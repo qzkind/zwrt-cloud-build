@@ -1,0 +1,57 @@
+# 接口管理: 端口角色 + PON VLAN + 多 WAN
+# 统一管理物理端口 LAN1-LAN4 与 PON 光口的角色、VLAN 与业务模式。
+
+config ports 'global'
+	option enabled '1'
+
+# ---- 物理端口角色: lan(加入 br-lan) / wan(独立 WAN 口) / unused(未使用) ----
+config port
+	option name 'lan1'
+	option role 'lan'
+
+config port
+	option name 'lan2'
+	option role 'lan'
+
+config port
+	option name 'lan3'
+	option role 'lan'
+
+config port
+	option name 'lan4'
+	option role 'lan'
+
+# ---- PON 光口 ----
+# mode: route(路由, 本机拨号/NAT) / bridge(桥接, 透传下游拨号)
+# vlan_mode: tag(打 VLAN 标签) / untag(去标签) / transparent(全透)
+config pon 'pon'
+	option mode 'route'
+	option vlan_mode 'tag'
+	option vlan_id '140'
+	option proto 'pppoe'
+	option username '059502067316'
+	option password '123456'
+	option metric '10'
+	option ipaddr ''
+	option netmask ''
+	option gateway ''
+
+# ---- 多 WAN (LAN 口做上行, 或额外 VLAN 上行) ----
+# device 指向物理口(如 lan1)或 VLAN 子接口(如 br-lan.30 / pon.45)
+config wan
+	option name 'wan3'
+	option enabled '0'
+	option device 'lan1'
+	option proto 'pppoe'
+	option username ''
+	option password ''
+	option metric '20'
+
+config wan
+	option name 'wan4'
+	option enabled '0'
+	option device 'br-lan.30'
+	option proto 'pppoe'
+	option username ''
+	option password ''
+	option metric '30'

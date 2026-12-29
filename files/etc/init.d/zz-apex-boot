@@ -1,0 +1,25 @@
+#!/bin/sh /etc/rc.common
+# 飞鸟持久化引导：冷启后自动恢复 mwan3 修复 + 本机 VPN 流量统计 + LuCI 前端。
+# 说明：本脚本需烧进固件 rootfs（/etc/init.d + /etc/rc.d/S99zz-apex-boot），
+#       排在 g100-autorun 之后执行（zz 前缀保证字母序靠后）。
+# 逻辑：等待 /overlay(jffs2) 挂载完成后，调用 /overlay/apex-restore.sh 幂等恢复。
+START=99
+STOP=10
+
+start() {
+	i=0
+	while [ ! -f /overlay/apex-restore.sh ] && [ $i -lt 40 ]; do
+		sleep 1
+		i=$((i+1))
+	done
+	if [ -f /overlay/apex-restore.sh ]; then
+		sh /overlay/apex-restore.sh >/tmp/apex-boot.log 2>&1
+		echo "zz-apex-boot: apex-restore finished" > /dev/kmsg
+	else
+		echo "zz-apex-boot: /overlay/apex-restore.sh not found, skipped" > /dev/kmsg
+	fi
+}
+
+stop() {
+	return 0
+}

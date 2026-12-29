@@ -1,0 +1,228 @@
+#!/bin/sh /etc/rc.common
+# 接口管理: 端口角色(LAN/WAN) + PON VLAN(路由/桥接, TAG/UNTAG/全透) + 多 WAN
+START=90
+STOP=10
+
+extra_command "apply" "Apply port roles + PON VLAN + WAN to UCI network"
+extra_command "srv_status" "Show port/pon/wan status as JSON"
+extra_command "gen_network" "Generate network config only (no apply)"
+extra_command "pon_apply" "Apply PON mode via zte-pon-mgr"
+
+LAN=""
+
+lan_pool() {
+	ls /sys/class/net 2>/dev/null | grep -E '^lan[0-9]+$' | sort -V | tr '\n' ' '
+}
+
+br_ports() {
+	ls /sys/class/net/br-lan/brif 2>/dev/null | tr '\n' ' '
+}
+
+# ---------- 端口角色 ----------
+_collect_lan() {
+	local cfg="$1" name role
+	config_get name "$cfg" name ''
+	config_get role "$cfg" role 'lan'
+	[ "$role" = "lan" ] && [ -n "$name" ] && LAN="${LAN:+$LAN }$name"
+}
+
+gen_ports() {
+	local p
+	LAN=""
+	config_load ports
+	config_foreach _collect_lan port
+	# 清空并重建 br_lan 成员
+	uci -q delete network.br_lan.ports
+	for p in $LAN; do
+		uci -q add_list network.br_lan.ports="$p"
+	done
+	uci -q commit network
+}
+
+# ---------- PON ----------
+pon_gen_network() {
+	local mode vlan_mode vid proto user pass metric ipaddr netmask gw dev
+	config_load ports
+	config_get mode pon mode 'route'
+	config_get vlan_mode pon vlan_mode 'tag'
+	config_get vid pon vlan_id '140'
+	config_get proto pon proto 'pppoe'
+	config_get user pon username ''
+	config_get pass pon password ''
+	config_get metric pon metric '10'
+	config_get ipaddr pon ipaddr ''
+	config_get netmask pon netmask ''
+	config_get gw pon gateway ''
+
+	dev="pon"
+	if [ "$vlan_mode" = "tag" ] && [ -n "$vid" ]; then
+		dev="pon.$vid"
+		uci -q delete network.pon_dev
+		uci -q set network.pon_dev=device
+		uci -q set network.pon_dev.name="$dev"
+		uci -q set network.pon_dev.type='8021q'
+		uci -q set network.pon_dev.ifname='pon'
+		uci -q set network.pon_dev.vid="$vid"
+	else
+		uci -q delete network.pon_dev
+	fi
+
+	uci -q delete network.wan2
+	uci -q set network.wan2=interface
+	uci -q set network.wan2.device="$dev"
+	uci -q set network.wan2.proto="$proto"
+	uci -q set network.wan2.metric="$metric"
+	case "$proto" in
+		pppoe)
+			uci -q set network.wan2.username="$user"
+			uci -q set network.wan2.password="$pass"
+			;;
+		static)
+			uci -q set network.wan2.ipaddr="$ipaddr"
+			uci -q set network.wan2.netmask="$netmask"
+			uci -q set network.wan2.gateway="$gw"
+			;;
+	esac
+	uci -q commit network
+}
+
+pon_apply() {
+	local mode vid
+	config_load ports
+	config_get mode pon mode 'route'
+	config_get vid pon vlan_id '140'
+	case "$mode" in
+		bridge)
+			if [ -n "$vid" ] && [ "$vid" -ge 1 ] 2>/dev/null && [ "$vid" -le 4094 ] 2>/dev/null; then
+				zte-pon-mgr bind-bridge "$vid" 2>&1
+			else
+				zte-pon-mgr bind-bridge 2>&1
+			fi
+			;;
+		route)
+			zte-pon-mgr bind-wan pon 2>&1
+			;;
+	esac
+}
+
+# ---------- 多 WAN ----------
+_gen_wan() {
+	local cfg="$1" name enabled dev proto user pass metric ipaddr netmask gw
+	config_get name "$cfg" name ''
+	config_get_bool enabled "$cfg" enabled 0
+	config_get dev "$cfg" device ''
+	config_get proto "$cfg" proto 'pppoe'
+	config_get user "$cfg" username ''
+	config_get pass "$cfg" password ''
+	config_get metric "$cfg" metric '20'
+	config_get ipaddr "$cfg" ipaddr ''
+	config_get netmask "$cfg" netmask ''
+	config_get gw "$cfg" gateway ''
+
+	[ -z "$name" ] && return 0
+
+	uci -q delete network."$name"
+	uci -q set network."$name"=interface
+	uci -q set network."$name".device="$dev"
+	uci -q set network."$name".proto="$proto"
+	uci -q set network."$name".metric="$metric"
+	uci -q set network."$name".auto='0'
+	case "$proto" in
+		pppoe)
+			uci -q set network."$name".username="$user"
+			uci -q set network."$name".password="$pass"
+			;;
+		static)
+			uci -q set network."$name".ipaddr="$ipaddr"
+			uci -q set network."$name".netmask="$netmask"
+			uci -q set network."$name".gateway="$gw"
+			;;
+	esac
+	if [ "$enabled" = "1" ]; then
+		uci -q delete network."$name".disabled
+	else
+		uci -q set network."$name".disabled='1'
+	fi
+	uci -q commit network
+}
+
+gen_wans() {
+	config_load ports
+	config_foreach _gen_wan wan
+}
+
+# ---------- 汇总 ----------
+gen_network() {
+	gen_ports
+	pon_gen_network
+	gen_wans
+	. /usr/share/libubox/jshn.sh
+	json_init
+	json_add_boolean "ok" 1
+	json_add_string "message" "network 配置已生成"
+	json_dump
+}
+
+apply() {
+	gen_network >/dev/null 2>&1
+	pon_apply >/dev/null 2>&1
+	/etc/init.d/network reload >/dev/null 2>&1
+	/sbin/fw4 reload >/dev/null 2>&1
+	. /usr/share/libubox/jshn.sh
+	json_init
+	json_add_boolean "ok" 1
+	json_add_string "message" "接口配置已应用并重载网络"
+	json_dump
+	return 0
+}
+
+# ---------- 状态 ----------
+srv_status() {
+	. /usr/share/libubox/jshn.sh
+	local p role inbr carrier speed
+	json_init
+	json_add_array "ports"
+	for p in $(lan_pool); do
+		inbr=0
+		case " $(br_ports) " in *" $p "*) inbr=1 ;; esac
+		role="$([ "$inbr" = "1" ] && echo lan || echo wan)"
+		carrier="$(cat /sys/class/net/$p/carrier 2>/dev/null)"
+		speed="$(cat /sys/class/net/$p/speed 2>/dev/null)"
+		json_add_object
+		json_add_string "name" "$p"
+		json_add_string "role" "$role"
+		json_add_string "carrier" "$carrier"
+		json_add_string "speed" "${speed:-0}"
+		json_close_object
+	done
+	json_close_array
+
+	config_load ports
+	local p_mode
+	config_get p_mode pon mode 'route'
+	json_add_object "pon"
+	json_add_string "present" "$([ -d /sys/class/net/pon ] && echo 1 || echo 0)"
+	json_add_string "carrier" "$(cat /sys/class/net/pon/carrier 2>/dev/null)"
+	json_add_string "mode" "$p_mode"
+	json_close_object
+
+	json_add_array "wans"
+	config_foreach _status_wan wan
+	json_close_array
+	json_dump
+}
+
+_status_wan() {
+	local cfg="$1" name dev proto enabled
+	config_get name "$cfg" name ''
+	config_get dev "$cfg" device ''
+	config_get proto "$cfg" proto 'pppoe'
+	config_get_bool enabled "$cfg" enabled 0
+	json_add_object
+	json_add_string "name" "$name"
+	json_add_string "device" "$dev"
+	json_add_string "proto" "$proto"
+	json_add_boolean "enabled" "$enabled"
+	json_add_string "up" "$([ -n "$(ip -4 addr show dev "$dev" 2>/dev/null | grep inet)" ] && echo 1 || echo 0)"
+	json_close_object
+}

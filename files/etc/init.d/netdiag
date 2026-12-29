@@ -1,0 +1,155 @@
+#!/bin/sh /etc/rc.common
+# 网络压力诊断 - 连接数压力测试后端
+# conn_stats: 连接数实时统计
+# conn_start: 后台启动压测 (参数: ip port start step_up step_down max settle_s)
+# conn_status: 查询压测进度/结果
+# conn_stop: 停止压测
+START=99
+STOP=10
+
+EXTRA_COMMANDS="conn_stats conn_start conn_status conn_stop"
+EXTRA_HELP="	conn_stats	连接数实时统计
+	conn_start	后台启动连接数压测
+	conn_status	查询压测进度
+	conn_stop	停止压测"
+
+ENGINE=/usr/share/netdiag/conn_test.uc
+LOG=/tmp/netdiag.log
+PIDF=/tmp/netdiag.pid
+EXITF=/tmp/netdiag.exit
+
+CT=/proc/net/nf_conntrack
+CT_COUNT=/proc/sys/net/netfilter/nf_conntrack_count
+CT_MAX=/proc/sys/net/netfilter/nf_conntrack_max
+
+# ---------- 连接数实时统计 ----------
+conn_stats() {
+	. /usr/share/libubox/jshn.sh
+	local total=0 max=0 tcp=0 udp=0 icmp=0 other=0 est=0 syn=0 tw=0
+
+	max="$(cat "$CT_MAX" 2>/dev/null)"
+	total="$(cat "$CT_COUNT" 2>/dev/null)"
+
+	if [ -r "$CT" ]; then
+		eval "$(awk '
+			{ proto=$3; state=$6 }
+			proto=="tcp" { tcp++ }
+			proto=="udp" { udp++ }
+			proto=="icmp" { icmp++ }
+			proto!="tcp" && proto!="udp" && proto!="icmp" { other++ }
+			proto=="tcp" {
+				if (state=="ESTABLISHED") est++;
+				else if (state=="SYN_SENT"||state=="SYN_RECV") syn++;
+				else if (state=="TIME_WAIT") tw++;
+			}
+			END { printf "tcp=%d udp=%d icmp=%d other=%d est=%d syn=%d tw=%d\n", tcp,udp,icmp,other,est,syn,tw }
+		' "$CT")"
+	fi
+
+	json_init
+	json_add_int "total" "$total"
+	json_add_int "max" "$max"
+	json_add_int "percent" "$([ "$max" -gt 0 ] && echo $(( total * 100 / max )) || echo 0)"
+	json_add_int "tcp" "$tcp"
+	json_add_int "udp" "$udp"
+	json_add_int "icmp" "$icmp"
+	json_add_int "other" "$other"
+	json_add_int "established" "$est"
+	json_add_int "syn" "$syn"
+	json_add_int "time_wait" "$tw"
+	json_dump
+}
+
+# ---------- 后台启动压测 ----------
+conn_start() {
+	. /usr/share/libubox/jshn.sh
+	local ip="$1" port="$2" start="$3" step_up="$4" step_down="$5" max="$6" settle="$7"
+
+	ip="${ip:-223.5.5.5}"
+	port="${port:-53}"
+	start="${start:-2000}"
+	step_up="${step_up:-500}"
+	step_down="${step_down:-100}"
+	max="${max:-30000}"
+	settle="${settle:-3}"
+
+	# 清理旧任务
+	conn_stop >/dev/null 2>&1
+	rm -f "$LOG" "$EXITF" "$PIDF"
+
+	[ -f "$ENGINE" ] || {
+		json_init; json_add_boolean "started" 0
+		json_add_string "error" "引擎文件缺失: $ENGINE"
+		json_dump; return 1
+	}
+
+	# 后台运行, 提升文件描述符上限
+	( ulimit -n 65535; ucode "$ENGINE" stress "$ip" "$port" "$start" "$step_up" "$step_down" "$max" "$settle" > "$LOG" 2>&1; echo $? > "$EXITF" ) &
+	echo $! > "$PIDF"
+
+	json_init
+	json_add_boolean "started" 1
+	json_add_string "target" "$ip:$port"
+	json_add_int "start" "$start"
+	json_add_int "step_up" "$step_up"
+	json_add_int "step_down" "$step_down"
+	json_add_int "max" "$max"
+	json_dump
+}
+
+# ---------- 查询进度/结果 ----------
+conn_status() {
+	. /usr/share/libubox/jshn.sh
+	local running=0 done=0 pid=""
+	local steps="" done_line=""
+
+	pid="$(cat "$PIDF" 2>/dev/null)"
+	if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+		running=1
+	fi
+	if [ -f "$EXITF" ]; then
+		done=1
+	fi
+
+	done_line="$(grep '^DONE ' "$LOG" 2>/dev/null | sed 's/^DONE //' | tail -1)"
+
+	json_init
+	json_add_boolean "running" "$running"
+	json_add_boolean "done" "$done"
+	json_add_int "conntrack" "$(cat "$CT_COUNT" 2>/dev/null)"
+	json_add_int "conntrack_max" "$(cat "$CT_MAX" 2>/dev/null)"
+
+	# 原始日志(前端按行解析 STEP/DONE)
+	json_add_string "log" "$(cat "$LOG" 2>/dev/null)"
+
+	# 最终结果(DONE 行)
+	if [ -n "$done_line" ]; then
+		json_add_string "result" "$done_line"
+	else
+		json_add_string "result" ""
+	fi
+	json_dump
+}
+
+# ---------- 停止压测 ----------
+conn_stop() {
+	. /usr/share/libubox/jshn.sh
+	local pid=""
+	pid="$(cat "$PIDF" 2>/dev/null)"
+	if [ -n "$pid" ]; then
+		kill "$pid" 2>/dev/null
+		# 杀掉可能残留的 ucode 引擎
+		pkill -f 'conn_test.uc stress' 2>/dev/null
+	fi
+	rm -f "$PIDF" "$EXITF" 2>/dev/null
+	json_init
+	json_add_boolean "stopped" 1
+	json_dump
+}
+
+start() { :; }
+stop() {
+	# 停止服务时顺带清理压测
+	pkill -f 'conn_test.uc stress' 2>/dev/null
+	rm -f "$PIDF" "$EXITF" 2>/dev/null
+}

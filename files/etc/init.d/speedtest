@@ -1,0 +1,195 @@
+#!/bin/sh /etc/rc.common
+# 测速服务器: BTSSVDownServiceNew (x86_64 via qemu-user-static)
+# 支持多端口: 每个 IPv4 端口一个独立实例(独立 XML + 独立工作目录)。
+#   实例 i 的端口三元组(保持原厂连号关系):
+#     ipv4      = ipv4_port[i]
+#     ipv6      = ipv4_port[i] - 1
+#     heartbeat = ipv4_port[i] - 2
+#   因此各实例的 IPv4 端口需至少间隔 3, 避免实例间端口重叠。
+#
+# 说明: 该二进制是 daemonize 程序(fork 守护进程后父进程退出),
+#   故不使用 procd 托管, 改用传统 init.d 模式手动管理多实例。
+START=95
+STOP=10
+
+EMU=/usr/share/x86emu
+QEMU=$EMU/qemu-x86_64-static
+BTS_BIN=$EMU/BTSSVDownServiceNew
+INST_ROOT=$EMU/instances
+
+extra_command "gen_xml" "Regenerate per-instance XML from UCI"
+extra_command "srv_status" "Show speedtest service status as JSON"
+
+# 配置载入: V4_LIST / PAR / PKG / CNT / OV / USEOLD / URL / VER / BINDIF
+_append_v4() { V4_LIST="${V4_LIST:+$V4_LIST }$1"; }
+
+load_cfg() {
+	V4_LIST=""
+	config_load speedtest
+	config_list_foreach speedtest ipv4_port _append_v4
+	if [ -z "$V4_LIST" ]; then
+		local _v4
+		config_get _v4 speedtest ipv4_port 16039
+		V4_LIST="$_v4"
+	fi
+	config_get PAR speedtest parallel 512
+	config_get PKG speedtest package_size 40960
+	config_get CNT speedtest package_count 256000
+	config_get OV speedtest overtime 30
+	config_get USEOLD speedtest use_old_interface 1
+	config_get URL speedtest remote_url 'http://121.207.224.9:16983/btss_ifc_auth/IAuthUnifyService.ws'
+	config_get VER speedtest version '1.0.1907.0311'
+	config_get BINDIF speedtest bind_interface ''
+}
+
+# 端口三元组计算: 保持原厂连号关系 IPv6 = IPv4-1, 心跳 = IPv4-2
+v4_at()  { echo "$V4_LIST" | awk -v i="$1" '{print $(i+1)}'; }
+v6_at()  { echo $(( $(v4_at "$1") - 1 )); }
+hb_at()  { echo $(( $(v4_at "$1") - 2 )); }
+count()  { echo "$V4_LIST" | awk '{print NF}'; }
+
+gen_instance_xml() {
+	local dir="$1" v4="$2" v6="$3" hb="$4"
+	mkdir -p "$dir"
+	cat > "$dir/BSSAVDownService.xml" <<EOF
+<?xml version="1.0" encoding="GB2312" ?>
+<RootNode>
+        <ServicePort>$v4</ServicePort>
+        <ServicePortIPv6>$v6</ServicePortIPv6>
+        <HearBeatServicePort>$hb</HearBeatServicePort>
+        <ParallelCount>$PAR</ParallelCount>
+        <VDownPackageSize>$PKG</VDownPackageSize>
+        <VDownPackageCount>$CNT</VDownPackageCount>
+        <OverTime>$OV</OverTime>
+        <UseOldInterface>$USEOLD</UseOldInterface>
+        <RemoteUrl>$URL</RemoteUrl>
+        <Version>$VER</Version>
+</RootNode>
+EOF
+	chmod 644 "$dir/BSSAVDownService.xml"
+}
+
+make_wrapper() {
+	local dir="$1"
+	cat > "$dir/run.sh" <<EOF
+#!/bin/sh
+cd "$dir" || exit 1
+export LD_LIBRARY_PATH=$EMU/sysroot/lib64
+unset LD_PRELOAD
+exec $QEMU -L $EMU/sysroot -E LD_LIBRARY_PATH=$EMU/sysroot/lib64 $BTS_BIN start
+EOF
+	chmod 755 "$dir/run.sh"
+}
+
+speedtest_pids() { pgrep -f 'BTSSVDownServiceNew' 2>/dev/null; }
+
+gen_xml() {
+	local idx=0 v4
+	load_cfg
+	for v4 in $V4_LIST; do
+		gen_instance_xml "$INST_ROOT/inst_$idx" "$v4" "$(v6_at $idx)" "$(hb_at $idx)"
+		idx=$((idx+1))
+	done
+	# 主目录保留一份(兼容直接手动运行)
+	v4=$(v4_at 0)
+	[ -n "$v4" ] && gen_instance_xml "$EMU" "$v4" "$(v6_at 0)" "$(hb_at 0)"
+}
+
+srv_status() {
+	local en pid idx=0 v4
+	. /usr/share/libubox/jshn.sh
+	load_cfg
+	config_get_bool en speedtest enabled 1
+	pid="$(speedtest_pids | head -n1)"
+	json_init
+	json_add_boolean "enabled" "$en"
+	json_add_boolean "running" "$([ -n "$pid" ] && echo 1 || echo 0)"
+	json_add_int "pid" "${pid:-0}"
+	json_add_array "instances"
+	for v4 in $V4_LIST; do
+		json_add_object
+		json_add_int "index" "$idx"
+		json_add_string "ipv4_port" "$v4"
+		json_add_string "ipv6_port" "$(v6_at $idx)"
+		json_add_string "heartbeat_port" "$(hb_at $idx)"
+		json_close_object
+		idx=$((idx+1))
+	done
+	json_close_array
+	json_add_string "ipv4_port" "$(v4_at 0)"
+	json_add_string "ipv6_port" "$(v6_at 0)"
+	json_add_string "heartbeat_port" "$(hb_at 0)"
+	json_dump
+}
+
+start() {
+	local idx=0 v4 dir pid
+	. /usr/share/libubox/jshn.sh
+	config_load speedtest
+	json_init
+	if [ ! -x "$QEMU" ]; then
+		json_add_boolean "ok" 0
+		json_add_string "error" "测速程序缺失: $QEMU"
+		json_dump
+		return 0
+	fi
+	pid="$(speedtest_pids | head -n1)"
+	if [ -n "$pid" ]; then
+		json_add_boolean "ok" 1
+		json_add_int "pid" "$pid"
+		json_add_string "message" "测速服务已在运行 (pid $pid)"
+		json_dump
+		return 0
+	fi
+	load_cfg
+	for v4 in $V4_LIST; do
+		dir="$INST_ROOT/inst_$idx"
+		gen_instance_xml "$dir" "$v4" "$(v6_at $idx)" "$(hb_at $idx)"
+		make_wrapper "$dir"
+		# 后台启动; 二进制 daemonize 后父进程退出, 守护进程监听对应端口
+		( cd "$dir" && "$dir/run.sh" ) >> "$dir/speedtest.log" 2>&1 </dev/null &
+		idx=$((idx+1))
+	done
+	sleep 2
+	pid="$(speedtest_pids | head -n1)"
+	if [ -n "$pid" ]; then
+		json_add_boolean "ok" 1
+		json_add_int "pid" "$pid"
+		json_add_string "message" "测速服务已启动 (pid $pid)"
+	else
+		json_add_boolean "ok" 0
+		json_add_string "error" "测速服务启动失败，请检查 $INST_ROOT/inst_0/speedtest.log"
+	fi
+	json_dump
+	return 0
+}
+
+stop() {
+	# 杀掉所有测速实例守护进程(二进制 daemonize, 残留为孤儿 qemu 进程)。
+	# 设备无 pkill, 故用 pgrep 精确匹配 + kill; 最后 killall 兜底。
+	local p
+	. /usr/share/libubox/jshn.sh
+	for p in $(pgrep -f 'BTSSVDownServiceNew' 2>/dev/null); do
+		kill -9 "$p" 2>/dev/null
+	done
+	sleep 1
+	killall -9 qemu-x86_64-static 2>/dev/null
+	json_init
+	json_add_boolean "ok" 1
+	json_add_string "message" "测速服务已停止"
+	json_dump
+	return 0
+}
+
+restart() {
+	stop >/dev/null 2>&1
+	sleep 1
+	start
+}
+
+reload() {
+	# 配置变更后重新生成并重启
+	gen_xml
+	stop >/dev/null 2>&1
+	start
+}

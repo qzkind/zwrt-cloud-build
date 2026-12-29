@@ -1,0 +1,20 @@
+config pppoe_accounts 'pppoe_accounts'
+	# --- 认证 ---
+	option free_auth '1'
+	# --- IPv4/IPv6 双栈 ---
+	option dual_stack '1'
+	option ipv6_prefix 'fd00:1::/64'
+	option ipv6_local_ifid '1'
+	# --- PPPoE 服务器通用设置 (同步到 /etc/config/pppoe) ---
+	option interface 'lan'
+	option localip '192.168.1.1'
+	option firstremoteip '192.168.20.2'
+	option maxsessions '64'
+	option ac_name 'ZWRT-PPPOE'
+	option mss '1460'
+
+config account
+	option name 'guest'
+	option password '123456'
+	option enabled '1'
+	option fixed_ip ''

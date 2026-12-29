@@ -1,0 +1,31 @@
+#!/bin/sh
+# PPPoE 默认路由兜底：wan 接口 up 后修正默认路由。
+# 修复：默认路由错误指向 pon.132（sip 语音口，不通公网），
+#       真正能上网的是 pppoe-wan。hotplug 兜底，uci 层 defaultroute 修正是根治。
+[ "$ACTION" = "ifup" ] || exit 0
+
+case "$INTERFACE" in
+	wan|wan2|wan4|pppoe-wan|pppoe_wan) ;;
+	*) exit 0 ;;
+esac
+
+sleep 2
+
+# 删除 sip/voip 口（pon.132）的错误默认路由
+ip route del default dev pon.132 2>/dev/null
+ip route del default via 172.20.152.1 dev pon.132 2>/dev/null
+
+# 若 pppoe-wan 已就绪但无默认路由，则补回
+if ip link show pppoe-wan >/dev/null 2>&1; then
+	if ! ip route show default | grep -q 'dev pppoe-wan'; then
+		# 优先用 peer 网关，否则用设备路由
+		GW=$(ip -4 addr show pppoe-wan 2>/dev/null | sed -n 's/.*peer \([0-9.]*\).*/\1/p')
+		if [ -n "$GW" ]; then
+			ip route add default via "$GW" dev pppoe-wan 2>/dev/null
+		else
+			ip route add default dev pppoe-wan 2>/dev/null
+		fi
+	fi
+fi
+
+exit 0

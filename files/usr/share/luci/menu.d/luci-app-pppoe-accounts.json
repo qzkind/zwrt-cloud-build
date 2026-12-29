@@ -1,0 +1,13 @@
+{
+	"admin/services/pppoe-accounts": {
+		"title": "PPPoE 账号管理",
+		"order": 42,
+		"action": {
+			"type": "view",
+			"path": "pppoe-accounts"
+		},
+		"depends": {
+			"acl": [ "luci-app-pppoe-accounts" ]
+		}
+	}
+}

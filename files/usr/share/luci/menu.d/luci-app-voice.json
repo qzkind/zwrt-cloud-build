@@ -1,0 +1,13 @@
+{
+	"admin/services/voice": {
+		"title": "语音服务器",
+		"order": 41,
+		"action": {
+			"type": "view",
+			"path": "voice"
+		},
+		"depends": {
+			"acl": [ "luci-app-voice" ]
+		}
+	}
+}

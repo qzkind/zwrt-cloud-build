@@ -1,0 +1,20 @@
+{
+	"luci-app-vpn": {
+		"description": "Grant access to unified VPN service",
+		"read": {
+			"uci": [ "vpn" ],
+			"file": {
+				"/etc/init.d/vpn srv_status": [ "exec" ]
+			}
+		},
+		"write": {
+			"uci": [ "vpn" ],
+			"file": {
+				"/etc/init.d/vpn start": [ "exec" ],
+				"/etc/init.d/vpn stop": [ "exec" ],
+				"/etc/init.d/vpn restart": [ "exec" ],
+				"/etc/init.d/vpn gen": [ "exec" ]
+			}
+		}
+	}
+}

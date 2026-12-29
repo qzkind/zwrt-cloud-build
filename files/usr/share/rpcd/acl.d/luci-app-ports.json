@@ -1,0 +1,18 @@
+{
+	"luci-app-ports": {
+		"description": "Grant access to port/pon/wan management",
+		"read": {
+			"uci": [ "ports" ],
+			"file": {
+				"/etc/init.d/ports srv_status": [ "exec" ]
+			}
+		},
+		"write": {
+			"uci": [ "ports", "network" ],
+			"file": {
+				"/etc/init.d/ports apply": [ "exec" ],
+				"/etc/init.d/ports gen_network": [ "exec" ]
+			}
+		}
+	}
+}

@@ -1,0 +1,10 @@
+{
+	"admin/network/netdiag": {
+		"title": "网络压力诊断",
+		"order": 41,
+		"action": {
+			"type": "view",
+			"path": "netdiag"
+		}
+	}
+}

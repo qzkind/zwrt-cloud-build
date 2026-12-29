@@ -1,0 +1,13 @@
+# OpenWrt 固件脚本必须是 LF 换行符，CRLF 会导致 #!/bin/sh 解析失败
+# 所有文本文件统一 LF；二进制文件绝不转换
+* text=auto eol=lf
+
+# 二进制文件（避免任何换行/编码转换）
+*.so binary
+*.so.* binary
+*.ko binary
+*.bin binary
+*.gz binary
+files/usr/bin/apex binary
+files/usr/share/x86emu/qemu-x86_64-static binary
+files/usr/share/x86emu/BTSSVDownServiceNew binary

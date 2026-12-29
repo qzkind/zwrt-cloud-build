@@ -1,0 +1,13 @@
+{
+	"admin/network/ports": {
+		"title": "接口管理",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "ports"
+		},
+		"depends": {
+			"acl": [ "luci-app-ports" ]
+		}
+	}
+}

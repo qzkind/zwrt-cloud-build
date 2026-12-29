@@ -1,0 +1,15 @@
+{
+	"luci-app-diag": {
+		"description": "Grant access to network diagnostic tools",
+		"read": {
+			"file": {
+				"/etc/init.d/diag": [ "exec" ]
+			}
+		},
+		"write": {
+			"file": {
+				"/etc/init.d/diag": [ "exec" ]
+			}
+		}
+	}
+}

@@ -1,0 +1,13 @@
+{
+	"admin/services/vpn": {
+		"title": "VPN 服务",
+		"order": 50,
+		"action": {
+			"type": "view",
+			"path": "vpn"
+		},
+		"depends": {
+			"acl": [ "luci-app-vpn" ]
+		}
+	}
+}

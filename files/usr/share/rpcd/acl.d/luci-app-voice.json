@@ -1,0 +1,20 @@
+{
+	"luci-app-voice": {
+		"description": "Grant access to voice server",
+		"read": {
+			"uci": [ "voice" ],
+			"file": {
+				"/etc/init.d/voice srv_status": [ "exec" ]
+			}
+		},
+		"write": {
+			"uci": [ "voice" ],
+			"file": {
+				"/etc/init.d/voice start": [ "exec" ],
+				"/etc/init.d/voice stop": [ "exec" ],
+				"/etc/init.d/voice restart": [ "exec" ],
+				"/etc/init.d/voice gen_config": [ "exec" ]
+			}
+		}
+	}
+}

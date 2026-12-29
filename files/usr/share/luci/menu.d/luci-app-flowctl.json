@@ -1,0 +1,13 @@
+{
+	"admin/network/flowctl": {
+		"title": "流控与分流",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "flowctl"
+		},
+		"depends": {
+			"acl": [ "luci-app-flowctl" ]
+		}
+	}
+}

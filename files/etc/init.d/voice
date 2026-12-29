@@ -1,0 +1,587 @@
+#!/bin/sh /etc/rc.common
+# 语音服务器 - 基于 Asterisk SIP PBX (4 线路网关, 对标迅时 MX50)
+# 4 条线路(line1~4), 每条 = 电话口 + 内部分机 + 固话号 + 运营商 IMS 账号。
+# 启动时自动生成 pjsip.conf + extensions.conf, 并确保语音 VLAN 子接口存在。
+# start/stop/restart/srv_status/gen_config 输出 JSON, 供前端解析。
+#
+# 模型说明:
+#   - mode=sip : 下挂 IP 话机/软电话/ATA 注册到本机分机, 再经 IMS 中继出局(现在可用)。
+#   - mode=fxs : 原生电话口(需中兴 SLIC/DAHDI 驱动, 社区后续可能提供, 预留, 当前无驱动则跳过)。
+#   - ims.enabled=0 时, 只生成内部分机(可互打), 不生成 IMS 中继注册段。
+START=96
+STOP=10
+
+ASTERISK=/usr/sbin/asterisk
+AST_CONF=/etc/asterisk/asterisk.conf
+ASTCTL=/var/run/asterisk/asterisk.ctl
+
+EXTRA_COMMANDS="srv_status gen_config"
+EXTRA_HELP="	srv_status	查看服务/线路/中继/FXS 状态
+	gen_config	从 UCI 重新生成 pjsip/extensions 配置"
+
+# /var -> /tmp, 重启丢失, 启动前必须重建
+ensure_dirs() {
+	mkdir -p /var/lib/asterisk /var/run/asterisk /var/spool/asterisk \
+		/var/log/asterisk /var/cache/asterisk /etc/asterisk
+	chmod 750 /var/run/asterisk 2>/dev/null
+}
+
+# ---- 密码加密(OpenSSL AES-256-CBC, 密钥 /etc/voice.key, 权限 600) ----
+VOICE_KEY=/etc/voice.key
+
+ensure_key() {
+	[ -s "$VOICE_KEY" ] || {
+		openssl rand -hex 32 > "$VOICE_KEY" 2>/dev/null
+		chmod 600 "$VOICE_KEY" 2>/dev/null
+	}
+}
+
+# 解密: ENC:<b64> -> 明文; 非 ENC: 前缀原样返回
+decrypt_secret() {
+	local v="$1"
+	case "$v" in
+		ENC:*)
+			echo "$v" | sed 's/^ENC://' | openssl enc -d -aes-256-cbc -a -pbkdf2 -pass "file:$VOICE_KEY" 2>/dev/null
+			;;
+		*) echo "$v" ;;
+	esac
+}
+
+# 加密: 明文 -> ENC:<b64>(单行)
+encrypt_secret() {
+	local v="$1" b
+	[ -n "$v" ] || return 0
+	b="$(printf '%s' "$v" | openssl enc -aes-256-cbc -a -pbkdf2 -pass "file:$VOICE_KEY" 2>/dev/null | tr -d '\n')"
+	[ -n "$b" ] && echo "ENC:$b"
+}
+
+asterisk_pid() {
+	pidof asterisk 2>/dev/null | awk '{print $1}'
+}
+
+# FXS 原生口驱动是否可用(中兴 SLIC / DAHDI / zap)
+fxs_driver_detected() {
+	[ -e /dev/dahdi/ctl ] && return 0
+	[ -e /dev/dahdi ] && return 0
+	[ -f /usr/lib/asterisk/modules/chan_dahdi.so ] && return 0
+	lsmod 2>/dev/null | grep -qE "^(dahdi|slic|zap|zaptel)" && return 0
+	return 1
+}
+
+# 列出所有线路 "en|mode|port|ext|name|phone" (含未启用)
+list_all_lines() {
+	config_load voice
+	config_foreach _list_line_all line
+}
+_list_line_all() {
+	local en mode port ext name phone
+	config_get_bool en "$1" enabled 0
+	config_get mode "$1" mode 'sip'
+	config_get port "$1" port
+	config_get ext "$1" extension
+	config_get name "$1" name
+	config_get phone "$1" phone
+	echo "$en|$mode|$port|$ext|$name|$phone"
+}
+
+# 列出启用线路 "port|ext|name|secret|phone|auth|pass"
+list_lines() {
+	config_load voice
+	config_foreach _list_line line
+}
+_list_line() {
+	local en port ext name secret phone auth pass
+	config_get_bool en "$1" enabled 0
+	[ "$en" = "1" ] || return 0
+	config_get port "$1" port
+	config_get ext "$1" extension
+	config_get name "$1" name
+	config_get secret "$1" secret
+	config_get phone "$1" phone
+	config_get auth "$1" auth_user
+	config_get pass "$1" password
+	[ -n "$ext" ] || return 0
+	echo "$port|$ext|$name|$secret|$phone|$auth|$pass"
+}
+
+# 输出单条线路的内部分机段(pjsip endpoint/auth/aor), 仅 sip 模式启用线路
+emit_ext_pjsip() {
+	local en mode port ext name secret phone
+	config_get_bool en "$1" enabled 0
+	[ "$en" = "1" ] || return 0
+	config_get mode "$1" mode 'sip'
+	[ "$mode" = "sip" ] || return 0
+	config_get port "$1" port
+	config_get ext "$1" extension
+	config_get name "$1" name
+	config_get secret "$1" secret
+	config_get phone "$1" phone
+	[ -n "$ext" ] || return 0
+	secret="$(decrypt_secret "$secret")"
+	[ -n "$secret" ] || secret="pass${ext}"
+	cat <<EOF
+[${ext}]
+type=endpoint
+context=from-${ext}
+disallow=all
+allow=ulaw,alaw,g722
+auth=${ext}-auth
+aors=${ext}
+callerid=${name} <${ext}>
+direct_media=no
+rtp_symmetric=yes
+force_rport=yes
+rewrite_contact=yes
+
+[${ext}-auth]
+type=auth
+auth_type=userpass
+username=${ext}
+password=${secret}
+
+[${ext}]
+type=aor
+max_contacts=1
+remove_existing=yes
+
+EOF
+}
+
+# 输出单条线路的 IMS 中继段(registration/auth/endpoint/aor/identify)
+# 仅当 ims.enabled=1 且该线路 sip 模式且鉴权参数齐全
+emit_trunk_pjsip() {
+	[ "$TRUNK_EN" = "1" ] || return 0
+	local en mode port ext name phone auth pass realm proxy srvport
+	config_get_bool en "$1" enabled 0
+	[ "$en" = "1" ] || return 0
+	config_get mode "$1" mode 'sip'
+	[ "$mode" = "sip" ] || return 0
+	config_get port "$1" port
+	config_get ext "$1" extension
+	config_get phone "$1" phone
+	config_get auth "$1" auth_user
+	config_get pass "$1" password
+	pass="$(decrypt_secret "$pass")"
+	config_get realm ims realm
+	config_get proxy ims proxy
+	config_get srvport ims port 5060
+	[ -n "$auth" ] && [ -n "$pass" ] && [ -n "$realm" ] && [ -n "$proxy" ] || return 0
+	cat <<EOF
+[ims-line${port}]
+type=registration
+transport=transport-udp
+outbound_auth=ims-line${port}-auth
+server_uri=sip:${realm}
+client_uri=sip:${auth}
+contact_user=${phone}
+retry_interval=30
+forbidden_retry_interval=300
+expiration=600
+line=yes
+endpoint=ims-line${port}
+outbound_proxy=sip:${proxy}:${srvport}\;lr
+
+[ims-line${port}-auth]
+type=auth
+auth_type=userpass
+password=${pass}
+username=${auth}
+realm=${realm}
+
+[ims-line${port}]
+type=endpoint
+transport=transport-udp
+context=from-trunk-${ext}
+disallow=all
+allow=ulaw,alaw,g722,g729
+dtmf_mode=rfc4733
+outbound_auth=ims-line${port}-auth
+aors=ims-line${port}
+from_domain=${realm}
+from_user=${phone}
+direct_media=no
+force_rport=yes
+rewrite_contact=yes
+rtp_symmetric=yes
+timers=yes
+media_use_received_transport=yes
+outbound_proxy=sip:${proxy}:${srvport}\;lr
+
+[ims-line${port}]
+type=aor
+max_contacts=2
+remove_existing=no
+contact=sip:${realm}
+
+[ims-line${port}]
+type=identify
+endpoint=ims-line${port}
+match=${proxy}
+
+EOF
+}
+
+# 输出单条线路的呼出 context 与呼入 context
+# 呼出: sip 模式走 PJSIP 中继; fxs 模式预留 DAHDI(无驱动不生成)
+emit_line_extensions() {
+	local en mode port ext
+	config_get_bool en "$1" enabled 0
+	[ "$en" = "1" ] || return 0
+	config_get mode "$1" mode 'sip'
+	config_get port "$1" port
+	config_get ext "$1" extension
+	[ -n "$ext" ] || return 0
+
+	cat <<EOF
+
+[from-${ext}]
+include = from-internal
+EOF
+	if [ "$mode" = "sip" ]; then
+		cat <<EOF
+exten => 110,1,Dial(PJSIP/\${EXTEN}@ims-line${port},60,r)
+ same => n,Hangup()
+exten => 119,1,Dial(PJSIP/\${EXTEN}@ims-line${port},60,r)
+ same => n,Hangup()
+exten => 120,1,Dial(PJSIP/\${EXTEN}@ims-line${port},60,r)
+ same => n,Hangup()
+exten => 122,1,Dial(PJSIP/\${EXTEN}@ims-line${port},60,r)
+ same => n,Hangup()
+exten => 10000,1,Dial(PJSIP/\${EXTEN}@ims-line${port},60,r)
+ same => n,Hangup()
+exten => 10086,1,Dial(PJSIP/\${EXTEN}@ims-line${port},60,r)
+ same => n,Hangup()
+exten => _0[1-9]X.,1,Dial(PJSIP/\${EXTEN}@ims-line${port},60,r)
+ same => n,Hangup()
+exten => _1[3-9]XXXXXXXXX,1,Dial(PJSIP/\${EXTEN}@ims-line${port},60,r)
+ same => n,Hangup()
+EOF
+	else
+		# 预留: 原生 FXS 口走 DAHDI/g${port} 出局(待驱动)
+		cat <<EOF
+; FXS 原生口(线路${port})预留 DAHDI 出局, 需中兴 SLIC/DAHDI 驱动
+exten => _X.,1,NoOp(FXS port ${port} not available: DAHDI driver missing)
+ same => n,Hangup()
+EOF
+	fi
+
+	cat <<EOF
+
+[from-trunk-${ext}]
+exten => s,1,Answer()
+ same => n,Dial(PJSIP/${ext},30)
+ same => n,Hangup()
+exten => _X.,1,Answer()
+ same => n,Dial(PJSIP/${ext},30)
+ same => n,Hangup()
+exten => _+X.,1,Answer()
+ same => n,Dial(PJSIP/${ext},30)
+ same => n,Hangup()
+EOF
+}
+
+# 加密回写: 把 uci 里明文 password/secret 加密为 ENC: 密文(避免明文落盘)
+encrypt_back() {
+	local pass secret enc
+	config_get pass "$1" password
+	config_get secret "$1" secret
+	if [ -n "$pass" ] && [ "${pass#ENC:}" = "$pass" ]; then
+		enc="$(encrypt_secret "$pass")"
+		[ -n "$enc" ] && uci set "voice.$1.password=$enc"
+	fi
+	if [ -n "$secret" ] && [ "${secret#ENC:}" = "$secret" ]; then
+		enc="$(encrypt_secret "$secret")"
+		[ -n "$enc" ] && uci set "voice.$1.secret=$enc"
+	fi
+}
+
+# 是否有任一线路启用(用于 ensure_vlan 判断)
+ANY_LINE=0
+_any_line_enabled() {
+	local en
+	config_get_bool en "$1" enabled 0
+	[ "$en" = "1" ] && ANY_LINE=1
+}
+
+# 若任一线路启用, 确保语音 VLAN 子接口存在 + 到 SBC 网段的路由
+ensure_vlan() {
+	config_load voice
+	local vlan proxy gw prefix
+	config_get vlan ims vlan 132
+	[ -n "$vlan" ] || vlan=132
+	config_get proxy ims proxy ''
+	ANY_LINE=0
+	config_foreach _any_line_enabled line
+	[ "$ANY_LINE" = "1" ] || return 0
+
+	# 1) 确保 8021q 语音 VLAN 子接口 + voip 接口(DHCP)
+	# 固定 section 名 voip_vlan(name/vid 动态), 输入新 VLAN 后保存会自动重建子接口
+	if ! ip link show "pon.$vlan" >/dev/null 2>&1; then
+		uci -q delete network.pon132
+		uci -q delete network.voip_vlan
+		uci set network.voip_vlan=device
+		uci set network.voip_vlan.type='8021q'
+		uci set network.voip_vlan.ifname='pon'
+		uci set network.voip_vlan.vid="$vlan"
+		uci set network.voip_vlan.name="pon.$vlan"
+		uci -q delete network.voip
+		uci set network.voip=interface
+		uci set network.voip.device="pon.$vlan"
+		uci set network.voip.proto='dhcp'
+		uci set network.voip.defaultroute='0'
+		uci set network.voip.peerdns='0'
+		uci set network.voip.metric='20'
+		uci commit network
+		/etc/init.d/network reload >/dev/null 2>&1
+		sleep 3
+	fi
+
+	# 2) 确保到 SBC 网段的路由(语音接口地址与 SBC 常在不同网段, 且未装默认路由)
+	if [ -n "$proxy" ]; then
+		gw="$(ip route show dev "pon.$vlan" 2>/dev/null | awk '/default/{print $3}' | head -1)"
+		if [ -z "$gw" ]; then
+			gw="$(ifstatus voip 2>/dev/null | grep '"nexthop"' | head -1 | sed 's/.*"\([0-9.]*\)".*/\1/')"
+		fi
+		prefix="$(echo "$proxy" | cut -d. -f1-2)"
+		if [ -n "$gw" ] && [ -n "$prefix" ]; then
+			ip route replace "${prefix}.0.0/16" via "$gw" dev "pon.$vlan" 2>/dev/null
+		fi
+	fi
+}
+
+# 中继总开关(全局, 供 emit_trunk_pjsip 判断)
+TRUNK_EN=0
+
+# 从 UCI 生成 pjsip.conf + extensions.conf
+gen_config() {
+	. /usr/share/libubox/jshn.sh
+	ensure_dirs
+	config_load voice
+	# 密码加密回写: 首次保存的明文自动转 ENC: 密文
+	ensure_key
+	config_foreach encrypt_back line
+	uci commit voice 2>/dev/null
+	TRUNK_EN=0
+	config_get_bool TRUNK_EN ims enabled 0
+	local transport bind
+	config_get transport voice transport 'udp'
+	config_get bind voice bind '0.0.0.0'
+
+	local tr_udp=0 tr_tcp=0
+	case "$transport" in
+		tcp) tr_tcp=1 ;;
+		both) tr_udp=1; tr_tcp=1 ;;
+		*) tr_udp=1 ;;
+	esac
+
+	# pjsip.conf
+	{
+		echo "; 自动生成: /etc/init.d/voice gen_config"
+		echo "[global]"
+		echo "type=global"
+		echo "user_agent=ZWRT-Voice"
+		echo ""
+		if [ "$tr_udp" = "1" ]; then
+			echo "[transport-udp]"
+			echo "type=transport"
+			echo "protocol=udp"
+			echo "bind=${bind}"
+			echo ""
+		fi
+		if [ "$tr_tcp" = "1" ]; then
+			echo "[transport-tcp]"
+			echo "type=transport"
+			echo "protocol=tcp"
+			echo "bind=${bind}"
+			echo ""
+		fi
+		# 内部分机段(所有启用 sip 线路)
+		config_foreach emit_ext_pjsip line
+		# IMS 中继段(仅中继总开关开启时)
+		if [ "$TRUNK_EN" = "1" ]; then
+			config_foreach emit_trunk_pjsip line
+		fi
+	} > /etc/asterisk/pjsip.conf
+
+	# extensions.conf
+	{
+		echo "; 自动生成: /etc/init.d/voice gen_config"
+		echo "[general]"
+		echo "static=yes"
+		echo "writeprotect=no"
+		echo ""
+		echo "[from-internal]"
+		echo "exten => _XXX,1,Dial(PJSIP/\${EXTEN},30)"
+		echo " same => n,Hangup()"
+		config_foreach emit_line_extensions line
+	} > /etc/asterisk/extensions.conf
+
+	# 有运行中的 asterisk 则热重载
+	if [ -S "$ASTCTL" ] && asterisk_pid >/dev/null 2>&1; then
+		asterisk -rx "pjsip reload" >/dev/null 2>&1
+		asterisk -rx "dialplan reload" >/dev/null 2>&1
+	fi
+
+	json_init
+	json_add_boolean "ok" 1
+	json_add_string "message" "配置已生成并重载"
+	json_dump
+}
+
+srv_status() {
+	. /usr/share/libubox/jshn.sh
+	local en pid running installed trunk_en fxs_drv
+	config_load voice
+	config_get_bool en voice enabled 0
+	config_get_bool trunk_en ims enabled 0
+
+	installed=0
+	[ -x "$ASTERISK" ] && installed=1
+
+	pid="$(asterisk_pid)"
+	running=0
+	[ -n "$pid" ] && running=1
+
+	fxs_drv=0
+	fxs_driver_detected && fxs_drv=1
+
+	# 网络状态(语音 VLAN 获取情况)
+	local vlan proxy wan_if wan_exists wan_up wan_addr sbc_ok
+	config_get vlan ims vlan 132
+	[ -n "$vlan" ] || vlan=132
+	config_get proxy ims proxy ''
+	wan_if="pon.$vlan"
+	wan_exists=0
+	[ -d "/sys/class/net/$wan_if" ] && wan_exists=1
+	wan_up=0
+	wan_addr=""
+	if [ "$wan_exists" = "1" ]; then
+		wan_addr="$(ip -4 -o addr show "$wan_if" 2>/dev/null | awk '{print $4}' | head -1)"
+		[ -n "$wan_addr" ] && wan_up=1
+	fi
+	sbc_ok=0
+	if [ -n "$proxy" ]; then
+		ping -c 1 -W 1 "$proxy" >/dev/null 2>&1 && sbc_ok=1
+	fi
+
+	# 中继整体状态: disabled / stopped / registered / unregistered
+	local trunk_state="stopped" regs=""
+	if [ "$trunk_en" = "0" ]; then
+		trunk_state="disabled"
+	elif [ "$running" = "1" ]; then
+		regs="$(asterisk -rx "pjsip show registrations" 2>/dev/null)"
+		if echo "$regs" | grep -q "ims-line.*Registered"; then
+			trunk_state="registered"
+		else
+			trunk_state="unregistered"
+		fi
+	fi
+
+	json_init
+	json_add_boolean "enabled" "$en"
+	json_add_boolean "installed" "$installed"
+	json_add_boolean "running" "$running"
+	json_add_int "pid" "${pid:-0}"
+	json_add_boolean "trunk_enabled" "$trunk_en"
+	json_add_string "trunk_state" "$trunk_state"
+	json_add_boolean "fxs_driver" "$fxs_drv"
+
+	# 网络状态对象
+	json_add_object "wan"
+	json_add_string "iface" "$wan_if"
+	json_add_boolean "exists" "$wan_exists"
+	json_add_boolean "up" "$wan_up"
+	json_add_string "address" "$wan_addr"
+	json_add_string "proxy" "$proxy"
+	json_add_boolean "sbc_reachable" "$sbc_ok"
+	json_close_object
+
+	# 线路状态
+	[ "$running" = "1" ] && [ -z "$regs" ] && regs="$(asterisk -rx "pjsip show registrations" 2>/dev/null)"
+	local line l_en mode port ext name phone fxs_state
+	json_add_array "lines"
+	for line in $(list_all_lines); do
+		l_en="${line%%|*}"; rest="${line#*|}"
+		mode="${rest%%|*}"; rest="${rest#*|}"
+		port="${rest%%|*}"; rest="${rest#*|}"
+		ext="${rest%%|*}"; rest="${rest#*|}"
+		name="${rest%%|*}"; phone="${rest#*|}"
+		reg=0
+		[ "$running" = "1" ] && [ "$l_en" = "1" ] && [ "$mode" = "sip" ] && \
+			echo "$regs" | grep -qE "ims-line${port}.*Registered" && reg=1
+		fxs_state=""
+		if [ "$mode" = "fxs" ]; then
+			[ "$fxs_drv" = "1" ] && fxs_state="active" || fxs_state="no_driver"
+		fi
+		json_add_object
+		json_add_boolean "enabled" "$l_en"
+		json_add_string "mode" "$mode"
+		json_add_string "port" "$port"
+		json_add_string "ext" "$ext"
+		json_add_string "name" "$name"
+		json_add_string "phone" "$phone"
+		json_add_boolean "registered" "$reg"
+		[ -n "$fxs_state" ] && json_add_string "fxs_state" "$fxs_state"
+		json_close_object
+	done
+	json_close_array
+
+	json_dump
+}
+
+start() {
+	. /usr/share/libubox/jshn.sh
+	ensure_dirs
+	json_init
+	if [ ! -x "$ASTERISK" ]; then
+		json_add_boolean "ok" 0
+		json_add_string "error" "未安装 Asterisk，请先安装 asterisk + asterisk-pjsip"
+		json_dump
+		return 0
+	fi
+	pid="$(asterisk_pid)"
+	if [ -n "$pid" ]; then
+		json_add_boolean "ok" 1
+		json_add_int "pid" "$pid"
+		json_add_string "message" "服务已在运行 (pid $pid)"
+		json_dump
+		return 0
+	fi
+	ensure_vlan
+	gen_config >/dev/null 2>&1
+	asterisk >/tmp/voice.log 2>&1
+	sleep 2
+	pid="$(asterisk_pid)"
+	if [ -n "$pid" ]; then
+		json_add_boolean "ok" 1
+		json_add_int "pid" "$pid"
+		json_add_string "message" "语音服务已启动 (pid $pid)"
+	else
+		json_add_boolean "ok" 0
+		json_add_string "error" "启动失败，请查看 /tmp/voice.log"
+	fi
+	json_dump
+	return 0
+}
+
+stop() {
+	. /usr/share/libubox/jshn.sh
+	local pid
+	pid="$(asterisk_pid)"
+	[ -n "$pid" ] && kill "$pid" 2>/dev/null
+	asterisk -rx "core stop now" >/dev/null 2>&1
+	sleep 1
+	pid="$(asterisk_pid)"
+	[ -n "$pid" ] && kill -9 "$pid" 2>/dev/null
+	json_init
+	json_add_boolean "ok" 1
+	json_add_string "message" "语音服务已停止"
+	json_dump
+	return 0
+}
+
+restart() {
+	stop >/dev/null 2>&1
+	sleep 1
+	start
+}

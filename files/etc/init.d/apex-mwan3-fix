@@ -1,0 +1,13 @@
+#!/bin/sh /etc/rc.common
+START=99
+STOP=10
+boot() {
+	(
+		i=0
+		while [ $i -lt 20 ]; do
+			/usr/bin/apex-mwan3-fix.sh
+			sleep 3
+			i=$((i+1))
+		done
+	) >/dev/null 2>&1 &
+}
