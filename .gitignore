@@ -1,0 +1,3 @@
+# 下载的固件产物，不纳入版本控制
+release_dl/
+release_dl2/

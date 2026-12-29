@@ -8,6 +8,7 @@
 *.ko binary
 *.bin binary
 *.gz binary
+files/usr/sbin/zte-pond binary
 files/usr/bin/apex binary
 files/usr/share/x86emu/qemu-x86_64-static binary
 files/usr/share/x86emu/BTSSVDownServiceNew binary

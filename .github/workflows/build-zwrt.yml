@@ -109,6 +109,9 @@ jobs:
           cp -a files/etc zwrt/files/ 2>/dev/null || true
           cp -a files/usr zwrt/files/ 2>/dev/null || true
           cp -a files/www zwrt/files/ 2>/dev/null || true
+          # PON 认证修复：用原厂提取版 npu/npu-pon/zte-pond 覆盖上游重编译产物
+          # （上游重编译版会导致 loid_auth=0xff 认证失败，见 g100-tftp/ 里已实测通过的三件套）
+          cp -a files/lib zwrt/files/ 2>/dev/null || true
           # OpenWrt files/ overlay 保留文件权限；init.d / uci-defaults / hotplug.d 脚本必须可执行。
           # Windows git 不跟踪 executable bit（index 全 100644），故在此显式 chmod。
           find zwrt/files -type f \( -path '*/init.d/*' -o -path '*/uci-defaults/*' -o -path '*/hotplug.d/*' \) -exec chmod 755 {} +
