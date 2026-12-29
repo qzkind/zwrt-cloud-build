@@ -1,4 +1,7 @@
 # PPPoE 客户端网段 forward 放行（chain-pre/forward）
 # 修复：PPPoE 客户端拨号成功但上不了网（防火墙丢包）
+# IPv4 + IPv6 双栈放行（IPv6 前缀与 pppoe-accounts.ipv6_prefix 一致）
 ip saddr 192.168.20.0/24 accept
 ip daddr 192.168.20.0/24 accept
+ip6 saddr fd00:1::/64 accept
+ip6 daddr fd00:1::/64 accept

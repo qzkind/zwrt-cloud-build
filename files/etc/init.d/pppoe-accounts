@@ -2,13 +2,15 @@
 # PPPoE 账号管理 + 双栈 + 服务器通用设置
 # 职责: 1) 生成 pap-secrets (账号 + 免认证)  2) 维护 pppoe-server-options 的 IPv6 双栈块
 #       3) 生成 ipv6-up 钩子  4) 同步服务器通用设置到 /etc/config/pppoe
-START=94
+# START=40: 必须早于官方 /etc/init.d/pppoe-server (START=50)，保证 options/default 先生成
+START=40
 STOP=10
 
 PAP=/etc/ppp/pap-secrets
 CHAP=/etc/ppp/chap-secrets
 OPT=/etc/ppp/pppoe-server-options
-V6UP=/etc/ppp/ipv6-up.d/99-pppoe-server
+V6UP=/etc/ppp/ipv6-up
+V6DOWN=/etc/ppp/ipv6-down
 PPPOE_CFG=/etc/config/pppoe
 
 extra_command "gen" "Regenerate pap-secrets from UCI"
@@ -105,40 +107,54 @@ EOF
 +ipv6
 ipv6cp-use-persistent
 ipv6 ::${IFID}
+ipv6-up-script /etc/ppp/ipv6-up
+ipv6-down-script /etc/ppp/ipv6-down
 # <<< pppoe dual-stack <<<
 EOF
 	fi
 	chmod 644 "$OPT"
 }
 
-# 生成 ipv6-up 钩子: 给服务器端 ppp 接口配置全局 IPv6 地址
+# 生成 pppd ipv6-up/down 脚本: 给服务器端 ppp 接口配置全局 IPv6 地址。
+# 注意: pppd 通过 ipv6-up-script 调用主脚本(见 gen_options)，位置参数 $1=接口名，
+#       不会自动遍历 *.d 目录、也不设置 $IFNAME 环境变量。
 gen_ipv6up() {
 	load_cfg
-	mkdir -p /etc/ppp/ipv6-up.d
 	if [ "$DUAL" = "1" ]; then
+		mkdir -p /etc/ppp
 		cat > "$V6UP" <<EOF
 #!/bin/sh
-# 由 pppoe-accounts 生成: PPPoE 会话 IPv6 建立后配置服务器端全局地址
-[ -n "\$IFNAME" ] || exit 0
-ip -6 addr add ${PREFIX}::${IFID}/64 dev \$IFNAME 2>/dev/null
-ip -6 route add ${PREFIX}::/64 dev \$IFNAME 2>/dev/null
+# 由 pppoe-accounts 生成: PPPoE 会话 IPv6 建立后配置服务器端全局地址 (\$1=接口名)
+[ -n "\$1" ] || exit 0
+ip -6 addr add ${PREFIX}::${IFID}/64 dev "\$1" 2>/dev/null
+ip -6 route replace ${PREFIX}::/64 dev "\$1" 2>/dev/null
+exit 0
 EOF
-		chmod 755 "$V6UP"
+		cat > "$V6DOWN" <<EOF
+#!/bin/sh
+# 由 pppoe-accounts 生成: PPPoE 会话 IPv6 关闭后清理服务器端全局地址 (\$1=接口名)
+[ -n "\$1" ] || exit 0
+ip -6 addr del ${PREFIX}::${IFID}/64 dev "\$1" 2>/dev/null
+exit 0
+EOF
+		chmod 755 "$V6UP" "$V6DOWN"
 	else
-		rm -f "$V6UP"
+		rm -f "$V6UP" "$V6DOWN" /etc/ppp/ipv6-up.d/99-pppoe-server
 	fi
 }
 
-# 把服务器通用设置同步到 /etc/config/pppoe 的 pppoe_server 'server' 段
+# 把服务器通用设置同步到 /etc/config/pppoe 的 pppoe_server 'server' 段，
+# 并动态生成 /etc/default/pppoe-server（use_non_uci_config 模式由官方脚本读它）。
 sync_server() {
-	local iface localip remoteip sessions acname mss
+	local iface localip remoteip sessions acname mss use_non_uci
 	config_load pppoe-accounts
-	config_get iface pppoe_accounts interface 'lan'
-	config_get localip pppoe_accounts localip '192.168.1.1'
+	config_get iface pppoe_accounts interface 'br-lan'
+	config_get localip pppoe_accounts localip '192.168.20.1'
 	config_get remoteip pppoe_accounts firstremoteip '192.168.20.2'
 	config_get sessions pppoe_accounts maxsessions '64'
 	config_get acname pppoe_accounts ac_name 'ZWRT-PPPOE'
 	config_get mss pppoe_accounts mss '1460'
+	config_get_bool use_non_uci pppoe_accounts use_non_uci_config '1'
 
 	# 确保 pppoe.server 段存在
 	if [ -z "$(uci -q get pppoe.server 2>/dev/null)" ]; then
@@ -154,7 +170,16 @@ sync_server() {
 	uci -q set pppoe.server.mss="$mss"
 	uci -q set pppoe.server.optionsfile='/etc/ppp/pppoe-server-options'
 	uci -q set pppoe.server.randomsessions='1'
+	uci -q set pppoe.server.use_non_uci_config="$use_non_uci"
+	uci -q set pppoe.server.enabled='1'
 	uci -q commit pppoe
+
+	# 生成 /etc/default/pppoe-server：官方 init 脚本在 use_non_uci_config=1 时
+	# `. /etc/default/pppoe-server` 读 OPTIONS，绕过 bridge 接口 physdev 解析失败问题。
+	mkdir -p /etc/default
+	cat > /etc/default/pppoe-server <<EOF
+OPTIONS="-C $acname -I $iface -L $localip -R $remoteip -N $sessions -O /etc/ppp/pppoe-server-options -r"
+EOF
 }
 
 # 输出账号与服务器状态 JSON (供前端状态卡)
@@ -202,7 +227,7 @@ reload() {
 	gen_ipv6up
 	sync_server
 	[ -x /etc/init.d/pppoe-server ] && /etc/init.d/pppoe-server restart >/dev/null 2>&1
-	[ -x /etc/init.d/odhcpd ] && /etc/init.d/odhcpd reload >/dev/null 2>&1
+	[ -x /etc/init.d/pppoe-ra ] && /etc/init.d/pppoe-ra restart >/dev/null 2>&1
 	. /usr/share/libubox/jshn.sh
 	json_init
 	json_add_boolean "ok" 1

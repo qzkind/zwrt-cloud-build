@@ -1,3 +1,5 @@
 # PPPoE 客户端网段 masquerade（srcnat chain-pre）
 # 修复：PPPoE 客户端拨号成功但上不了网（缺 NAT）
+# IPv4 masquerade + IPv6 NAT66（IPv6 前缀与 pppoe-accounts.ipv6_prefix 一致）
 ip saddr 192.168.20.0/24 masquerade
+ip6 saddr fd00:1::/64 masquerade

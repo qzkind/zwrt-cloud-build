@@ -108,6 +108,10 @@ jobs:
           cp -a files/etc zwrt/files/ 2>/dev/null || true
           cp -a files/usr zwrt/files/ 2>/dev/null || true
           cp -a files/www zwrt/files/ 2>/dev/null || true
+          # OpenWrt files/ overlay 保留文件权限；init.d / uci-defaults / hotplug.d 脚本必须可执行。
+          # Windows git 不跟踪 executable bit（index 全 100644），故在此显式 chmod。
+          find zwrt/files -type f \( -path '*/init.d/*' -o -path '*/uci-defaults/*' -o -path '*/hotplug.d/*' \) -exec chmod 755 {} +
+          find zwrt/files -type f -name '*.sh' -exec chmod 755 {} +
           echo "=== rootfs files/ 总览 ==="
           find zwrt/files -type f | sort | head -120
           echo "=== 大小 ==="
