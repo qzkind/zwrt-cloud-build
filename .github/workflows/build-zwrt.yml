@@ -83,7 +83,7 @@ jobs:
         run: |
           cp patches/*.patch zwrt/target/linux/zte/patches-7.3/ || true
           echo "=== patches-7.3 末尾相关补丁 ==="
-          ls zwrt/target/linux/zte/patches-7.3/ | grep -E "^(723|728|733|734|741|750|751|752)" || true
+          ls zwrt/target/linux/zte/patches-7.3/ | grep -E "^(723|728|733|734|741|750|751)" || true
 
       # files/ 目录在打补丁之后覆盖进内核树，patches-7.3/ 改不到它，
       # 故直接覆盖上游 G100 DTS，把 lan5 从 SFP-first 切到电口 2.5G-first。
@@ -171,5 +171,4 @@ jobs:
             - 光口状态: SFP+ 笼子保留供电与 I2C，但 mux 已切离 Lane1（回光口需改回 output-high + 10gbase-r）
             - 补丁 750: ZX279132 RTL8221B 2500base-x rate-match（电口 2.5G 必需）
             - 补丁 751: ZX279133 10GBASE-R XPCS PSEQ+SPEED10G（光口 10G 能力保留，电口路径不受影响）
-            - 补丁 752: ZX279132 Uni SerDes word22 调试打印（验证 2.5G 值 0x08b80050 写入 Lane1）
           files: release/*
