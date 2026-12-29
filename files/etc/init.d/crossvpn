@@ -49,6 +49,12 @@ vpn_stop() {
 	local name="$1" init
 	init=$(init_of "$name")
 	[ -x "$init" ] || return 0
+	# 先清掉各自 uci enabled 位，避免下次开机自启时抢先占用透明代理规则
+	# v2raya 读 v2raya.config.enabled；openclash 读 openclash.config.enable（字段名不同！）
+	case "$name" in
+		v2ray) uci -q set v2raya.config.enabled=0; uci -q commit v2raya;;
+		clash) uci -q set openclash.config.enable=0; uci -q commit openclash;;
+	esac
 	"$init" stop >/dev/null 2>&1
 	"$init" disable >/dev/null 2>&1
 	# 飞鸟兜底清理透明代理 nft（其 stop 已 cleanup，双保险）
@@ -60,6 +66,11 @@ vpn_start() {
 	local name="$1" init
 	init=$(init_of "$name")
 	[ -x "$init" ] || { echo "{\"error\":\"$name init script not found\"}"; return 1; }
+	# 设置 uci enabled 位后再 start，否则 procd init 因 enabled=0 直接 return 不启动
+	case "$name" in
+		v2ray) uci -q set v2raya.config.enabled=1; uci -q commit v2raya;;
+		clash) uci -q set openclash.config.enable=1; uci -q commit openclash;;
+	esac
 	"$init" enable >/dev/null 2>&1
 	"$init" start >/dev/null 2>&1
 	return 0
