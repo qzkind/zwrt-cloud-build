@@ -51,6 +51,75 @@ return view.extend({
 			.finally(function () { btn.removeAttribute('disabled'); });
 	},
 
+	_refreshAccount() {
+		var self = this;
+		return fs.exec_direct(this._svc, ['account'], 'json').then(function (st) {
+			st = st || {};
+			var el = document.getElementById('apex-account');
+			if (!el) return;
+			if (st.state == 'logged_in') {
+				el.innerHTML = self._badge('已登录', G);
+			} else if (st.state == 'stopped') {
+				el.innerHTML = self._badge('服务未运行', GR);
+			} else {
+				el.innerHTML = self._badge('未登录', O);
+			}
+		});
+	},
+
+	_doLogin(ev) {
+		var self = this;
+		var btn = ev.currentTarget;
+		btn.setAttribute('disabled', 'true');
+		return ui.changes.apply().then(function () {
+			return fs.exec_direct(self._svc, ['login'], 'json');
+		}).then(function (res) {
+			var r = res || {};
+			self._notify(r.error || r.message || '已提交登录', r.ok === false);
+			return self._refreshAccount();
+		}).catch(function (err) { self._notify(String(err), true); })
+		.finally(function () { btn.removeAttribute('disabled'); });
+	},
+
+	_doLogout(ev) {
+		var self = this;
+		var btn = ev.currentTarget;
+		btn.setAttribute('disabled', 'true');
+		return fs.exec_direct(self._svc, ['logout'], 'json').then(function (res) {
+			var r = res || {};
+			self._notify(r.error || r.message || '已提交退出', r.ok === false);
+			return self._refreshAccount();
+		}).catch(function (err) { self._notify(String(err), true); })
+		.finally(function () { btn.removeAttribute('disabled'); });
+	},
+
+	_loginCard() {
+		var self = this;
+		return E('div', { 'class': 'cbi-section' }, [
+			E('h3', {}, '账号登录'),
+			E('div', { 'class': 'cbi-value' }, [
+				E('label', { 'class': 'cbi-value-title' }, '登录状态'),
+				E('div', { 'class': 'cbi-value-field' }, [
+					E('span', { 'id': 'apex-account' }, self._badge('未登录', GR))
+				])
+			]),
+			E('div', { 'class': 'cbi-value' }, [
+				E('label', { 'class': 'cbi-value-title' }, '账号操作'),
+				E('div', { 'class': 'cbi-value-field' }, [
+					E('button', { 'class': 'cbi-button cbi-button-action important', 'click': L.bind(this._doLogin, this) }, '登录'),
+					' ',
+					E('button', { 'class': 'cbi-button', 'click': L.bind(this._doLogout, this) }, '退出登录')
+				])
+			]),
+			E('div', { 'class': 'cbi-value' }, [
+				E('label', { 'class': 'cbi-value-title' }, '说明'),
+				E('div', { 'class': 'cbi-value-field' }, [
+					E('p', { 'class': 'cbi-section-descr' }, '账号认证模式：先在上方「接入方式」选择「账号认证」，填写飞鸟邮箱与密码，再点「登录」。登录成功后状态变为「已登录」。')
+				])
+			])
+		]);
+	},
+
 	_badge(label, color) {
 		return '<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 12px;'
 			+ 'border-radius:12px;font-size:12px;font-weight:600;color:' + color
@@ -209,11 +278,14 @@ return view.extend({
 		o.value('silent', 'silent');
 		o.default = 'info';
 
-		return m.render().then(L.bind(function (mapEl) {
-			return E('div', {}, [
-				this._statusCard(st),
-				mapEl
-			]);
-		}, this));
+	return m.render().then(L.bind(function (mapEl) {
+		var el = E('div', {}, [
+			this._statusCard(st),
+			this._loginCard(),
+			mapEl
+		]);
+		setTimeout(L.bind(function () { this._refreshAccount(); }, this), 300);
+		return el;
+	}, this));
 	}
 });

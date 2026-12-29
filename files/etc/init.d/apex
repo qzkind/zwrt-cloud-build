@@ -14,9 +14,13 @@ APEX_CONF=/root/.config/mihomo/config.yaml
 APEX_KEY=/etc/apex.key
 LOG=/tmp/apex.log
 
-EXTRA_COMMANDS="gen_config srv_status"
+EXTRA_COMMANDS="gen_config srv_status login logout account probe"
 EXTRA_HELP="	gen_config	从 UCI 重新生成 config.yaml
-	srv_status	查看服务/订阅/控制器状态"
+	srv_status	查看服务/订阅/控制器状态
+	login		账号认证：用邮箱密码登录
+	logout		账号认证：退出登录
+	account		查询账号登录状态
+	probe		探测控制器 API 端点"
 
 ensure_key() {
 	[ -s "$APEX_KEY" ] || {
@@ -163,6 +167,117 @@ srv_status() {
 	json_add_boolean "allow_lan" "$allow_lan"
 	json_add_boolean "api_ok" "$api_ok"
 	json_add_int "proxy_count" "$proxy_count"
+	json_dump
+}
+
+# 飞鸟账号认证 API 端点（external-controller 相对路径）。
+# 注：确切路径在真机探测后校准（probe 命令可枚举所有端点）。
+ACCOUNT_PATH="/apex-account"
+
+# 解析 external-controller 为 127.0.0.1:port（兼容 IPv4/IPv6 与 0.0.0.0）
+ctl_api() {
+	local ext_ctl host port
+	config_load apex
+	config_get ext_ctl apex ext_ctl '0.0.0.0:9090'
+	port="${ext_ctl##*:}"
+	host="${ext_ctl%:*}"
+	host="${host#[}"; host="${host%]}"
+	case "$host" in 0.0.0.0|::|'') host="127.0.0.1";; esac
+	echo "$host:$port"
+}
+
+# 调 external-controller API：$1=method $2=path $3=jsonbody，输出"响应体\n__HTTP__状态码"
+apex_api() {
+	local method="$1" path="$2" body="$3"
+	local api hdr="" secret
+	config_load apex
+	config_get secret apex secret ''
+	[ -n "$secret" ] && hdr="-H Authorization:Bearer$secret"
+	api="$(ctl_api)"
+	if [ -n "$body" ]; then
+		curl -s --max-time 12 $hdr -w '\n__HTTP__%{http_code}' -X "$method" \
+			"http://$api$path" -H 'Content-Type: application/json' -d "$body" 2>/dev/null
+	else
+		curl -s --max-time 6 $hdr -w '\n__HTTP__%{http_code}' -X "$method" \
+			"http://$api$path" 2>/dev/null
+	fi
+}
+
+# 账号认证：邮箱密码登录
+login() {
+	. /usr/share/libubox/jshn.sh
+	local email pass body out code resp
+	config_load apex
+	config_get email apex email ''
+	config_get pass apex password ''
+	pass="$(decrypt_secret "$pass")"
+	json_init
+	if [ -z "$email" ]; then json_add_boolean ok 0; json_add_string error "请先填写飞鸟邮箱"; json_dump; return 0; fi
+	if [ -z "$pass" ]; then json_add_boolean ok 0; json_add_string error "请先填写飞鸟密码"; json_dump; return 0; fi
+	if [ -z "$(apex_pid)" ]; then json_add_boolean ok 0; json_add_string error "飞鸟未运行，请先启动服务"; json_dump; return 0; fi
+	body="{\"email\":\"$email\",\"password\":\"$pass\"}"
+	out="$(apex_api POST "$ACCOUNT_PATH" "$body")"
+	code="${out##*__HTTP__}"
+	resp="${out%__HTTP__*}"
+	resp="${resp%$'\n'}"
+	case "$code" in
+		2*) json_add_boolean ok 1; json_add_string message "登录成功";;
+		401) json_add_boolean ok 0; json_add_string error "账号或密码错误";;
+		403) json_add_boolean ok 0; json_add_string error "账号被限制或封禁，请联系客服";;
+		000) json_add_boolean ok 0; json_add_string error "无法连接控制器，请确认服务已启动、端口正确";;
+		*) json_add_boolean ok 0; json_add_string error "登录失败（HTTP $code）";;
+	esac
+	json_add_int http_code "$code"
+	[ -n "$resp" ] && json_add_string detail "${resp:0:300}"
+	json_dump
+}
+
+# 账号认证：退出登录
+logout() {
+	. /usr/share/libubox/jshn.sh
+	local out code
+	json_init
+	if [ -z "$(apex_pid)" ]; then json_add_boolean ok 0; json_add_string error "飞鸟未运行"; json_dump; return 0; fi
+	out="$(apex_api POST "$ACCOUNT_PATH/logout" '')"
+	code="${out##*__HTTP__}"
+	case "$code" in
+		2*) json_add_boolean ok 1; json_add_string message "已退出登录";;
+		*) json_add_boolean ok 0; json_add_string error "退出失败（HTTP $code）";;
+	esac
+	json_add_int http_code "$code"
+	json_dump
+}
+
+# 查询账号登录状态（登录态 + 脱敏邮箱）
+account() {
+	. /usr/share/libubox/jshn.sh
+	local out code resp
+	json_init
+	if [ -z "$(apex_pid)" ]; then json_add_boolean ok 0; json_add_string state "stopped"; json_add_string message "飞鸟未运行"; json_dump; return 0; fi
+	out="$(apex_api GET "$ACCOUNT_PATH" '')"
+	code="${out##*__HTTP__}"
+	resp="${out%__HTTP__*}"
+	json_add_int http_code "$code"
+	json_add_string state "$([ "$code" = "200" ] && echo logged_in || echo unknown)"
+	[ -n "$resp" ] && json_add_string detail "${resp:0:300}"
+	json_dump
+}
+
+# 探测 external-controller 端点（真机校准用）
+probe() {
+	. /usr/share/libubox/jshn.sh
+	local api hdr="" secret p code
+	config_load apex
+	config_get secret apex secret ''
+	[ -n "$secret" ] && hdr="-H Authorization:Bearer$secret"
+	api="$(ctl_api)"
+	json_init
+	json_add_object endpoints
+	for p in /version /proxies /configs /account /apex-account /apex-nodes /apex-diagnose /docs; do
+		code="$(curl -s --max-time 4 $hdr -o /dev/null -w '%{http_code}' "http://$api$p" 2>/dev/null)"
+		json_add_string "${p#/}" "$code"
+	done
+	json_close_object
 	json_dump
 }
 
