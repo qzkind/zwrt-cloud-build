@@ -12,6 +12,7 @@ APEX=/usr/bin/apex
 APEX_DIR=/root/.config/mihomo
 APEX_CONF=/root/.config/mihomo/config.yaml
 APEX_KEY=/etc/apex.key
+OPENWRT_DIR=/tmp/apex-ua-net-fbcl-bfd4eda921e8
 LOG=/tmp/apex.log
 
 EXTRA_COMMANDS="gen_config srv_status login logout account probe"
@@ -170,43 +171,40 @@ srv_status() {
 	json_dump
 }
 
-# 飞鸟账号认证 API 端点（external-controller 相对路径）。
-# 注：确切路径在真机探测后校准（probe 命令可枚举所有端点）。
-ACCOUNT_PATH="/apex-account"
+# 飞鸟账号认证模式的 IPC 通道：unix socket（非 TCP external-controller）。
+# 核心(apex -apex-openwrt) 监听 /tmp/apex-ua-net-fbcl-bfd4eda921e8/control.sock，
+# 动作(action) 为根路径 POST：/login /logout /account /state /mode /settings 等。
+# 该协议来自原厂 LuCI controller(apex_ua_net_fbcl_bfd4eda921e8.lua) 的 api_bridge。
+CTL_SOCK="/tmp/apex-ua-net-fbcl-bfd4eda921e8/control.sock"
 
-# 解析 external-controller 为 127.0.0.1:port（兼容 IPv4/IPv6 与 0.0.0.0）
-ctl_api() {
-	local ext_ctl host port
-	config_load apex
-	config_get ext_ctl apex ext_ctl '0.0.0.0:9090'
-	port="${ext_ctl##*:}"
-	host="${ext_ctl%:*}"
-	host="${host#[}"; host="${host%]}"
-	case "$host" in 0.0.0.0|::|'') host="127.0.0.1";; esac
-	echo "$host:$port"
-}
-
-# 调 external-controller API：$1=method $2=path $3=jsonbody，输出"响应体\n__HTTP__状态码"
+# 调飞鸟核心 API：$1=action $2=jsonbody（可空），输出原始 JSON
 apex_api() {
-	local method="$1" path="$2" body="$3"
-	local api hdr="" secret
-	config_load apex
-	config_get secret apex secret ''
-	[ -n "$secret" ] && hdr="-H Authorization:Bearer$secret"
-	api="$(ctl_api)"
+	local action="$1" body="$2"
 	if [ -n "$body" ]; then
-		curl -s --max-time 12 $hdr -w '\n__HTTP__%{http_code}' -X "$method" \
-			"http://$api$path" -H 'Content-Type: application/json' -d "$body" 2>/dev/null
+		curl -s --max-time 20 --unix-socket "$CTL_SOCK" -X POST \
+			"http://localhost/$action" -H 'Content-Type: application/json' -d "$body" 2>/dev/null
 	else
-		curl -s --max-time 6 $hdr -w '\n__HTTP__%{http_code}' -X "$method" \
-			"http://$api$path" 2>/dev/null
+		curl -s --max-time 20 --unix-socket "$CTL_SOCK" -X POST \
+			"http://localhost/$action" -H 'Content-Type: application/json' -d '{}' 2>/dev/null
 	fi
 }
 
-# 账号认证：邮箱密码登录
+# 拉取核心状态 JSON（含 logged_in / account / running / groups）
+apex_state() { apex_api state '{}'; }
+
+# 从状态 JSON 取字段：$1=状态串 $2=jsonfilter 路径；布尔归一化为 1/0
+st_field() {
+	local v
+	v="$(echo "$1" | jsonfilter -e "$2" 2>/dev/null)"
+	[ "$v" = "true" ] && { echo 1; return 0; }
+	[ "$v" = "false" ] && { echo 0; return 0; }
+	echo "$v"
+}
+
+# 账号认证：邮箱密码登录（异步 job，随后轮询 /state 确认结果）
 login() {
 	. /usr/share/libubox/jshn.sh
-	local email pass body out code resp
+	local email pass body out st logged_in acct i
 	config_load apex
 	config_get email apex email ''
 	config_get pass apex password ''
@@ -214,68 +212,69 @@ login() {
 	json_init
 	if [ -z "$email" ]; then json_add_boolean ok 0; json_add_string error "请先填写飞鸟邮箱"; json_dump; return 0; fi
 	if [ -z "$pass" ]; then json_add_boolean ok 0; json_add_string error "请先填写飞鸟密码"; json_dump; return 0; fi
-	if [ -z "$(apex_pid)" ]; then json_add_boolean ok 0; json_add_string error "飞鸟未运行，请先启动服务"; json_dump; return 0; fi
+	if [ ! -S "$CTL_SOCK" ]; then json_add_boolean ok 0; json_add_string error "飞鸟未运行，请先启动服务"; json_dump; return 0; fi
 	body="{\"email\":\"$email\",\"password\":\"$pass\"}"
-	out="$(apex_api POST "$ACCOUNT_PATH" "$body")"
-	code="${out##*__HTTP__}"
-	resp="${out%__HTTP__*}"
-	resp="${resp%$'\n'}"
-	case "$code" in
-		2*) json_add_boolean ok 1; json_add_string message "登录成功";;
-		401) json_add_boolean ok 0; json_add_string error "账号或密码错误";;
-		403) json_add_boolean ok 0; json_add_string error "账号被限制或封禁，请联系客服";;
-		000) json_add_boolean ok 0; json_add_string error "无法连接控制器，请确认服务已启动、端口正确";;
-		*) json_add_boolean ok 0; json_add_string error "登录失败（HTTP $code）";;
-	esac
-	json_add_int http_code "$code"
-	[ -n "$resp" ] && json_add_string detail "${resp:0:300}"
+	out="$(apex_api login "$body")"
+	# 登录是异步 job，轮询状态最多约 12 秒
+	logged_in=0; acct=""
+	i=0
+	while [ $i -lt 6 ]; do
+		sleep 2
+		st="$(apex_state)"
+		logged_in="$(st_field "$st" '@.state.logged_in')"
+		[ "$logged_in" = "1" ] && { acct="$(st_field "$st" '@.state.account.email')"; break; }
+		i=$((i+1))
+	done
+	json_init
+	if [ "$logged_in" = "1" ]; then
+		json_add_boolean ok 1; json_add_string message "登录成功"
+		[ -n "$acct" ] && json_add_string account "$acct"
+	else
+		json_add_boolean ok 0; json_add_string error "登录失败，请检查账号密码或网络"
+	fi
+	[ -n "$out" ] && json_add_string detail "${out:0:300}"
 	json_dump
 }
 
 # 账号认证：退出登录
 logout() {
 	. /usr/share/libubox/jshn.sh
-	local out code
+	local out
 	json_init
-	if [ -z "$(apex_pid)" ]; then json_add_boolean ok 0; json_add_string error "飞鸟未运行"; json_dump; return 0; fi
-	out="$(apex_api POST "$ACCOUNT_PATH/logout" '')"
-	code="${out##*__HTTP__}"
-	case "$code" in
-		2*) json_add_boolean ok 1; json_add_string message "已退出登录";;
-		*) json_add_boolean ok 0; json_add_string error "退出失败（HTTP $code）";;
-	esac
-	json_add_int http_code "$code"
+	if [ ! -S "$CTL_SOCK" ]; then json_add_boolean ok 0; json_add_string error "飞鸟未运行"; json_dump; return 0; fi
+	out="$(apex_api logout '{}')"
+	json_add_boolean ok 1; json_add_string message "已发送退出请求"
+	[ -n "$out" ] && json_add_string detail "${out:0:300}"
 	json_dump
 }
 
-# 查询账号登录状态（登录态 + 脱敏邮箱）
+# 查询账号登录状态（登录态 + 邮箱 + 运行态）
 account() {
 	. /usr/share/libubox/jshn.sh
-	local out code resp
+	local st logged_in acct running
 	json_init
-	if [ -z "$(apex_pid)" ]; then json_add_boolean ok 0; json_add_string state "stopped"; json_add_string message "飞鸟未运行"; json_dump; return 0; fi
-	out="$(apex_api GET "$ACCOUNT_PATH" '')"
-	code="${out##*__HTTP__}"
-	resp="${out%__HTTP__*}"
-	json_add_int http_code "$code"
-	json_add_string state "$([ "$code" = "200" ] && echo logged_in || echo unknown)"
-	[ -n "$resp" ] && json_add_string detail "${resp:0:300}"
+	if [ ! -S "$CTL_SOCK" ]; then json_add_boolean ok 0; json_add_string state "stopped"; json_add_string message "飞鸟未运行"; json_dump; return 0; fi
+	st="$(apex_state)"
+	logged_in="$(st_field "$st" '@.state.logged_in')"
+	acct="$(st_field "$st" '@.state.account.email')"
+	running="$(st_field "$st" '@.state.running')"
+	json_add_boolean ok 1
+	[ "$logged_in" = "1" ] && json_add_string state "logged_in" || json_add_string state "logged_out"
+	[ -n "$acct" ] && json_add_string email "$acct"
+	json_add_boolean running "$([ "$running" = "1" ] && echo 1 || echo 0)"
+	[ -n "$st" ] && json_add_string detail "${st:0:500}"
 	json_dump
 }
 
-# 探测 external-controller 端点（真机校准用）
+# 探测飞鸟核心 API（unix socket 动作枚举，真机校准用）
 probe() {
 	. /usr/share/libubox/jshn.sh
-	local api hdr="" secret p code
-	config_load apex
-	config_get secret apex secret ''
-	[ -n "$secret" ] && hdr="-H Authorization:Bearer$secret"
-	api="$(ctl_api)"
+	local p out
 	json_init
 	json_add_object endpoints
-	for p in /version /proxies /configs /account /apex-account /apex-nodes /apex-diagnose /docs; do
-		code="$(curl -s --max-time 4 $hdr -o /dev/null -w '%{http_code}' "http://$api$p" 2>/dev/null)"
-		json_add_string "${p#/}" "$code"
+	for p in state login logout account branding mode settings select delay diagnose ipv6 refresh start stop sync_clock diagnostics; do
+		out="$(apex_api "$p" '{}')"
+		json_add_string "$p" "$([ -n "$out" ] && echo "${out:0:80}" || echo 'no-response')"
 	done
 	json_close_object
 	json_dump
@@ -304,8 +303,11 @@ start() {
 	gen_config >/dev/null 2>&1
 
 	if [ "$mode" = "openwrt" ]; then
-		# 飞鸟账号认证模式: 用 -apex-openwrt
-		apex -apex-openwrt -d "$APEX_DIR" >"$LOG" 2>&1 &
+		# 飞鸟账号认证模式: 用 -apex-openwrt；运行时目录必须是 tmpfs
+		# （核心硬编码 /tmp/apex-ua-net-fbcl-bfd4eda921e8，含 control.sock 与 geo 软链）
+		mkdir -p "$OPENWRT_DIR" 2>/dev/null
+		chmod 700 "$OPENWRT_DIR" 2>/dev/null
+		apex -apex-openwrt -d "$OPENWRT_DIR" >"$LOG" 2>&1 &
 	else
 		apex -d "$APEX_DIR" >"$LOG" 2>&1 &
 	fi
