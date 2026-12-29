@@ -1,0 +1,34 @@
+From: WorkBuddy <dev@zte-openwrt.local>
+Subject: [PATCH] net: zx279132: debug Uni SerDes word22 value on G100 10G
+
+Temporary debug print in phy-zx279133-uni-serdes.c write_profile(): log
+the actual Lane1 word22 (+0x258) value being written during Uni SerDes
+profile programming, so we can tell on the device whether the 10GBASE-R
+value 0x06b00110 (ZX279132_UNI_SERDES_LANE1_10G_REG58_VAL) is really
+written, or whether the code path is not taken (e.g. interface is not
+PHY_INTERFACE_MODE_10GBASER) and the OEM 2.5G value 0x08b80050 is
+written instead — the latter matches the observed "CDR locks (0x5) but
+XPCS1 never block-locks" symptom.
+
+Remove once 10G link is confirmed.
+
+Signed-off-by: WorkBuddy <dev@zte-openwrt.local>
+---
+--- a/drivers/phy/zte/phy-zx279133-uni-serdes.c
++++ b/drivers/phy/zte/phy-zx279133-uni-serdes.c
+@@ -304,9 +304,15 @@
+ 		if (priv->is_zx279132 && l->lane == 1 && i == 22)
+ 			val = l->interface == PHY_INTERFACE_MODE_10GBASER ?
+ 			      ZX279132_UNI_SERDES_LANE1_10G_REG58_VAL :
+ 			      ZX279132_UNI_SERDES_LANE1_REG58_VAL;
+ 		else if (!priv->is_zx279132 && i == 6 &&
+ 			 l->interface == PHY_INTERFACE_MODE_10GBASER)
+ 			val = 0x0b016000;
++		if (priv->is_zx279132 && i == 22)
++			dev_info(priv->dev,
++				 "DBG word22 lane=%u iface=%d val=%#x (10G=%#x 2.5G=%#x)\n",
++				 l->lane, (int)l->interface, val,
++				 ZX279132_UNI_SERDES_LANE1_10G_REG58_VAL,
++				 ZX279132_UNI_SERDES_LANE1_REG58_VAL);
+ 		writel(val, priv->serdes + base_off + i * 4);
+ 	}
