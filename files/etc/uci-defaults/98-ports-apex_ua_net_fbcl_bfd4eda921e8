@@ -1,0 +1,38 @@
+#!/bin/sh
+[ -n "${IPKG_INSTROOT}" ] && exit 0
+SERVICE='apex_ua_net_fbcl_bfd4eda921e8'
+# Preserve existing settings unless another installed brand reserves a port.
+ports='mixed_port redir_port tproxy_port dns_port api_port'
+conflicts() {
+ for config in /etc/config/apex_* /etc/config/mihomo; do
+  [ -f "$config" ] || continue
+  other=${config##*/}
+  [ "$other" = "$SERVICE" ] && continue
+  for option in $ports; do
+   used=$(uci -q get "$other.config.$option")
+   [ -n "$used" ] || continue
+   for candidate in $1; do [ "$candidate" != "$used" ] || return 0; done
+  done
+ done
+ return 1
+}
+current=''
+for option in $ports; do current="$current $(uci -q get "$SERVICE.config.$option")"; done
+conflicts "$current" || exit 0
+base=20000
+while [ "$base" -le 59995 ]; do
+ block="$base $((base+1)) $((base+2)) $((base+3)) $((base+4))"
+ if ! conflicts "$block"; then
+  port=$base
+  for option in $ports; do
+   uci set "$SERVICE.config.$option=$port" || exit 1
+   port=$((port+1))
+  done
+  uci commit "$SERVICE" || exit 1
+  chmod 600 "/etc/config/$SERVICE"
+  exit 0
+ fi
+ base=$((base+5))
+done
+echo 'No independent brand port block available' >&2
+exit 1

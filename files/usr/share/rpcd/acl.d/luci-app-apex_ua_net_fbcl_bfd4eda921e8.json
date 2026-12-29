@@ -1,0 +1,23 @@
+{
+    "luci-app-apex_ua_net_fbcl_bfd4eda921e8": {
+        "description": "Grant UCI and service control access for luci-app-apex_ua_net_fbcl_bfd4eda921e8",
+        "read": {
+            "uci": [ "apex_ua_net_fbcl_bfd4eda921e8" ],
+            "file": {
+                "/etc/apex_ua_net_fbcl_bfd4eda921e8/*": [ "read" ]
+            }
+        },
+        "write": {
+            "uci": [ "apex_ua_net_fbcl_bfd4eda921e8" ],
+            "cgi-io": [ "exec" ],
+            "file": {
+                "/etc/init.d/apex_ua_net_fbcl_bfd4eda921e8 enable":  [ "exec" ],
+                "/etc/init.d/apex_ua_net_fbcl_bfd4eda921e8 disable": [ "exec" ],
+                "/etc/init.d/apex_ua_net_fbcl_bfd4eda921e8 start":   [ "exec" ],
+                "/etc/init.d/apex_ua_net_fbcl_bfd4eda921e8 stop":    [ "exec" ],
+                "/etc/init.d/apex_ua_net_fbcl_bfd4eda921e8 restart": [ "exec" ],
+                "/etc/init.d/apex_ua_net_fbcl_bfd4eda921e8 reload":  [ "exec" ]
+            }
+        }
+    }
+}

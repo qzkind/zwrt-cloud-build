@@ -1,0 +1,3 @@
+.apex{--blue:#397cac;--on-blue:#000;--brand-rgb:57,124,172;}
+@media(prefers-color-scheme:dark){.apex:not([data-theme="light"]){--blue:#65a1cc;--on-blue:#000;--brand-rgb:101,161,204;}}
+.apex[data-theme="dark"]{--blue:#65a1cc;--on-blue:#000;--brand-rgb:101,161,204;}

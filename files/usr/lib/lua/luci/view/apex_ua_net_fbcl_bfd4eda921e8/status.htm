@@ -1,0 +1,65 @@
+<%+header%>
+<% local brand=require("luci.model.apex_ua_net_fbcl_bfd4eda921e8_brand").get(); local escape=require("luci.util").pcdata %>
+<link rel="stylesheet" href="/luci-static/apex-ua-net-fbcl-bfd4eda921e8/dashboard.css?v=20261114.1">
+<link rel="stylesheet" href="/luci-static/apex-ua-net-fbcl-bfd4eda921e8/brand.css?v=20261008.4&amp;color=<%=escape(brand.color)%>">
+<div id="apex-dashboard" class="apex" data-api="<%=luci.dispatcher.build_url("admin/services/apex_ua_net_fbcl_bfd4eda921e8/api")%>" data-token="<%=token%>">
+ <div class="apex-header"><div><span class="apex-eyebrow">SECURE ROUTER CLIENT</span><h1 id="app-name"><%=escape(brand.name)%></h1><p>连接世界，从这里开始。</p></div><button id="theme-toggle" class="apex-icon" aria-label="切换明暗主题">◐</button></div>
+ <div id="notice" class="apex-notice" role="status" aria-live="polite" hidden></div>
+ <section id="login-panel" class="apex-card apex-login">
+  <% if brand.logo~="" then %><img class="apex-login-logo" src="<%=escape(brand.logo)%>" alt="<%=escape(brand.name)%> Logo"><% else %><span class="apex-login-icon" aria-label="<%=escape(brand.name)%>">A</span><% end %>
+  <h2>欢迎回来</h2><p class="apex-muted">登录您的 <strong><%=escape(brand.name)%></strong> 账户以继续</p>
+  <form id="login-form" autocomplete="off"><label for="email">邮箱</label><input id="email" type="email" autocomplete="off" maxlength="254" placeholder="请输入邮箱" required>
+  <label for="password">密码</label><input id="password" type="password" autocomplete="off" maxlength="1024" placeholder="请输入密码" required>
+  <button class="apex-button primary" type="submit">登录账户 <span>→</span></button></form>
+  <p class="apex-footnote">密码仅用于当次验证，不保存在路由器中；路由器重启后需重新登录。</p>
+ </section>
+ <main id="console" class="apex-grid" hidden>
+  <div class="apex-column">
+   <section class="apex-card apex-connection"><div class="apex-card-head"><span class="apex-eyebrow">连接状态</span><span id="connection-badge" class="apex-badge">已停止</span></div>
+    <button id="power" class="apex-power" aria-label="开启代理">⏻</button><h2 id="connection-title">准备连接</h2><p id="current-node" class="apex-muted">开启代理后加载节点</p><button id="connection-action" class="apex-button primary">开启代理</button>
+   </section>
+   <section class="apex-card"><div class="apex-card-head"><h2>网络设置</h2><span class="apex-tag">IPv4</span></div>
+    <div class="apex-setting"><div><strong>局域网访问</strong><p class="apex-muted">允许局域网设备使用 HTTP / SOCKS 代理</p></div><input id="allow-lan" type="checkbox" role="switch" aria-label="允许局域网访问"></div>
+    <div class="apex-setting"><div><strong>局域网透明代理</strong><p class="apex-muted">接管局域网 IPv4 流量及 DNS</p></div><input id="transparent" type="checkbox" role="switch" aria-label="开启透明代理"></div>
+    <div class="apex-inline-info"><span>混合端口</span><strong id="mixed-port">35230</strong></div>
+    <p class="apex-footnote">局域网访问开关请在停止代理后修改。当前支持 fw4 / TProxy；IPv6 透明代理及其他运行模式暂未开放。</p>
+   </section>
+   <section class="apex-card apex-node-panel"><div class="apex-tabs" id="mode-tabs"><button data-mode="rule">规则模式</button><button data-mode="global">全局模式</button><button data-mode="direct">直连模式</button></div>
+    <div class="apex-card-head apex-node-heading"><h2>节点选择</h2><button id="measure" class="apex-button subtle small">测速</button></div>
+    <div id="groups" class="apex-groups"></div><p id="group-hint" class="apex-footnote"></p><div id="nodes" class="apex-nodes"></div>
+   </section>
+   <section id="line-panel" class="apex-card"><div class="apex-card-head"><h2>线路诊断</h2><button id="line-run" class="apex-button subtle small">诊断当前节点</button></div>
+    <p class="apex-muted">把一次测速拆成几步：哪一步失败，问题就在哪一步；入口同时有 IPv4 和 IPv6 时分开测。诊断的是“节点选择”中当前分组选中的节点。</p>
+    <p id="line-status" class="apex-footnote" role="status" aria-live="polite"></p>
+    <div id="line-result" class="apex-line-result" hidden></div>
+    <div class="apex-actions"><button id="line-ipv6-off" class="apex-button primary small" hidden>关闭 IPv6 后重试</button><button id="line-ipv6-auto" class="apex-button subtle small" hidden>恢复 IPv6 自动检测</button><button id="line-copy" class="apex-button subtle small" disabled>复制报告</button></div>
+    <pre id="line-report" class="apex-diagnostic-output" hidden></pre>
+    <p class="apex-footnote">报告只含步骤代码、耗时和入口标签（入口地址的摘要），不含节点名称、地址或协议，可直接发给客服。关闭 IPv6 会重新加载订阅，在退出登录或路由器重启前有效。</p>
+   </section>
+  </div>
+  <div class="apex-column">
+   <section class="apex-card"><div class="apex-card-head"><h2>账户信息</h2><button id="account-refresh" class="apex-icon" aria-label="刷新账户信息">↻</button></div>
+    <div class="apex-facts"><div><span>账户</span><strong id="account-email">—</strong></div><div><span>有效期</span><strong id="account-expiry">—</strong></div><div><span>当前套餐</span><strong id="account-plan">—</strong></div><div><span>剩余流量</span><strong id="account-remaining">—</strong></div></div>
+    <div class="apex-usage"><div><span id="traffic-used">—</span><span id="traffic-total">—</span></div><progress id="traffic-progress" value="0" max="100"></progress></div>
+    <p id="account-freshness" class="apex-footnote"></p><p class="apex-footnote">上次订阅更新：<span id="updated">尚未更新</span></p>
+    <div class="apex-actions"><button id="subscription-refresh" class="apex-button primary small">更新订阅</button><button id="website" class="apex-button subtle small">官方网站</button><button id="logout" class="apex-button danger small">退出登录</button></div>
+   </section>
+   <section class="apex-card"><div class="apex-card-head"><h2>内核管理</h2><span class="apex-tag">定制内核</span></div><div class="apex-facts"><div><span>状态</span><strong>已安装</strong></div><div><span>设备架构</span><strong id="architecture">—</strong></div><div><span>客户端版本</span><strong id="client-version">—</strong></div><div><span>内核版本</span><strong id="core-version">—</strong></div></div>
+    <p class="apex-footnote">内核与本站加密密钥和客户端证书配套。请安装 Bot 提供的本站新版安装包完成升级。</p>
+   </section>
+  </div>
+ </main>
+ <details id="diagnostic-panel" class="apex-card apex-diagnostics" data-manual="<%=brand.diagnostics and 'true' or 'false'%>" <% if not brand.diagnostics then %>hidden<% end %>>
+  <summary>临时诊断日志</summary>
+  <p class="apex-footnote">由 OSS 控制，以时间、级别和消息显示脱敏诊断；最近一次验证配置授权 15 分钟，关闭或过期后清空。路由器不保存日志文件。</p>
+  <div class="apex-actions"><button id="diagnostic-enable" class="apex-button subtle small">开启诊断（15 分钟）</button><button id="diagnostic-refresh" class="apex-button subtle small">刷新日志</button><button id="diagnostic-download" class="apex-button subtle small" disabled>下载诊断日志</button><button id="diagnostic-disable" class="apex-button subtle small" disabled>关闭并清空</button></div>
+  <p id="diagnostic-status" class="apex-footnote" role="status" aria-live="polite">诊断默认关闭。开启后重新点击“开启代理”，再下载日志用于排查。</p>
+  <pre id="diagnostic-output" class="apex-diagnostic-output" hidden></pre>
+ </details>
+ <div class="apex-footer"><%=escape(brand.name)%> · SECURE CONNECTION</div>
+</div>
+<script src="/luci-static/apex-ua-net-fbcl-bfd4eda921e8/brand-theme.js?v=20261011.1"></script>
+<script src="/luci-static/apex-ua-net-fbcl-bfd4eda921e8/diagnostics.js?v=20261012.10"></script>
+<script src="/luci-static/apex-ua-net-fbcl-bfd4eda921e8/dashboard.js?v=20261114.1"></script>
+<script src="/luci-static/apex-ua-net-fbcl-bfd4eda921e8/line_diagnosis.js?v=20261114.1"></script>
+<%+footer%>

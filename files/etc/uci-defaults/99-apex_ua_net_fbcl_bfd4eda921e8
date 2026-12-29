@@ -1,0 +1,23 @@
+#!/bin/sh
+# Migrate legacy versions without retaining plaintext node files.
+[ -n "${IPKG_INSTROOT}" ] && exit 0
+uci -q get apex_ua_net_fbcl_bfd4eda921e8.config >/dev/null || uci set apex_ua_net_fbcl_bfd4eda921e8.config=apex_ua_net_fbcl_bfd4eda921e8
+for option in subscription_url xor_key apex_flag panel_url log_level ui_url panel_username panel_password api_secret enabled; do
+ uci -q delete apex_ua_net_fbcl_bfd4eda921e8.config.$option
+done
+uci commit apex_ua_net_fbcl_bfd4eda921e8
+chmod 600 /etc/config/apex_ua_net_fbcl_bfd4eda921e8
+rm -f /usr/lib/lua/luci/view/apex_ua_net_fbcl_bfd4eda921e8/log.htm
+if ! grep -Eq '"diagnostics"[[:space:]]*:[[:space:]]*true' /usr/share/apex-ua-net-fbcl-bfd4eda921e8/brand.json 2>/dev/null; then
+ rm -f /www/luci-static/apex-ua-net-fbcl-bfd4eda921e8/diagnostics.js
+fi
+/etc/init.d/apex_ua_net_fbcl_bfd4eda921e8 enable
+if /etc/init.d/apex_ua_net_fbcl_bfd4eda921e8 running >/dev/null 2>&1; then
+ /etc/init.d/apex_ua_net_fbcl_bfd4eda921e8 restart
+else
+ /etc/init.d/apex_ua_net_fbcl_bfd4eda921e8 start
+fi
+for legacy in /etc/apex_ua_net_fbcl_bfd4eda921e8/config.yaml /etc/apex_ua_net_fbcl_bfd4eda921e8/subscription.yaml /etc/apex_ua_net_fbcl_bfd4eda921e8/subscription.tmp /etc/apex_ua_net_fbcl_bfd4eda921e8/cache.db; do
+ [ ! -f "$legacy" ] || rm -f "$legacy"
+done
+exit 0

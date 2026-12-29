@@ -1,0 +1,13 @@
+{
+	"admin/services/crossvpn": {
+		"title": "跨网VPN",
+		"order": 9,
+		"action": {
+			"type": "view",
+			"path": "crossvpn"
+		},
+		"depends": {
+			"acl": [ "luci-app-crossvpn" ]
+		}
+	}
+}

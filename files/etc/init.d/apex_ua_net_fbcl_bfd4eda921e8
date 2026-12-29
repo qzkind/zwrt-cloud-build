@@ -1,0 +1,97 @@
+#!/bin/sh /etc/rc.common
+USE_PROCD=1
+START=99
+STOP=10
+PROG=/usr/bin/apex_ua_net_fbcl_bfd4eda921e8
+EXTRA_COMMANDS="firewall clear_firewall netchange"
+uci_get() { local v; v=$(uci -q get apex_ua_net_fbcl_bfd4eda921e8.config.$1); echo ${v:-$2}; }
+cleanup_rules() {
+ nft delete table inet apex_apex_ua_net_fbcl_bfd4eda921e8 2>/dev/null || true
+ ip rule del pref 15510 fwmark 0xb41f5e table 11804510 2>/dev/null || true
+ ip route flush table 11804510 2>/dev/null || true
+}
+OWNER=/tmp/apex-transparent-owner
+owns_firewall() { [ "$(cat "$OWNER/owner" 2>/dev/null)" = 'apex_ua_net_fbcl_bfd4eda921e8' ]; }
+cleanup_firewall() {
+ owns_firewall || return 0
+ cleanup_rules
+ rm -f "$OWNER/owner"
+ rmdir "$OWNER" 2>/dev/null || true
+}
+acquire_firewall() {
+ owns_firewall && return 0
+ # Old packages do not participate in the ownership protocol.
+ if nft list table inet apex_mihomo >/dev/null 2>&1; then
+  echo 'Legacy client owns transparent proxy; stop it first' >&2; return 1
+ fi
+ if ! mkdir "$OWNER" 2>/dev/null; then
+  echo 'Another brand owns transparent proxy; stop it first' >&2; return 1
+ fi
+ chmod 700 "$OWNER"
+ printf '%s\n' 'apex_ua_net_fbcl_bfd4eda921e8' > "$OWNER/owner"
+}
+setup_firewall() {
+ local lan tport dport transparent hijack
+ transparent=${APEX_TRANSPARENT:-$(uci_get transparent_proxy 1)}
+ hijack=${APEX_DNS_HIJACK:-$(uci_get dns_hijack 1)}
+ case "$transparent:$hijack" in 0:0|0:1|1:0|1:1) ;; *) return 1;; esac
+ cleanup_firewall
+ [ "$transparent" = 1 ] || [ "$hijack" = 1 ] || return 0
+ command -v fw4 >/dev/null || return 1
+ lan=$(uci -q get network.lan.device)
+ [ -n "$lan" ] || lan=br-lan
+ case "$lan" in *[!a-zA-Z0-9_.-]*) return 1;; esac
+ tport=$(uci_get tproxy_port 35232); dport=$(uci_get dns_port 35233)
+ case "$tport:$dport" in *[!0-9:]*) return 1;; esac
+ acquire_firewall || return 1
+ cleanup_rules
+ nft -f - <<NFT
+table inet apex_apex_ua_net_fbcl_bfd4eda921e8 {
+ chain dns {
+  type nat hook prerouting priority dstnat - 1; policy accept;
+  iifname "$lan" meta nfproto ipv4 meta l4proto { tcp, udp } th dport 53 redirect to :$dport
+ }
+ chain dns_v6 {
+  type filter hook prerouting priority mangle - 1; policy accept;
+  iifname "$lan" meta nfproto ipv6 meta l4proto { tcp, udp } th dport 53 reject
+ }
+ chain proxy {
+  type filter hook prerouting priority mangle; policy accept;
+  iifname != "$lan" return
+  meta nfproto != ipv4 return
+  meta l4proto { tcp, udp } th dport 53 return
+  fib daddr type local return
+  ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4 } return
+  meta nfproto ipv4 meta l4proto { tcp, udp } meta mark set 0xb41f5e tproxy ip to :$tport accept
+ }
+}
+NFT
+ [ $? = 0 ] || { cleanup_firewall; return 1; }
+ [ "$hijack" = 1 ] || { nft flush chain inet apex_apex_ua_net_fbcl_bfd4eda921e8 dns; nft flush chain inet apex_apex_ua_net_fbcl_bfd4eda921e8 dns_v6; }
+ [ "$transparent" = 1 ] || nft flush chain inet apex_apex_ua_net_fbcl_bfd4eda921e8 proxy
+ ip rule add pref 15510 fwmark 0xb41f5e table 11804510 || { cleanup_firewall; return 1; }
+ ip route add local 0.0.0.0/0 dev lo table 11804510 || { cleanup_firewall; return 1; }
+}
+start_service() {
+ # Always expose login/settings; firewall requirements are checked when proxy starts.
+ cleanup_firewall
+ mkdir -p /tmp/apex-ua-net-fbcl-bfd4eda921e8
+ chmod 700 /tmp/apex-ua-net-fbcl-bfd4eda921e8
+ chmod 600 /etc/config/apex_ua_net_fbcl_bfd4eda921e8
+ procd_open_instance apex_ua_net_fbcl_bfd4eda921e8
+ procd_set_param command "$PROG" -apex-openwrt -d /tmp/apex-ua-net-fbcl-bfd4eda921e8
+ procd_set_param stdout 1
+ procd_set_param stderr 1
+ procd_set_param respawn 3600 5 3
+ procd_set_param limits core="0 0" nofile="65535 65535"
+ procd_close_instance
+}
+firewall() { setup_firewall; }
+clear_firewall() { cleanup_firewall; }
+netchange() { procd_send_signal apex_ua_net_fbcl_bfd4eda921e8 '*' USR1; }
+stop_service() { cleanup_firewall; }
+reload_service() { procd_send_signal apex_ua_net_fbcl_bfd4eda921e8; }
+service_triggers() {
+ procd_add_reload_trigger apex_ua_net_fbcl_bfd4eda921e8
+ procd_add_reload_trigger firewall
+}
