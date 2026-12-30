@@ -230,6 +230,7 @@ jobs:
             - Source: `fxfall/ZWRT@next` (`${{ steps.zwrt.outputs.sha }}`)
             - Config: `${{ inputs.config_file || 'configs/my.config' }}`
             - 目标机型: ZTE ZXHN G100 (ZX279132) — lan5 光电 Combo 口【${{ steps.dts.outputs.mode_desc }}】
+            - 默认管理地址: `18.18.18.1`（LAN 默认 IP，避开 192.168.1.x 常见网关冲突）
             - 补丁 751: ZX279132 10GBASE-R XPCS PSEQ+SPEED10G（光口 10G 必需）
             - 补丁 750: ZX279132 RTL8221B 2500base-x rate-match（电口 2.5G 能力保留）
           files: release/*

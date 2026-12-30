@@ -73,7 +73,7 @@ return view.extend({
 		var statusText = st.running ? '运行中' : '已停止';
 		var statusColor = st.running ? '#4CAF50' : '#F44336';
 		var adminLink = E('a', {
-			'href': st.lan_url || 'http://' + (window.location.hostname || '192.168.1.1') + ':' + (st.port || '27800') + '/admin',
+			'href': st.lan_url || 'http://' + (window.location.hostname || '18.18.18.1') + ':' + (st.port || '27800') + '/admin',
 			'target': '_blank',
 			'rel': 'noopener',
 			'class': 'cbi-button cbi-button-action'

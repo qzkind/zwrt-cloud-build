@@ -66,7 +66,7 @@ srv_status() {
 		dev="$(grep -c '"name"' "$DATA" 2>/dev/null)"
 	fi
 	acct="${acct:-0}"; dev="${dev:-0}"
-	lanip="$(uci -q get network.lan.ipaddr 2>/dev/null || echo 192.168.1.1)"
+	lanip="$(uci -q get network.lan.ipaddr 2>/dev/null || echo 18.18.18.1)"
 
 	json_init
 	json_add_boolean "enabled" "$ENABLED"

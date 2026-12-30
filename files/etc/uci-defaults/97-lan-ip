@@ -1,0 +1,19 @@
+#!/bin/sh
+# 设备默认 LAN 地址统一为 18.18.18.1/24，避开常见家用网关网段(192.168.1.x)冲突。
+# 仅在仍为出厂默认 192.168.1.1 时覆盖；用户已自定义的地址保持不变（幂等）。
+[ -n "${IPKG_INSTROOT}" ] && exit 0
+
+LAN_IP="18.18.18.1"
+DEF_IP="192.168.1.1"
+
+if uci -q get network.lan >/dev/null 2>&1; then
+	cur="$(uci -q get network.lan.ipaddr 2>/dev/null)"
+	[ -n "$cur" ] || cur="$DEF_IP"
+	if [ "$cur" = "$DEF_IP" ]; then
+		uci set network.lan.ipaddr="$LAN_IP"
+		uci set network.lan.netmask='255.255.255.0'
+		uci commit network
+	fi
+fi
+
+exit 0
