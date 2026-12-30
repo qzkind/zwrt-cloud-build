@@ -310,7 +310,6 @@ return view.extend({
 		var s = m.section(form.NamedSection, 'voice', 'voice', '全局配置');
 		var o;
 		o = s.option(form.Flag, 'enabled', '启用语音服务');
-		o.default = o.enabled;
 		o = s.option(form.ListValue, 'transport', '传输协议');
 		o.value('udp', 'UDP');
 		o.value('tcp', 'TCP');
@@ -324,7 +323,6 @@ return view.extend({
 		var im = m.section(form.NamedSection, 'ims', 'ims', '运营商 IMS 设置');
 		var io;
 		io = im.option(form.Flag, 'enabled', '启用 IMS 中继');
-		io.default = io.enabled;
 		io = im.option(form.Value, 'vlan', '语音 VLAN');
 		io.datatype = 'uinteger';
 		io.placeholder = '132';
@@ -345,7 +343,6 @@ return view.extend({
 		trk.modal = true;
 
 		o = trk.option(form.Flag, 'enabled', '启用');
-		o.default = o.enabled;
 
 		o = trk.option(form.Value, 'port', '电话口');
 		o.datatype = 'uinteger';
@@ -377,7 +374,6 @@ return view.extend({
 		ext.addremove = true;
 
 		o = ext.option(form.Flag, 'enabled', '启用');
-		o.default = o.enabled;
 
 		o = ext.option(form.Value, 'extension', '分机号');
 		o.datatype = 'uinteger';
