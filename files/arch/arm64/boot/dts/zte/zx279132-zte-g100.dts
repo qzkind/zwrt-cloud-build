@@ -222,18 +222,18 @@
 };
 
 /*
- * Electrical-first configuration on XMAC1 / XPCS1 / Uni-SerDes Lane 1:
- * HD3SS3212 SEL=LOW routes Lane 1 to the RTL8221B copper PHY (2.5G RJ45).
- * The SFP+ cage (sfp_port) is left unbound: it stays powered and I2C-managed
- * but is physically cut off from Lane 1 by the mux. To go back to 10G optical,
- * flip bi-switch-sel-hog to output-high and switch phy-mode back to 10gbase-r
- * with sfp=<&sfp_port> + managed="in-band-status".
+ * Optical-first configuration on XMAC1 / XPCS1 / Uni-SerDes Lane 1:
+ * HD3SS3212 SEL=HIGH routes Lane 1 to the SFP+ cage (10G optical).
+ * The RTL8221B copper PHY is left unbound: it is physically cut off from
+ * Lane 1 by the mux. To go back to 2.5G copper, flip bi-switch-sel-hog to
+ * output-low and switch phy-mode back to 2500base-x with phy-handle=<&rtl8221b>.
  */
 &nppt {
-	/* 2.5G shared uplink: netdev "lan5" joins the LAN bridge (no default WAN). */
+	/* 10G shared downlink: netdev "lan5" joins the LAN bridge (no default WAN). */
 	label = "lan5";
-	phy-mode = "2500base-x";
-	phy-handle = <&rtl8221b>;
+	phy-mode = "10gbase-r";
+	managed = "in-band-status";
+	sfp = <&sfp_port>;
 	zte,sfp-optional;
 };
 
@@ -292,12 +292,12 @@
 	/*
 	 * BI_SWITCH_SEL (GPIO 30 = gpio1.14): TI HD3SS3212 2:1 SerDes mux on
 	 * Uni-SerDes Lane 1 (LOW = RTL8221B 2.5G copper, HIGH = SFP cage).
-	 * Static electrical-first: SEL=LOW routes Lane 1 to RTL8221B.
+	 * Optical-first: SEL=HIGH routes Lane 1 to the SFP+ cage (10G).
 	 */
 	bi-switch-sel-hog {
 		gpio-hog;
 		gpios = <14 GPIO_ACTIVE_HIGH>;
-		output-low;
+		output-high;
 		line-name = "bi-switch-sel";
 	};
 };
