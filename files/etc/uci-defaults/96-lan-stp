@@ -1,0 +1,11 @@
+#!/bin/sh
+# br-lan 启用 STP 生成树：防止下挂设备误接成环导致广播风暴（广播帧死循环打满 CPU、网络瘫痪）。
+# 无环时 STP 无副作用；一旦成环自动把其中一个口置 blocking 破环。
+[ -n "${IPKG_INSTROOT}" ] && exit 0
+
+if uci -q get network.lan >/dev/null 2>&1; then
+	uci set network.lan.stp='1'
+	uci commit network
+fi
+
+exit 0
