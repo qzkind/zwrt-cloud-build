@@ -1,12 +1,16 @@
 #!/bin/sh /etc/rc.common
 # 接口管理: 端口角色(LAN/WAN) + PON VLAN(路由/桥接, TAG/UNTAG/全透) + 多 WAN
+#           + OLT 透传(PON 全 VLAN 带 tag 透传给接 OLT 的口) + LAN 多 VLAN(DHCP/PPPoE 按 VLAN)
 START=90
 STOP=10
 
-extra_command "apply" "Apply port roles + PON VLAN + WAN to UCI network"
-extra_command "srv_status" "Show port/pon/wan status as JSON"
+extra_command "apply" "Apply port roles + PON VLAN + WAN + OLT + LAN VLAN to UCI network"
+extra_command "srv_status" "Show port/pon/wan/olt/vlan status as JSON"
 extra_command "gen_network" "Generate network config only (no apply)"
 extra_command "pon_apply" "Apply PON mode via zte-pon-mgr"
+extra_command "gen_olt" "Generate OLT trunk passthrough config only"
+extra_command "olt_apply" "Apply OLT trunk passthrough via zte-pon-mgr"
+extra_command "gen_lan_vlans" "Generate LAN multi-VLAN (dhcp/pppoe) config only"
 
 LAN=""
 
@@ -182,11 +186,204 @@ gen_firewall_zone() {
 	uci -q commit firewall 2>/dev/null
 }
 
+# ---------- OLT 透传 (PON 全 VLAN 带 tag 透传给接 OLT 的口) ----------
+# 把运营商 PON 承载的多个业务 VLAN 原样(带 tag)透传给下游 OLT。
+# 实现: 用 zte-pon-mgr bind-bridge 的 trunk(单线复用) 模式, 把 pon.<vid> 映射到目标口 <device>.<vid>。
+#       同名透传(pon_vid == lan_vid)。受硬件 L2 桥上限(MAX_L2_PON_BRIDGES=4)约束。
+gen_olt() {
+	local enabled device
+	config_load ports
+	config_get_bool enabled olt enabled 0
+	config_get device olt device 'lan4'
+
+	if [ "$enabled" != "1" ] || [ -z "$device" ]; then
+		return 0
+	fi
+
+	# 目标口从 br-lan 移出, 否则会与透传桥冲突(gen_ports 已按 role 重建, 这里兜底)
+	local remain="" p
+	for p in $(uci -q get network.br_lan.ports 2>/dev/null); do
+		[ "$p" = "$device" ] || remain="${remain:+$remain }$p"
+	done
+	uci -q delete network.br_lan.ports
+	for p in $remain; do uci -q add_list network.br_lan.ports="$p"; done
+	uci -q commit network
+}
+
+# 把 PON 全 VLAN 带 tag 透传到 OLT 口(实际调用 zte-pon-mgr trunk 绑定, 属"应用"阶段)
+olt_apply() {
+	local enabled device mode vids vid first rest extra
+	config_load ports
+	config_get_bool enabled olt enabled 0
+	[ "$enabled" = "1" ] || return 0
+	config_get device olt device 'lan4'
+	config_get mode olt mode 'trunk'
+	config_get vids olt vlan_ids ''
+	[ -n "$device" ] || return 0
+
+	# 解析 VLAN 列表(逗号分隔), 第一个作主 vid, 其余作 extra
+	first=""; rest=""
+	for vid in $(printf '%s' "$vids" | tr ',' ' '); do
+		[ -n "$vid" ] || continue
+		if [ -z "$first" ]; then first="$vid"; else rest="${rest:+$rest,}$vid"; fi
+	done
+	[ -n "$first" ] || return 0
+
+	# extra_vids 用同名透传 vid:vid
+	extra=""
+	for vid in $(printf '%s' "$rest" | tr ',' ' '); do
+		extra="${extra:+$extra,}${vid}:${vid}"
+	done
+
+	# 调用 zte-pon-mgr trunk 透传(新版 key=value 参数)
+	[ -x /usr/sbin/zte-pon-mgr ] || return 0
+	zte-pon-mgr bind-bridge "vid=$first" "lan_vid=$first" "mode=$mode" "ports=$device" "extra_vids=$extra" 2>&1
+}
+
+# ---------- LAN 多 VLAN (每个 VLAN 独立 DHCP + PPPoE) ----------
+# 在 br-lan 上生成 802.1Q 子接口 br-lan.<vlan_id>, 每个 VLAN:
+#   - interface(static, ipaddr 作网关) + dnsmasq dhcp 段(DHCP 服务器按 VLAN)
+#   - pppoe_server 段(PPPoE 服务器按 VLAN, 独立 localip/firstremoteip 网段)
+# 并开启 br-lan vlan_filtering + 生成 bridge-vlan(管理 VLAN 1 untagged + 业务 VLAN tagged)。
+_gen_vlan() {
+	local cfg="$1"
+	local vlan_id name ipaddr netmask dhcp dhcp_start dhcp_limit leasetime pppoe pppoe_localip pppoe_firstip enabled
+	config_get_bool enabled "$cfg" enabled 1
+	[ "$enabled" = "1" ] || return 0
+	config_get vlan_id "$cfg" vlan_id ''
+	[ -n "$vlan_id" ] || return 0
+	config_get name "$cfg" name "vlan${vlan_id}"
+	config_get ipaddr "$cfg" ipaddr ''
+	config_get netmask "$cfg" netmask '255.255.255.0'
+	config_get_bool dhcp "$cfg" dhcp 0
+	config_get dhcp_start "$cfg" dhcp_start '100'
+	config_get dhcp_limit "$cfg" dhcp_limit '150'
+	config_get leasetime "$cfg" leasetime '12h'
+	config_get_bool pppoe "$cfg" pppoe 0
+	config_get pppoe_localip "$cfg" pppoe_localip ''
+	config_get pppoe_firstip "$cfg" pppoe_firstip ''
+
+	# 802.1Q 子接口设备 (br-lan.<vid>)
+	uci -q set network.${name}_dev=device
+	uci -q set network.${name}_dev.type='8021q'
+	uci -q set network.${name}_dev.name="br-lan.${vlan_id}"
+	uci -q set network.${name}_dev.ifname='br-lan'
+	uci -q set network.${name}_dev.vid="$vlan_id"
+
+	# interface
+	uci -q set network.${name}=interface
+	uci -q set network.${name}.device="br-lan.${vlan_id}"
+	uci -q set network.${name}.proto='static'
+	[ -n "$ipaddr" ] && uci -q set network.${name}.ipaddr="$ipaddr"
+	[ -n "$netmask" ] && uci -q set network.${name}.netmask="$netmask"
+
+	# 业务 VLAN 的 bridge-vlan(当前 br-lan 成员口 tagged 该 VLAN)
+	local brports p plist=""
+	brports="$(uci -q get network.br_lan.ports 2>/dev/null)"
+	for p in $brports; do plist="${plist:+$plist }${p}:t"; done
+	uci -q delete network.brv_${name}
+	uci -q set network.brv_${name}='bridge-vlan'
+	uci -q set network.brv_${name}.device='br-lan'
+	uci -q set network.brv_${name}.vlan="$vlan_id"
+	for p in $plist; do uci -q add_list network.brv_${name}.ports="$p"; done
+
+	# DHCP 服务器(按 VLAN)
+	if [ "$dhcp" = "1" ]; then
+		uci -q set dhcp.${name}=dhcp
+		uci -q set dhcp.${name}.interface="$name"
+		uci -q set dhcp.${name}.start="$dhcp_start"
+		uci -q set dhcp.${name}.limit="$dhcp_limit"
+		uci -q set dhcp.${name}.leasetime="$leasetime"
+	fi
+
+	# PPPoE 服务器(按 VLAN, 多实例; use_non_uci_config=0 走标准 physdev 解析到 br-lan.<vid>)
+	if [ "$pppoe" = "1" ] && [ -n "$pppoe_localip" ] && [ -n "$pppoe_firstip" ]; then
+		uci -q set pppoe.${name}=pppoe_server
+		uci -q set pppoe.${name}.interface="$name"
+		uci -q set pppoe.${name}.ac_name='ZWRT-PPPOE'
+		uci -q set pppoe.${name}.maxsessionsperpeer='0'
+		uci -q set pppoe.${name}.localip="$pppoe_localip"
+		uci -q set pppoe.${name}.firstremoteip="$pppoe_firstip"
+		uci -q set pppoe.${name}.maxsessions='64'
+		uci -q set pppoe.${name}.optionsfile='/etc/ppp/pppoe-server-options'
+		uci -q set pppoe.${name}.randomsessions='1'
+		uci -q set pppoe.${name}.unit='0'
+		uci -q set pppoe.${name}.offset='0'
+		uci -q set pppoe.${name}.timeout='60'
+		uci -q set pppoe.${name}.mss='1460'
+		uci -q set pppoe.${name}.sync='0'
+		uci -q set pppoe.${name}.use_non_uci_config='0'
+		uci -q set pppoe.${name}.enabled='1'
+	fi
+
+	# 记录本脚本管理的 VLAN 接口名, 便于下次清理
+	uci -q add_list ports.global.managed_vlans="$name"
+}
+
+gen_lan_vlans() {
+	config_load ports
+
+	# 清理上次生成的配置
+	local old
+	for old in $(uci -q get ports.global.managed_vlans 2>/dev/null); do
+		uci -q delete network.$old 2>/dev/null
+		uci -q delete network.${old}_dev 2>/dev/null
+		uci -q delete network.brv_${old} 2>/dev/null
+		uci -q delete dhcp.$old 2>/dev/null
+		uci -q delete pppoe.$old 2>/dev/null
+	done
+	uci -q delete ports.global.managed_vlans 2>/dev/null
+
+	# 是否启用任一 VLAN
+	local has_vlan=0
+	config_foreach _probe_vlan vlan
+
+	if [ "$has_vlan" != "1" ]; then
+		# 无启用 VLAN: 清理默认 bridge-vlan, 恢复 vlan_filtering=0
+		uci -q delete network.brv_default 2>/dev/null
+		uci -q set network.br_lan.vlan_filtering='0'
+		uci -q commit network
+		uci -q commit dhcp
+		uci -q commit pppoe
+		uci -q commit ports
+		return 0
+	fi
+
+	# 开启 br-lan vlan_filtering
+	uci -q set network.br_lan.vlan_filtering='1'
+
+	# 默认 VLAN 1(管理) bridge-vlan: 当前 br-lan 成员口 untagged
+	local brports p plist=""
+	brports="$(uci -q get network.br_lan.ports 2>/dev/null)"
+	for p in $brports; do plist="${plist:+$plist }${p}:u"; done
+	uci -q delete network.brv_default
+	uci -q set network.brv_default='bridge-vlan'
+	uci -q set network.brv_default.device='br-lan'
+	uci -q set network.brv_default.vlan='1'
+	for p in $plist; do uci -q add_list network.brv_default.ports="$p"; done
+
+	# 逐 VLAN 生成
+	config_foreach _gen_vlan vlan
+
+	uci -q commit network
+	uci -q commit dhcp
+	uci -q commit pppoe
+	uci -q commit ports
+}
+
+_probe_vlan() {
+	local cfg="$1" en
+	config_get_bool en "$cfg" enabled 1
+	[ "$en" = "1" ] && has_vlan=1
+}
+
 # ---------- 汇总 ----------
 gen_network() {
 	gen_ports
 	pon_gen_network
 	gen_wans
+	gen_olt
+	gen_lan_vlans
 	gen_firewall_zone
 	. /usr/share/libubox/jshn.sh
 	json_init
@@ -198,12 +395,16 @@ gen_network() {
 apply() {
 	gen_network >/dev/null 2>&1
 	pon_apply >/dev/null 2>&1
+	olt_apply >/dev/null 2>&1
 	/etc/init.d/network reload >/dev/null 2>&1
+	# 应用按 VLAN 的 DHCP 服务器(dnsmasq)与 PPPoE 服务器(多实例)
+	[ -x /etc/init.d/dnsmasq ] && /etc/init.d/dnsmasq restart >/dev/null 2>&1
+	[ -x /etc/init.d/pppoe-server ] && /etc/init.d/pppoe-server restart >/dev/null 2>&1
 	/sbin/fw4 reload >/dev/null 2>&1
 	. /usr/share/libubox/jshn.sh
 	json_init
 	json_add_boolean "ok" 1
-	json_add_string "message" "接口配置已应用并重载网络"
+	json_add_string "message" "接口配置已应用并重载网络/DHCP/PPPoE"
 	json_dump
 	return 0
 }
@@ -241,6 +442,20 @@ srv_status() {
 	json_add_array "wans"
 	config_foreach _status_wan wan
 	json_close_array
+
+	local o_enabled o_device o_vids
+	config_get_bool o_enabled olt enabled 0
+	config_get o_device olt device 'lan4'
+	config_get o_vids olt vlan_ids ''
+	json_add_object "olt"
+	json_add_boolean "enabled" "$o_enabled"
+	json_add_string "device" "$o_device"
+	json_add_string "vlan_ids" "$o_vids"
+	json_close_object
+
+	json_add_array "vlans"
+	config_foreach _status_vlan vlan
+	json_close_array
 	json_dump
 }
 
@@ -256,5 +471,24 @@ _status_wan() {
 	json_add_string "proto" "$proto"
 	json_add_boolean "enabled" "$enabled"
 	json_add_string "up" "$([ -n "$(ip -4 addr show dev "$dev" 2>/dev/null | grep inet)" ] && echo 1 || echo 0)"
+	json_close_object
+}
+
+_status_vlan() {
+	local cfg="$1" vlan_id name ipaddr dhcp pppoe enabled
+	config_get_bool enabled "$cfg" enabled 1
+	config_get vlan_id "$cfg" vlan_id ''
+	config_get name "$cfg" name "vlan${vlan_id}"
+	config_get ipaddr "$cfg" ipaddr ''
+	config_get_bool dhcp "$cfg" dhcp 0
+	config_get_bool pppoe "$cfg" pppoe 0
+	json_add_object
+	json_add_string "vlan_id" "$vlan_id"
+	json_add_string "name" "$name"
+	json_add_boolean "enabled" "$enabled"
+	json_add_string "ipaddr" "$ipaddr"
+	json_add_boolean "dhcp" "$dhcp"
+	json_add_boolean "pppoe" "$pppoe"
+	json_add_string "up" "$([ -n "$(ip -4 addr show dev "br-lan.${vlan_id}" 2>/dev/null | grep inet)" ] && echo 1 || echo 0)"
 	json_close_object
 }

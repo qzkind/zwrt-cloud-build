@@ -61,6 +61,12 @@ return view.extend({
 			(wans = st.wans || []).forEach(function (w) {
 				lines.push(w.name + '(' + w.device + ')：' + (w.enabled ? (w.up == '1' ? '在线' : '离线') : '停用'));
 			});
+			var olt = st.olt || {};
+			if (olt.enabled)
+				lines.push('OLT透传：' + olt.device + ' ← VLAN[' + (olt.vlan_ids || '') + ']');
+			(st.vlans || []).forEach(function (v) {
+				lines.push('VLAN' + v.vlan_id + '(' + v.ipaddr + ')：' + (v.enabled ? (v.up == '1' ? 'UP' : 'DOWN') : '停用') + (v.dhcp ? ' DHCP' : '') + (v.pppoe ? ' PPPoE' : ''));
+			});
 			var el = document.getElementById('ports-status');
 			if (el) el.textContent = lines.join('\n');
 		});
@@ -79,6 +85,12 @@ return view.extend({
 		lines.push('PON：' + (pon.carrier == '1' ? '光路UP' : '无光') + ' / ' + (pon.mode == 'bridge' ? '桥接' : '路由'));
 		(st.wans || []).forEach(function (w) {
 			lines.push(w.name + '(' + w.device + ')：' + (w.enabled ? (w.up == '1' ? '在线' : '离线') : '停用'));
+		});
+		var olt = st.olt || {};
+		if (olt.enabled)
+			lines.push('OLT透传：' + olt.device + ' ← VLAN[' + (olt.vlan_ids || '') + ']');
+		(st.vlans || []).forEach(function (v) {
+			lines.push('VLAN' + v.vlan_id + '(' + v.ipaddr + ')：' + (v.enabled ? (v.up == '1' ? 'UP' : 'DOWN') : '停用') + (v.dhcp ? ' DHCP' : '') + (v.pppoe ? ' PPPoE' : ''));
 		});
 
 		return E('div', { 'class': 'cbi-section' }, [
@@ -173,6 +185,61 @@ return view.extend({
 		o.datatype = 'string';
 		o = s.option(form.Value, 'metric', '优先级 (metric)');
 		o.datatype = 'uinteger';
+
+		// ---------- OLT 透传 ----------
+		s = m.section(form.NamedSection, 'olt', 'olt', 'OLT 透传（PON 全 VLAN → OLT）');
+		o = s.option(form.Flag, 'enabled', '启用', '开启后，把 PON 光口承载的多个业务 VLAN 原样（带 tag）透传给接 OLT 的口，由下游 OLT 继续分发光路。');
+		o.editable = true;
+		o = s.option(form.ListValue, 'device', '接 OLT 的口', '选择接下游 OLT 的物理口（lan1~lan4 DSA 交换机口）。启用后该口会从 LAN 网桥移出，专用于透传。');
+		o.value('lan1', 'LAN1');
+		o.value('lan2', 'LAN2');
+		o.value('lan3', 'LAN3');
+		o.value('lan4', 'LAN4');
+		o.default = 'lan4';
+		o = s.option(form.ListValue, 'mode', '透传方式');
+		o.value('trunk', 'Trunk（带 tag 透传）');
+		o.default = 'trunk';
+		o = s.option(form.Value, 'vlan_ids', '透传 VLAN 列表', '要透传给 OLT 的 PON 业务 VLAN ID（逗号分隔，同名透传）。受硬件 L2 桥上限约束，建议不超过 4 个。');
+		o.datatype = 'string';
+		o.placeholder = '41,45,140';
+
+		// ---------- LAN 多 VLAN ----------
+		s = m.section(form.GridSection, 'vlan', 'LAN 多 VLAN（DHCP / PPPoE 按 VLAN）', '在 br-lan 上划分多个业务 VLAN，每个 VLAN 可独立开启 DHCP 服务器与 PPPoE 服务器（不同网段）。下游设备在该口上以带 tag 的方式接入对应 VLAN。');
+		s.anonymous = true;
+		s.addremove = true;
+		o = s.option(form.Flag, 'enabled', '启用');
+		o.editable = true;
+		o = s.option(form.Value, 'vlan_id', 'VLAN ID');
+		o.datatype = 'range(2,4094)';
+		o.placeholder = '30';
+		o = s.option(form.Value, 'name', '接口名', '默认 vlan<vlan_id>，用于 network/dhcp/pppoe 段命名。');
+		o.datatype = 'uciname';
+		o.placeholder = 'vlan30';
+		o = s.option(form.Value, 'ipaddr', '网关 IP', '该 VLAN 接口的 IP，也是 DHCP 服务器下发的网关。');
+		o.datatype = 'ip4addr';
+		o.placeholder = '192.168.30.1';
+		o = s.option(form.Value, 'netmask', '子网掩码');
+		o.datatype = 'ip4addr';
+		o.placeholder = '255.255.255.0';
+		o = s.option(form.Flag, 'dhcp', '开启 DHCP 服务器');
+		o.editable = true;
+		o = s.option(form.Value, 'dhcp_start', 'DHCP 起始');
+		o.datatype = 'uinteger';
+		o.placeholder = '100';
+		o = s.option(form.Value, 'dhcp_limit', 'DHCP 数量');
+		o.datatype = 'uinteger';
+		o.placeholder = '150';
+		o = s.option(form.Value, 'leasetime', '租约时长');
+		o.datatype = 'string';
+		o.placeholder = '12h';
+		o = s.option(form.Flag, 'pppoe', '开启 PPPoE 服务器');
+		o.editable = true;
+		o = s.option(form.Value, 'pppoe_localip', 'PPPoE 本端 IP', 'PPPoE 服务器本端地址，须独立网段，与网关 IP 错开。');
+		o.datatype = 'ip4addr';
+		o.placeholder = '192.168.130.1';
+		o = s.option(form.Value, 'pppoe_firstip', 'PPPoE 客户端起始 IP', 'PPPoE 服务器分配给客户端的第一个地址。');
+		o.datatype = 'ip4addr';
+		o.placeholder = '192.168.130.2';
 
 		return m.render().then(L.bind(function (mapEl) {
 			return E('div', {}, [

@@ -59,3 +59,35 @@ config wan
 	option username ''
 	option password ''
 	option metric '30'
+
+# ---- OLT 透传 (PON 全 VLAN 带 tag 透传给接 OLT 的口) ----
+# 场景: 某个 LAN 口接下游 OLT 设备，把运营商 PON 承载的多个业务 VLAN
+#       原样(带 tag)透传给下游 OLT，由 OLT 继续分发光路。
+# device: 接 OLT 的口 (lan1~lan4 DSA 交换机口)
+# vlan_ids: 要透传的 PON VLAN 列表(逗号分隔, 同名透传)。受硬件 L2 桥上限约束, 建议 <= 4 个。
+config olt 'olt'
+	option enabled '0'
+	option device 'lan4'
+	option mode 'trunk'
+	option vlan_ids '41,45,140'
+
+# ---- LAN 多 VLAN (每个 VLAN 独立 DHCP 服务器 + PPPoE 服务器) ----
+# 每个 config vlan 段 = 一个业务 VLAN, 在 br-lan 上生成 802.1Q 子接口 br-lan.<vlan_id>。
+#   name        接口名(默认 vlan<vlan_id>), 用于 network/dhcp/pppoe 段命名
+#   ipaddr      VLAN 接口 IP, 也是 DHCP 网关
+#   dhcp        是否在此 VLAN 上开启 DHCP 服务器
+#   pppoe       是否在此 VLAN 上开启 PPPoE 服务器
+#   pppoe_localip/pppoe_firstip: PPPoE 服务器本端/客户端起始 IP (须独立网段, 与 ipaddr 错开)
+config vlan
+	option vlan_id '30'
+	option enabled '0'
+	option name 'vlan30'
+	option ipaddr '192.168.30.1'
+	option netmask '255.255.255.0'
+	option dhcp '1'
+	option dhcp_start '100'
+	option dhcp_limit '150'
+	option leasetime '12h'
+	option pppoe '1'
+	option pppoe_localip '192.168.130.1'
+	option pppoe_firstip '192.168.130.2'
