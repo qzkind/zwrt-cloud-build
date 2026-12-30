@@ -1,7 +1,7 @@
 #!/bin/sh /etc/rc.common
 # 语音服务器 - 基于 Asterisk SIP PBX
-# 外线(trunk, 固定 4 条) 与 内线(extension, 数量不限, 可增删改) 分离。
-#   - trunk1~4     : 运营商外线, 每条 = 电话口 + 固话号 + IMS 鉴权账号密码(呼出中继/呼入)。
+# 外线(trunk, 默认 1 条, 可在页面增删) 与 内线(extension, 数量不限, 可增删改) 分离。
+#   - trunk        : 运营商外线, 每条 = 电话口 + 固话号 + IMS 鉴权账号密码(呼出中继/呼入)。
 #   - extension *  : 内部分机, 每个 = 分机号 + 分机密码 + 名称, 可增删改。
 # 启动时自动生成 pjsip.conf + extensions.conf, 并确保语音 VLAN 子接口存在。
 # start/stop/restart/srv_status/gen_config 输出 JSON, 供前端解析。
@@ -274,24 +274,15 @@ encrypt_ext_secret() {
 	fi
 }
 
-# 是否有任一外线启用(用于 ensure_vlan 判断)
-ANY_TRUNK=0
-_any_trunk_enabled() {
-	local en
-	config_get_bool en "$1" enabled 0
-	[ "$en" = "1" ] && ANY_TRUNK=1
-}
-
-# 若任一外线启用, 确保语音 VLAN 子接口存在 + 到 SBC 网段的路由
+# 启用中继(ims.enabled)即生成语音 VLAN 子接口 pon.<vlan> + 到 SBC 网段的路由
 ensure_vlan() {
 	config_load voice
-	local vlan proxy gw prefix
+	local vlan proxy gw prefix trunk_en
 	config_get vlan ims vlan 132
 	[ -n "$vlan" ] || vlan=132
 	config_get proxy ims proxy ''
-	ANY_TRUNK=0
-	config_foreach _any_trunk_enabled trunk
-	[ "$ANY_TRUNK" = "1" ] || return 0
+	config_get_bool trunk_en ims enabled 0
+	[ "$trunk_en" = "1" ] || return 0
 
 	# 1) 确保 8021q 语音 VLAN 子接口 + voip 接口(DHCP)
 	if ! ip link show "pon.$vlan" >/dev/null 2>&1; then

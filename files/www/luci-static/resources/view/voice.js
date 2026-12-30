@@ -129,18 +129,16 @@ return view.extend({
 			var run = document.getElementById('voice-running');
 			var pid = document.getElementById('voice-pid');
 			var trunk = document.getElementById('voice-trunk');
+			var trks = document.getElementById('voice-trunk-sum');
 			var fxs = document.getElementById('voice-fxs');
-			var trunks = document.getElementById('voice-trunks');
-			var exts = document.getElementById('voice-exts');
 			if (run) {
 				run.textContent = st.running ? '运行中' : '已停止';
 				run.style.color = st.running ? G : R;
 			}
 			if (pid) pid.textContent = st.pid || '-';
 			if (trunk) trunk.innerHTML = self._trunkBadge(st);
+			if (trks) trks.innerHTML = self._trunkSum(st.trunks || []);
 			if (fxs) fxs.innerHTML = self._fxsBadge(st);
-			if (trunks) trunks.innerHTML = self._trunkTable(st.trunks || []);
-			if (exts) exts.innerHTML = self._extTable(st.extensions || []);
 			self._refreshWan(st);
 		});
 	},
@@ -179,6 +177,7 @@ return view.extend({
 		return { iface: ifHtml, addr: addrHtml, sbc: sbcHtml };
 	},
 
+	// IMS 中继整体状态 + 启用/禁用按钮
 	_trunkBadge(st) {
 		var state = st.trunk_state || 'stopped';
 		var label, color, btn;
@@ -199,57 +198,28 @@ return view.extend({
 		return html;
 	},
 
+	// 外线注册汇总（不逐条列，避免与下方配置重复）
+	_trunkSum(ts) {
+		var en = 0, reg = 0;
+		for (var i = 0; i < ts.length; i++) {
+			if (ts[i].enabled) { en++; if (ts[i].registered) reg++; }
+		}
+		if (en === 0) return '<span style="color:' + GR + '">未启用外线</span>';
+		return '外线 <b>' + en + '</b> 路 · 已注册 <b style="color:' + (reg === en ? G : O) + '">' + reg + '</b> 路';
+	},
+
 	_fxsBadge(st) {
 		if (st.fxs_driver)
 			return this._badge('驱动已加载', G) + ' 原生电话口可用';
 		return this._badge('驱动未加载', GR) + ' 原生电话口预留';
 	},
 
-	_trunkTable(ts) {
-		var html = '<div style="display:flex;flex-direction:column;gap:8px">';
-		if (!ts.length) {
-			html += '<div style="color:' + GR + ';padding:8px 4px">暂无外线</div>';
-		}
-		for (var i = 0; i < ts.length; i++) {
-			var e = ts[i];
-			var info = '';
-			if (e.phone) info += '固话 <b>' + e.phone + '</b>';
-			if (e.ring_ext) info += (info ? ' · ' : '') + '呼入转 <b>' + e.ring_ext + '</b>';
-			if (!info) info = '<span style="color:' + GR + '">未配置号码</span>';
-			html += '<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;'
-				+ 'border:1px solid rgba(128,128,128,.25);border-radius:10px">'
-				+ '<div style="font-weight:600;min-width:56px;font-size:13px">外线 ' + e.port + '</div>'
-				+ '<div style="flex:1;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + info + '</div>'
-				+ this._regBadge(e)
-				+ '</div>';
-		}
-		html += '</div>';
-		return html;
-	},
-
-	_extTable(es) {
-		var html = '<div style="display:flex;flex-direction:column;gap:8px">';
-		if (!es.length) {
-			html += '<div style="color:' + GR + ';padding:8px 4px">暂无内线，请在下方「内部分机」中添加</div>';
-		}
-		for (var i = 0; i < es.length; i++) {
-			var e = es[i];
-			var info = '分机 <b>' + e.ext + '</b>';
-			if (e.name) info += ' · ' + e.name;
-			html += '<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;'
-				+ 'border:1px solid rgba(128,128,128,.25);border-radius:10px">'
-				+ '<div style="font-weight:600;min-width:56px;font-size:13px">' + e.ext + '</div>'
-				+ '<div style="flex:1;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + info + '</div>'
-				+ (e.enabled ? this._badge('已启用', G) : this._badge('未启用', GR))
-				+ '</div>';
-		}
-		html += '</div>';
-		return html;
-	},
-
-	_regBadge(e) {
-		if (!e.enabled) return this._badge('未启用', GR);
-		return e.registered ? this._badge('已注册', G) : this._badge('未注册', O);
+	// 居中状态行
+	_row(label, node) {
+		return E('div', { 'class': 'cbi-value', 'style': 'display:flex;align-items:center;justify-content:center;gap:18px;padding:6px 0' }, [
+			E('label', { 'class': 'cbi-value-title', 'style': 'font-weight:600;min-width:100px;text-align:right;color:#666' }, label),
+			E('div', { 'class': 'cbi-value-field', 'style': 'flex:0 1 auto;text-align:left' }, node)
+		]);
 	},
 
 	_statusCard(st) {
@@ -258,66 +228,29 @@ return view.extend({
 		var w = self._wanLines(st);
 		return E('div', { 'class': 'cbi-section' }, [
 			E('h3', {}, '服务状态'),
-			E('div', { 'class': 'cbi-value' }, [
-				E('label', { 'class': 'cbi-value-title' }, '运行状态'),
-				E('div', { 'class': 'cbi-value-field' }, [
-					E('span', {
-						'id': 'voice-running',
-						'style': 'font-weight:bold;color:' + (st.running ? G : R)
-					}, st.running ? '运行中' : '已停止')
-				])
-			]),
-			E('div', { 'class': 'cbi-value' }, [
-				E('label', { 'class': 'cbi-value-title' }, '进程 PID'),
-				E('div', { 'class': 'cbi-value-field' }, [ E('span', { 'id': 'voice-pid' }, st.pid || '-') ])
-			]),
-			E('div', { 'class': 'cbi-value' }, [
-				E('label', { 'class': 'cbi-value-title' }, 'IMS 中继'),
-				E('div', { 'class': 'cbi-value-field', 'click': L.bind(this._onTrunkClick, this) }, [
-					E('span', { 'id': 'voice-trunk' }, self._trunkBadge(st))
-				])
-			]),
-			E('div', { 'class': 'cbi-value' }, [
-				E('label', { 'class': 'cbi-value-title' }, 'FXS 原生口'),
-				E('div', { 'class': 'cbi-value-field' }, [
-					E('span', { 'id': 'voice-fxs' }, self._fxsBadge(st))
-				])
-			]),
-			E('div', { 'class': 'cbi-value' }, [
-				E('label', { 'class': 'cbi-value-title' }, '服务控制'),
-				E('div', { 'class': 'cbi-value-field' }, [
-					E('button', { 'class': 'cbi-button cbi-button-action important', 'click': L.bind(this._applyAction, this, 'restart') }, '重启'),
-					' ',
-					E('button', { 'class': 'cbi-button cbi-button-action', 'click': L.bind(this._applyAction, this, 'start') }, '启动'),
-					' ',
-					E('button', { 'class': 'cbi-button cbi-button-action', 'click': L.bind(this._applyAction, this, 'stop') }, '停止')
-				])
-			]),
+			this._row('运行状态', E('span', {
+				'id': 'voice-running',
+				'style': 'font-weight:bold;color:' + (st.running ? G : R)
+			}, st.running ? '运行中' : '已停止')),
+			this._row('IMS 中继', E('span', {
+				'id': 'voice-trunk',
+				'click': L.bind(this._onTrunkClick, this)
+			}, self._trunkBadge(st))),
+			this._row('外线状态', E('span', { 'id': 'voice-trunk-sum' }, self._trunkSum(st.trunks || []))),
+			this._row('FXS 原生口', E('span', { 'id': 'voice-fxs' }, self._fxsBadge(st))),
+
 			E('h3', {}, '网络状态'),
-			E('div', { 'class': 'cbi-value' }, [
-				E('label', { 'class': 'cbi-value-title' }, '语音接口'),
-				E('div', { 'class': 'cbi-value-field' }, [ E('span', { 'id': 'voice-wan-iface' }, w.iface) ])
-			]),
-			E('div', { 'class': 'cbi-value' }, [
-				E('label', { 'class': 'cbi-value-title' }, '接口地址'),
-				E('div', { 'class': 'cbi-value-field' }, [ E('span', { 'id': 'voice-wan-addr' }, w.addr) ])
-			]),
-			E('div', { 'class': 'cbi-value' }, [
-				E('label', { 'class': 'cbi-value-title' }, 'SBC 连通'),
-				E('div', { 'class': 'cbi-value-field' }, [ E('span', { 'id': 'voice-wan-sbc' }, w.sbc) ])
-			]),
-			E('div', { 'class': 'cbi-value' }, [
-				E('label', { 'class': 'cbi-value-title' }, '外线状态'),
-				E('div', { 'class': 'cbi-value-field' }, [
-					E('div', { 'id': 'voice-trunks' }, self._trunkTable(st.trunks || []))
-				])
-			]),
-			E('div', { 'class': 'cbi-value' }, [
-				E('label', { 'class': 'cbi-value-title' }, '内线状态'),
-				E('div', { 'class': 'cbi-value-field' }, [
-					E('div', { 'id': 'voice-exts' }, self._extTable(st.extensions || []))
-				])
-			])
+			this._row('语音接口', E('span', { 'id': 'voice-wan-iface' }, w.iface)),
+			this._row('接口地址', E('span', { 'id': 'voice-wan-addr' }, w.addr)),
+			this._row('SBC 连通', E('span', { 'id': 'voice-wan-sbc' }, w.sbc)),
+
+			this._row('服务控制', E('div', {}, [
+				E('button', { 'class': 'cbi-button cbi-button-action important', 'click': L.bind(this._applyAction, this, 'restart') }, '重启'),
+				' ',
+				E('button', { 'class': 'cbi-button cbi-button-action', 'click': L.bind(this._applyAction, this, 'start') }, '启动'),
+				' ',
+				E('button', { 'class': 'cbi-button cbi-button-action', 'click': L.bind(this._applyAction, this, 'stop') }, '停止')
+			]))
 		]);
 	},
 
@@ -325,7 +258,7 @@ return view.extend({
 		var st = data[1] || {};
 		this._st = st;
 		var m = new form.Map('voice', '语音服务器',
-			'基于 Asterisk 的 SIP 语音网关。外线固定 4 条（运营商线路），内部分机数量不限、可增删改，外线与内线配置分离。FXS 原生口需中兴 SLIC/DAHDI 驱动（预留）。');
+			'基于 Asterisk 的 SIP 语音网关。外线默认 1 路（运营商线路），可按需手动增加；内部分机数量不限、可增删改。外线与内线配置分离，FXS 原生口需中兴 SLIC/DAHDI 驱动（预留）。');
 
 		// 全局
 		var s = m.section(form.NamedSection, 'voice', 'voice', '全局配置');
@@ -343,7 +276,7 @@ return view.extend({
 
 		// IMS 全局
 		var im = m.section(form.NamedSection, 'ims', 'ims', '运营商 IMS 设置',
-			'语音连接可配置：填写语音 VLAN 后保存，会自动生成 pon.<VLAN> 子接口 + voip DHCP 接口 + 到 SBC 网段的路由。归属域名与 SBC 服务器为 4 条外线共享。');
+			'语音连接可配置：填写语音 VLAN 后保存，会自动生成 pon.<VLAN> 子接口 + voip DHCP 接口 + 到 SBC 网段的路由。归属域名与 SBC 服务器为所有外线共享。');
 		var io;
 		io = im.option(form.Flag, 'enabled', '启用 IMS 中继', '关闭后仅保留内部分机互打，不向运营商注册出局。');
 		io.default = io.enabled;
@@ -360,11 +293,11 @@ return view.extend({
 		io.datatype = 'uinteger';
 		io.placeholder = '5060';
 
-		// 外线（固定 4 条）
-		var trk = m.section(form.GridSection, 'trunk', '外线（运营商线路，固定 4 条）',
-			'4 条外线对应 4 个电话口。每条填写：固话号 + 运营商 IMS 鉴权账号密码。呼入默认转到「呼入分机」，留空则转第一个启用内线。');
+		// 外线（默认 1 路，可手动增删）
+		var trk = m.section(form.GridSection, 'trunk', '外线（默认 1 路，可按需增删）',
+			'每条外线对应一路运营商线路：固话号 + IMS 鉴权账号密码。呼入默认转到「呼入分机」，留空则转第一个启用内线。点下方「添加」新增外线，行尾可删除。');
 		trk.anonymous = true;
-		trk.addremove = false;
+		trk.addremove = true;
 
 		o = trk.option(form.Flag, 'enabled', '启用');
 		o.default = o.enabled;
@@ -395,7 +328,7 @@ return view.extend({
 
 		// 内线（可增删，数量不限）
 		var ext = m.section(form.GridSection, 'extension', '内部分机（可增删，数量不限）',
-			'每个内线对应一部下挂话机/软电话/ATA。填写分机号 + 名称 + 分机密码（话机注册用）。点击「添加」新增分机，右侧可删除。');
+			'每个内线对应一部下挂话机/软电话/ATA。填写分机号 + 名称 + 分机密码（话机注册用）。点「添加」新增分机，行尾可删除。');
 		ext.anonymous = true;
 		ext.addremove = true;
 
@@ -420,7 +353,7 @@ return view.extend({
 
 		return m.render().then(L.bind(function (mapEl) {
 			this._addPassToggles(mapEl);
-			return E('div', {}, [
+			return E('div', { 'style': 'max-width:900px;margin:0 auto' }, [
 				this._statusCard(st),
 				mapEl
 			]);

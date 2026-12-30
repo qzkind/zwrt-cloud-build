@@ -3,7 +3,7 @@ config voice 'voice'
 	option transport 'udp'
 	option bind '0.0.0.0'
 
-# 运营商 IMS 全局设置（4 条外线共享）—— 福建联通
+# 运营商 IMS 全局设置（外线共享）—— 福建联通
 config ims 'ims'
 	option enabled '0'
 	option vlan '132'
@@ -11,7 +11,7 @@ config ims 'ims'
 	option proxy '172.16.0.17'
 	option port '5060'
 
-# ===== 外线（固定 4 条，对应电话口 1~4）=====
+# ===== 外线（默认 1 路，可在页面手动增加）=====
 # 每条外线：固话号 + IMS 鉴权账号密码；呼入转 ring_ext（留空转第一个启用内线）
 config trunk 'trunk1'
 	option enabled '0'
@@ -20,30 +20,6 @@ config trunk 'trunk1'
 	option auth_user '+8659138288663@fj.ims.chinaunicom.cn'
 	option password ''
 	option ring_ext '601'
-
-config trunk 'trunk2'
-	option enabled '0'
-	option port '2'
-	option phone ''
-	option auth_user ''
-	option password ''
-	option ring_ext '602'
-
-config trunk 'trunk3'
-	option enabled '0'
-	option port '3'
-	option phone ''
-	option auth_user ''
-	option password ''
-	option ring_ext '603'
-
-config trunk 'trunk4'
-	option enabled '0'
-	option port '4'
-	option phone ''
-	option auth_user ''
-	option password ''
-	option ring_ext '604'
 
 # ===== 内部分机（数量不限，可增删改）=====
 # 每个内线：分机号 + 名称 + 分机密码（话机/软电话注册用）
