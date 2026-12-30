@@ -101,8 +101,24 @@ jobs:
           echo "=== bi-switch-sel 电平 ==="
           grep -n -A5 'bi-switch-sel-hog' "$DST" | grep -E 'output|sel-hog'
 
-      # 自研服务（voice/speedtest/pppoe-accounts/vpn/ports/flowctl/netdiag/diag/apex/btssv
-      # + x86emu 测速后端 + PPPoE 修复）通过 rootfs files/ overlay 打进固件。
+      # OpenClash 运行时需从 GitHub 下载 mihomo 内核，但 GitHub 域名在国内被 DNS 污染
+      # （raw.githubusercontent.com 解析成 ::，curl 报 ZWRT 证书不匹配），下载必失败导致无法启动。
+      # 故在编译机（海外 runner，可直连 GitHub）预下载 arm64 内核打进固件，绕开运行时下载。
+      - name: Preload OpenClash mihomo core
+        run: |
+          MIHOMO_VER="v1.19.36"
+          mkdir -p files/etc/openclash/core
+          curl -sSL -m 180 \
+            "https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VER}/mihomo-linux-arm64-${MIHOMO_VER}.gz" \
+            -o /tmp/clash_meta.gz
+          gzip -dc /tmp/clash_meta.gz > files/etc/openclash/core/clash_meta
+          chmod 755 files/etc/openclash/core/clash_meta
+          echo "=== 预置内核信息 ==="
+          ls -lh files/etc/openclash/core/clash_meta
+          file files/etc/openclash/core/clash_meta
+
+      # 自研服务（voice/speedtest/vpn/ports/flowctl/netdiag/diag/apex/btssv
+      # + x86emu 测速后端 + PPPoE 路由修复）通过 rootfs files/ overlay 打进固件。
       - name: Deploy services to rootfs overlay
         run: |
           mkdir -p zwrt/files

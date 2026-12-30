@@ -151,11 +151,43 @@ gen_wans() {
 	config_foreach _gen_wan wan
 }
 
+# ---------- 防火墙 zone ----------
+# 上游 14-zte-pon-wan-guard 只把 pon.* 设备接口(wan2)自动挂进 wan zone；
+# wan3(lan1 上行)/wan4(br-lan.30 VLAN 上行)不是 pon.* 设备，不会被挂进 wan zone，
+# 启用后缺 NAT/转发。这里统一把生成的多 WAN 挂进 wan(masq) zone（幂等）。
+gen_firewall_zone() {
+	[ -r /etc/config/firewall ] || return 0
+	local zone="" i name masq
+	# 优先 name=wan，其次第一个 masq=1 的 zone
+	for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+		name=$(uci -q get "firewall.@zone[$i].name" 2>/dev/null)
+		[ -n "$name" ] || continue
+		if [ "$name" = "wan" ]; then zone="@zone[$i]"; break; fi
+	done
+	if [ -z "$zone" ]; then
+		for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+			name=$(uci -q get "firewall.@zone[$i].name" 2>/dev/null)
+			[ -n "$name" ] || continue
+			masq=$(uci -q get "firewall.@zone[$i].masq" 2>/dev/null)
+			[ "$masq" = "1" ] && { zone="@zone[$i]"; break; }
+		done
+	fi
+	[ -n "$zone" ] || return 0
+	local w
+	for w in wan2 wan3 wan4; do
+		uci -q get "network.$w" >/dev/null 2>&1 || continue
+		uci -q show "firewall.$zone" 2>/dev/null | grep -qE "network='${w}'|network=\"${w}\"" && continue
+		uci -q add_list "firewall.$zone.network=$w"
+	done
+	uci -q commit firewall 2>/dev/null
+}
+
 # ---------- 汇总 ----------
 gen_network() {
 	gen_ports
 	pon_gen_network
 	gen_wans
+	gen_firewall_zone
 	. /usr/share/libubox/jshn.sh
 	json_init
 	json_add_boolean "ok" 1

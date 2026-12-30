@@ -1,5 +1,0 @@
-# PPPoE 客户端网段 masquerade（srcnat chain-pre）
-# 修复：PPPoE 客户端拨号成功但上不了网（缺 NAT）
-# IPv4 masquerade：客户端私网段 192.168.20.0/24 出上游 NAT。
-# IPv6：客户端通过 SLAAC 直接获取运营商全局前缀（2408:...），走路由直连，不做 NAT66。
-ip saddr 192.168.20.0/24 masquerade

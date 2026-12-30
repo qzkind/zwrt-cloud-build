@@ -230,9 +230,8 @@
  * with sfp=<&sfp_port> + managed="in-band-status".
  */
 &nppt {
-	/* 2.5G shared uplink keeps netdev "lan5" and defaults to UCI wan via zte,default-wan. */
+	/* 2.5G shared uplink: netdev "lan5" joins the LAN bridge (no default WAN). */
 	label = "lan5";
-	zte,default-wan;
 	phy-mode = "2500base-x";
 	phy-handle = <&rtl8221b>;
 	zte,sfp-optional;
@@ -244,7 +243,7 @@
  *  - LAN2 = swport 3 (SMAC3 / port@3 / PHY 0xd)
  *  - LAN3 = swport 0 (SMAC0 / port@0 / PHY 0xa)
  *  - LAN4 = swport 1 (SMAC1 / port@1 / PHY 0xb)
- *  - 2.5G = swport 5 (XMAC1 / &nppt  / RTL8221B PHY 0x1 / SFP -> lan5, default UCI wan)
+ *  - 2.5G = swport 5 (XMAC1 / &nppt  / RTL8221B PHY 0x1 / SFP -> lan5, joins LAN bridge)
  */
 &direct_ge_ports {
 	port@0 {

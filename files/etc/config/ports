@@ -21,6 +21,10 @@ config port
 	option name 'lan4'
 	option role 'lan'
 
+config port
+	option name 'lan5'
+	option role 'lan'
+
 # ---- PON 光口 ----
 # mode: route(路由, 本机拨号/NAT) / bridge(桥接, 透传下游拨号)
 # vlan_mode: tag(打 VLAN 标签) / untag(去标签) / transparent(全透)

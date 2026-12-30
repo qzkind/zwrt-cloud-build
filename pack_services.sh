@@ -12,24 +12,24 @@ mkdir -p "$DST"
 
 echo "=== [1/6] 复制 LuCI 应用 config / init.d ==="
 # 注意：apex 已改用官方包（files/ 内已直接落好 official 26 文件，勿从 SRC 覆盖）
-for a in voice speedtest pppoe-accounts vpn ports flowctl; do
+for a in voice speedtest vpn ports flowctl; do
   [ -f "$SRC/etc/config/$a" ] && cp -v "$SRC/etc/config/$a" "$DST/etc/config/" 2>/dev/null || true
 done
 # 确保目录存在再复制 config
 mkdir -p "$DST/etc/config"
-for a in voice speedtest pppoe-accounts vpn ports flowctl; do
+for a in voice speedtest vpn ports flowctl; do
   cp "$SRC/etc/config/$a" "$DST/etc/config/$a"
 done
 
 mkdir -p "$DST/etc/init.d"
-for a in voice speedtest pppoe-accounts vpn ports flowctl netdiag diag apex-mwan3-fix apex-traffic zz-apex-boot btssv; do
+for a in voice speedtest vpn ports flowctl netdiag diag apex-mwan3-fix apex-traffic zz-apex-boot btssv; do
   cp "$SRC/etc/init.d/$a" "$DST/etc/init.d/$a"
   chmod 755 "$DST/etc/init.d/$a"
 done
 
 echo "=== [2/6] 复制 LuCI menu.d / acl.d / view.js ==="
 mkdir -p "$DST/usr/share/luci/menu.d" "$DST/usr/share/rpcd/acl.d" "$DST/www/luci-static/resources/view"
-for a in voice speedtest pppoe-accounts vpn ports flowctl netdiag diag; do
+for a in voice speedtest vpn ports flowctl netdiag diag; do
   cp "$SRC/usr/share/luci/menu.d/luci-app-$a.json" "$DST/usr/share/luci/menu.d/"
   cp "$SRC/usr/share/rpcd/acl.d/luci-app-$a.json" "$DST/usr/share/rpcd/acl.d/"
   cp "$SRC/www/luci-static/resources/view/$a.js" "$DST/www/luci-static/resources/view/"
