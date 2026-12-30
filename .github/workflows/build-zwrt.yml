@@ -132,6 +132,8 @@ jobs:
           # Windows git 不跟踪 executable bit（index 全 100644），故在此显式 chmod。
           find zwrt/files -type f \( -path '*/init.d/*' -o -path '*/uci-defaults/*' -o -path '*/hotplug.d/*' \) -exec chmod 755 {} +
           find zwrt/files -type f -name '*.sh' -exec chmod 755 {} +
+          # 自研 Go 二进制（usr/bin 下无扩展名、不匹配 *.sh），需显式加执行位，否则固件里为 644 无法运行。
+          [ -f zwrt/files/usr/bin/litedesk-server ] && chmod 755 zwrt/files/usr/bin/litedesk-server
           echo "=== rootfs files/ 总览 ==="
           find zwrt/files -type f | sort | head -120
           echo "=== 大小 ==="

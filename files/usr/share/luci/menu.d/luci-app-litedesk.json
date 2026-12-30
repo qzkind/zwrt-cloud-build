@@ -1,0 +1,13 @@
+{
+	"admin/services/litedesk": {
+		"title": "LiteDesk 远程桌面",
+		"order": 60,
+		"action": {
+			"type": "view",
+			"path": "litedesk"
+		},
+		"depends": {
+			"acl": [ "luci-app-litedesk" ]
+		}
+	}
+}

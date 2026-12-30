@@ -1,0 +1,9 @@
+# LiteDesk 账号/中转服务器 UCI 配置：/etc/config/litedesk
+# 修改后执行 /etc/init.d/litedesk restart 生效
+
+config litedesk 'main'
+	option enabled '1'
+	option port '27800'
+	option data '/etc/litedesk/data.json'
+	# 管理后台（http://路由器IP:27800/admin）密码；留空则首次启动随机生成并打印在日志里（logread | grep -i litedesk）
+	# option admin_pass 'your-admin-pass'

@@ -1,0 +1,83 @@
+#!/bin/sh /etc/rc.common
+# LiteDesk 账号/中转服务器 OpenWrt 启动脚本（procd 托管 + LuCI 状态接口）
+# 职责: 由 procd 托管 litedesk-server(前台 Go 程序, 崩溃自动重启), 并提供 srv_status 供 LuCI 页面读取。
+# 配置: /etc/config/litedesk (enabled / port / data / admin_pass)
+START=95
+STOP=10
+USE_PROCD=1
+PROG=/usr/bin/litedesk-server
+
+extra_command "srv_status" "Show LiteDesk server status as JSON"
+
+# 从 UCI 载入: ENABLED / PORT / DATA / ADMIN_PASS
+load_cfg() {
+	PORT=27800
+	DATA=/etc/litedesk/data.json
+	ADMIN_PASS=""
+	ENABLED=1
+	if [ -f /etc/config/litedesk ]; then
+		config_load litedesk
+		config_get_bool ENABLED main enabled 1
+		config_get PORT main port 27800
+		config_get DATA main data /etc/litedesk/data.json
+		config_get ADMIN_PASS main admin_pass ""
+	fi
+}
+
+start_service() {
+	load_cfg
+	[ "$ENABLED" = "1" ] || return 0
+	mkdir -p "$(dirname "$DATA")"
+	procd_open_instance
+	if [ -n "$ADMIN_PASS" ]; then
+		procd_set_param command "$PROG" --port "$PORT" --data "$DATA" --admin-pass "$ADMIN_PASS"
+	else
+		procd_set_param command "$PROG" --port "$PORT" --data "$DATA"
+	fi
+	procd_set_param respawn 3600 0 5
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_close_instance
+}
+
+service_triggers() {
+	procd_add_reload_trigger litedesk
+}
+
+# 状态: 运行态 + 配置 + 管理密码提示 + 账号/设备统计
+srv_status() {
+	. /usr/share/libubox/jshn.sh
+	load_cfg
+	local pid hint hintfile fixedflag acct dev lanip
+	pid="$(pgrep -f '/usr/bin/litedesk-server' 2>/dev/null | head -n1)"
+	# 管理密码提示: 随机密码文件存在则读明文; 否则若固定标记存在, 说明已在后台自行修改。
+	hint=""
+	hintfile="$(dirname "$DATA")/litedesk-admin-password.txt"
+	fixedflag="$(dirname "$DATA")/litedesk-admin-fixed.flag"
+	if [ -f "$hintfile" ]; then
+		hint="$(grep -E '管理密码:' "$hintfile" 2>/dev/null | head -n1 | sed 's/.*管理密码:[[:space:]]*//')"
+	elif [ -f "$fixedflag" ]; then
+		hint="（已在后台固定，见管理后台）"
+	fi
+	# 账号数/设备数(尽力而为: 每个账号含 "salt", 每台设备含 "name")
+	acct=0; dev=0
+	if [ -f "$DATA" ]; then
+		acct="$(grep -c '"salt"' "$DATA" 2>/dev/null)"
+		dev="$(grep -c '"name"' "$DATA" 2>/dev/null)"
+	fi
+	acct="${acct:-0}"; dev="${dev:-0}"
+	lanip="$(uci -q get network.lan.ipaddr 2>/dev/null || echo 192.168.1.1)"
+
+	json_init
+	json_add_boolean "enabled" "$ENABLED"
+	json_add_boolean "running" "$([ -n "$pid" ] && echo 1 || echo 0)"
+	json_add_int "pid" "${pid:-0}"
+	json_add_string "port" "$PORT"
+	json_add_string "data" "$DATA"
+	json_add_boolean "admin_pass_set" "$([ -n "$ADMIN_PASS" ] && echo 1 || echo 0)"
+	json_add_string "admin_pass_hint" "$hint"
+	json_add_int "accounts" "$acct"
+	json_add_int "devices" "$dev"
+	json_add_string "lan_url" "http://$lanip:$PORT/admin"
+	json_dump
+}

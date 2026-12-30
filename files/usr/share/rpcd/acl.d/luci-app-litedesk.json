@@ -1,0 +1,19 @@
+{
+	"luci-app-litedesk": {
+		"description": "Grant access to LiteDesk remote-desktop relay server",
+		"read": {
+			"uci": [ "litedesk" ],
+			"file": {
+				"/etc/init.d/litedesk srv_status": [ "exec" ]
+			}
+		},
+		"write": {
+			"uci": [ "litedesk" ],
+			"file": {
+				"/etc/init.d/litedesk start": [ "exec" ],
+				"/etc/init.d/litedesk stop": [ "exec" ],
+				"/etc/init.d/litedesk restart": [ "exec" ]
+			}
+		}
+	}
+}
