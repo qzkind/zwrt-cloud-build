@@ -555,6 +555,10 @@ srv_status() {
 start() {
 	. /usr/share/libubox/jshn.sh
 	ensure_dirs
+	# VLAN 子接口必须无条件确保（与 asterisk 是否已运行无关）：
+	# 否则用户勾选 IMS 中继后，若 asterisk 已在运行，restart 会因 early-return 跳过 ensure_vlan，
+	# 导致 pon.<vlan> + voip DHCP 接口不生成、页面看不到 VLAN WAN 连接。
+	ensure_vlan
 	json_init
 	if [ ! -x "$ASTERISK" ]; then
 		json_add_boolean "ok" 0
@@ -570,7 +574,6 @@ start() {
 		json_dump
 		return 0
 	fi
-	ensure_vlan
 	gen_config >/dev/null 2>&1
 	asterisk >/tmp/voice.log 2>&1
 	sleep 2
