@@ -101,6 +101,26 @@ return view.extend({
 		}[color] || 'rgba(0,0,0,.08)';
 	},
 
+	// 给表单里的密码输入框逐个添加「显示/隐藏」按钮
+	_addPassToggles(mapEl) {
+		var inputs = mapEl.querySelectorAll('input[type="password"]');
+		for (var i = 0; i < inputs.length; i++) {
+			(function (input) {
+				var btn = E('button', {
+					'class': 'cbi-button cbi-button-neutral',
+					'type': 'button',
+					'click': function (ev) {
+						ev.preventDefault();
+						var showing = (input.type === 'text');
+						input.type = showing ? 'password' : 'text';
+						btn.textContent = showing ? '显示' : '隐藏';
+					}
+				}, '显示');
+				input.parentNode.insertBefore(btn, input.nextSibling);
+			})(inputs[i]);
+		}
+	},
+
 	_refreshStatus() {
 		var self = this;
 		return fs.exec_direct(this._svc, ['srv_status'], 'json').then(function (st) {
@@ -110,7 +130,8 @@ return view.extend({
 			var pid = document.getElementById('voice-pid');
 			var trunk = document.getElementById('voice-trunk');
 			var fxs = document.getElementById('voice-fxs');
-			var lines = document.getElementById('voice-lines');
+			var trunks = document.getElementById('voice-trunks');
+			var exts = document.getElementById('voice-exts');
 			if (run) {
 				run.textContent = st.running ? '运行中' : '已停止';
 				run.style.color = st.running ? G : R;
@@ -118,7 +139,8 @@ return view.extend({
 			if (pid) pid.textContent = st.pid || '-';
 			if (trunk) trunk.innerHTML = self._trunkBadge(st);
 			if (fxs) fxs.innerHTML = self._fxsBadge(st);
-			if (lines) lines.innerHTML = self._lineTable(st.lines || []);
+			if (trunks) trunks.innerHTML = self._trunkTable(st.trunks || []);
+			if (exts) exts.innerHTML = self._extTable(st.extensions || []);
 			self._refreshWan(st);
 		});
 	},
@@ -183,37 +205,50 @@ return view.extend({
 		return this._badge('驱动未加载', GR) + ' 原生电话口预留';
 	},
 
-	_lineTable(ls) {
-		var html = '<div class="cbi-section"><h3>线路注册状态</h3>';
-		html += '<div style="display:flex;flex-direction:column;gap:8px">';
-		if (!ls.length) {
-			html += '<div style="color:' + GR + ';padding:8px 4px">服务未运行，暂无线路状态</div>';
+	_trunkTable(ts) {
+		var html = '<div style="display:flex;flex-direction:column;gap:8px">';
+		if (!ts.length) {
+			html += '<div style="color:' + GR + ';padding:8px 4px">暂无外线</div>';
 		}
-		for (var i = 0; i < ls.length; i++) {
-			var e = ls[i];
-			var typ = (e.mode == 'fxs') ? 'FXS' : 'SIP';
-			var info = '分机 <b>' + e.ext + '</b>';
-			if (e.phone) info += ' · ' + e.phone;
+		for (var i = 0; i < ts.length; i++) {
+			var e = ts[i];
+			var info = '';
+			if (e.phone) info += '固话 <b>' + e.phone + '</b>';
+			if (e.ring_ext) info += (info ? ' · ' : '') + '呼入转 <b>' + e.ring_ext + '</b>';
+			if (!info) info = '<span style="color:' + GR + '">未配置号码</span>';
 			html += '<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;'
 				+ 'border:1px solid rgba(128,128,128,.25);border-radius:10px">'
-				+ '<div style="font-weight:600;min-width:52px;font-size:13px">线路 ' + e.port + '</div>'
-				+ '<span style="min-width:40px;font-size:12px;color:' + GR + '">' + typ + '</span>'
-				+ '<span style="min-width:40px;font-size:12px;color:' + GR + '">口 ' + e.port + '</span>'
+				+ '<div style="font-weight:600;min-width:56px;font-size:13px">外线 ' + e.port + '</div>'
 				+ '<div style="flex:1;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + info + '</div>'
 				+ this._regBadge(e)
 				+ '</div>';
 		}
-		html += '</div></div>';
+		html += '</div>';
+		return html;
+	},
+
+	_extTable(es) {
+		var html = '<div style="display:flex;flex-direction:column;gap:8px">';
+		if (!es.length) {
+			html += '<div style="color:' + GR + ';padding:8px 4px">暂无内线，请在下方「内部分机」中添加</div>';
+		}
+		for (var i = 0; i < es.length; i++) {
+			var e = es[i];
+			var info = '分机 <b>' + e.ext + '</b>';
+			if (e.name) info += ' · ' + e.name;
+			html += '<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;'
+				+ 'border:1px solid rgba(128,128,128,.25);border-radius:10px">'
+				+ '<div style="font-weight:600;min-width:56px;font-size:13px">' + e.ext + '</div>'
+				+ '<div style="flex:1;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + info + '</div>'
+				+ (e.enabled ? this._badge('已启用', G) : this._badge('未启用', GR))
+				+ '</div>';
+		}
+		html += '</div>';
 		return html;
 	},
 
 	_regBadge(e) {
 		if (!e.enabled) return this._badge('未启用', GR);
-		if (e.mode == 'fxs') {
-			return (e.fxs_state == 'active')
-				? this._badge('已激活', G)
-				: this._badge('无驱动', GR);
-		}
 		return e.registered ? this._badge('已注册', G) : this._badge('未注册', O);
 	},
 
@@ -272,9 +307,15 @@ return view.extend({
 				E('div', { 'class': 'cbi-value-field' }, [ E('span', { 'id': 'voice-wan-sbc' }, w.sbc) ])
 			]),
 			E('div', { 'class': 'cbi-value' }, [
-				E('label', { 'class': 'cbi-value-title' }, '线路状态'),
+				E('label', { 'class': 'cbi-value-title' }, '外线状态'),
 				E('div', { 'class': 'cbi-value-field' }, [
-					E('div', { 'id': 'voice-lines' }, self._lineTable(st.lines || []))
+					E('div', { 'id': 'voice-trunks' }, self._trunkTable(st.trunks || []))
+				])
+			]),
+			E('div', { 'class': 'cbi-value' }, [
+				E('label', { 'class': 'cbi-value-title' }, '内线状态'),
+				E('div', { 'class': 'cbi-value-field' }, [
+					E('div', { 'id': 'voice-exts' }, self._extTable(st.extensions || []))
 				])
 			])
 		]);
@@ -283,7 +324,8 @@ return view.extend({
 	render(data) {
 		var st = data[1] || {};
 		this._st = st;
-		var m = new form.Map('voice', '语音服务器', '基于 Asterisk 的 4 线路 SIP 语音网关（对标迅时 MX50）。4 个电话口各对应一条运营商线路。FXS 原生口需中兴 SLIC/DAHDI 驱动（预留）。');
+		var m = new form.Map('voice', '语音服务器',
+			'基于 Asterisk 的 SIP 语音网关。外线固定 4 条（运营商线路），内部分机数量不限、可增删改，外线与内线配置分离。FXS 原生口需中兴 SLIC/DAHDI 驱动（预留）。');
 
 		// 全局
 		var s = m.section(form.NamedSection, 'voice', 'voice', '全局配置');
@@ -299,15 +341,15 @@ return view.extend({
 		o.datatype = 'string';
 		o.default = '0.0.0.0';
 
-	// IMS 全局
-	var im = m.section(form.NamedSection, 'ims', 'ims', '运营商 IMS 设置',
-		'语音连接可配置：填写语音 VLAN 后保存，会自动生成 pon.<VLAN> 子接口 + voip DHCP 接口 + 到 SBC 网段的路由。归属域名与 SBC 服务器为 4 条线路共享。');
-	var io;
-	io = im.option(form.Flag, 'enabled', '启用 IMS 中继', '关闭后仅保留内部分机互打，不向运营商注册出局。');
-	io.default = io.enabled;
-	io = im.option(form.Value, 'vlan', '语音 VLAN', '输入 VLAN 号，保存后自动生成语音连接。');
-	io.datatype = 'uinteger';
-	io.placeholder = '132';
+		// IMS 全局
+		var im = m.section(form.NamedSection, 'ims', 'ims', '运营商 IMS 设置',
+			'语音连接可配置：填写语音 VLAN 后保存，会自动生成 pon.<VLAN> 子接口 + voip DHCP 接口 + 到 SBC 网段的路由。归属域名与 SBC 服务器为 4 条外线共享。');
+		var io;
+		io = im.option(form.Flag, 'enabled', '启用 IMS 中继', '关闭后仅保留内部分机互打，不向运营商注册出局。');
+		io.default = io.enabled;
+		io = im.option(form.Value, 'vlan', '语音 VLAN', '输入 VLAN 号，保存后自动生成语音连接。');
+		io.datatype = 'uinteger';
+		io.placeholder = '132';
 		io = im.option(form.Value, 'realm', '归属域名');
 		io.datatype = 'string';
 		io.placeholder = 'fj.ims.chinaunicom.cn';
@@ -318,49 +360,28 @@ return view.extend({
 		io.datatype = 'uinteger';
 		io.placeholder = '5060';
 
-		// 4 条线路
-		var acc = m.section(form.GridSection, 'line', '语音线路',
-			'4 条线路对应 4 个电话口。每条线路填写：内部分机号 + 分机密码（话机/ATA 注册用）+ 固话号 + 运营商 IMS 鉴权账号密码。');
-		acc.anonymous = true;
-		acc.addremove = false;
+		// 外线（固定 4 条）
+		var trk = m.section(form.GridSection, 'trunk', '外线（运营商线路，固定 4 条）',
+			'4 条外线对应 4 个电话口。每条填写：固话号 + 运营商 IMS 鉴权账号密码。呼入默认转到「呼入分机」，留空则转第一个启用内线。');
+		trk.anonymous = true;
+		trk.addremove = false;
 
-		o = acc.option(form.Flag, 'enabled', '启用');
+		o = trk.option(form.Flag, 'enabled', '启用');
 		o.default = o.enabled;
 
-		o = acc.option(form.ListValue, 'mode', '类型');
-		o.value('sip', 'SIP 中继/分机');
-		o.value('fxs', 'FXS 原生口(预留)');
-		o.default = 'sip';
-
-		o = acc.option(form.Value, 'port', '电话口');
+		o = trk.option(form.Value, 'port', '电话口');
 		o.datatype = 'uinteger';
 		o.placeholder = '1';
 
-		o = acc.option(form.Value, 'extension', '分机号');
-		o.datatype = 'uinteger';
-		o.placeholder = '601';
-
-		o = acc.option(form.Value, 'name', '名称');
-		o.datatype = 'string';
-		o.placeholder = '电话口1';
-
-		o = acc.option(form.Value, 'secret', '分机密码', '已加密存储，留空保持原密码。');
-		o.datatype = 'string';
-		o.password = true;
-		o.cfgvalue = function () { return ''; };
-		o.write = function (section_id, value) {
-			if (value) uci.set('voice', section_id, 'secret', value);
-		};
-
-		o = acc.option(form.Value, 'phone', '固话号码');
+		o = trk.option(form.Value, 'phone', '固话号码');
 		o.datatype = 'string';
 		o.placeholder = '+8659138288663';
 
-		o = acc.option(form.Value, 'auth_user', '鉴权用户名');
+		o = trk.option(form.Value, 'auth_user', '鉴权用户名');
 		o.datatype = 'string';
 		o.placeholder = '+8659138288663@fj.ims.chinaunicom.cn';
 
-		o = acc.option(form.Value, 'password', '鉴权密码', '已加密存储，留空保持原密码。');
+		o = trk.option(form.Value, 'password', '鉴权密码', '已加密存储，留空保持原密码。');
 		o.datatype = 'string';
 		o.password = true;
 		o.cfgvalue = function () { return ''; };
@@ -368,7 +389,37 @@ return view.extend({
 			if (value) uci.set('voice', section_id, 'password', value);
 		};
 
+		o = trk.option(form.Value, 'ring_ext', '呼入分机', '该外线呼入时转接的内线分机号，留空转第一个启用内线。');
+		o.datatype = 'uinteger';
+		o.placeholder = '601';
+
+		// 内线（可增删，数量不限）
+		var ext = m.section(form.GridSection, 'extension', '内部分机（可增删，数量不限）',
+			'每个内线对应一部下挂话机/软电话/ATA。填写分机号 + 名称 + 分机密码（话机注册用）。点击「添加」新增分机，右侧可删除。');
+		ext.anonymous = true;
+		ext.addremove = true;
+
+		o = ext.option(form.Flag, 'enabled', '启用');
+		o.default = o.enabled;
+
+		o = ext.option(form.Value, 'extension', '分机号');
+		o.datatype = 'uinteger';
+		o.placeholder = '601';
+
+		o = ext.option(form.Value, 'name', '名称');
+		o.datatype = 'string';
+		o.placeholder = '话机1';
+
+		o = ext.option(form.Value, 'secret', '分机密码', '已加密存储，留空保持原密码。');
+		o.datatype = 'string';
+		o.password = true;
+		o.cfgvalue = function () { return ''; };
+		o.write = function (section_id, value) {
+			if (value) uci.set('voice', section_id, 'secret', value);
+		};
+
 		return m.render().then(L.bind(function (mapEl) {
+			this._addPassToggles(mapEl);
 			return E('div', {}, [
 				this._statusCard(st),
 				mapEl

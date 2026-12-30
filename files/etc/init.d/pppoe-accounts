@@ -17,6 +17,7 @@ extra_command "gen" "Regenerate pap-secrets from UCI"
 extra_command "gen_options" "Regenerate pppoe-server-options IPv6 section"
 extra_command "gen_ipv6up" "Regenerate ipv6-up hook"
 extra_command "gen_ra" "Regenerate pppoe-ra.conf"
+extra_command "gen_online" "Regenerate pppoe online-session hooks"
 extra_command "sync_server" "Sync server settings into /etc/config/pppoe"
 extra_command "srv_status" "Dump accounts + server settings as JSON"
 
@@ -107,6 +108,7 @@ gen_options() {
 	# 移除旧标记块
 	[ -f "$OPT" ] && sed -i '/^# >>> pppoe auth >>>/,/^# <<< pppoe auth <<</d' "$OPT"
 	[ -f "$OPT" ] && sed -i '/^# >>> pppoe dual-stack >>>/,/^# <<< pppoe dual-stack <<</d' "$OPT"
+	[ -f "$OPT" ] && sed -i '/^# >>> pppoe online >>>/,/^# <<< pppoe online <<</d' "$OPT"
 	[ -f "$OPT" ] || touch "$OPT"
 	# 认证块:
 	#   免认证(FREEAUTH=1) -> noauth, 服务器不要求认证, 任意账号密码(含空)直接连
@@ -139,6 +141,13 @@ ipv6-down-script /etc/ppp/ipv6-down
 # <<< pppoe dual-stack <<<
 EOF
 	fi
+	# 在线会话跟踪钩子(与双栈无关, 始终启用)
+	cat >> "$OPT" <<EOF
+# >>> pppoe online >>>
+ip-up-script /etc/ppp/pppoe-online-up
+ip-down-script /etc/ppp/pppoe-online-down
+# <<< pppoe online <<<
+EOF
 	chmod 644 "$OPT"
 }
 
@@ -215,6 +224,31 @@ log-dhcp
 RAEOF
 }
 
+# 生成在线会话跟踪脚本(pppd ip-up/ip-down 钩子), 维护 /var/run/pppoe-online/<ifname>
+# 每行: 接口|账号|客户端IP|服务器IP|客户端MAC|上线时间戳
+gen_online() {
+	mkdir -p /etc/ppp /var/run/pppoe-online
+	cat > /etc/ppp/pppoe-online-up <<'UPEOF'
+#!/bin/sh
+# pppd ip-up 钩子: 记录上线会话
+# 位置参数: $1=接口 $2=tty $3=speed $4=本地IP $5=客户端IP $6=ipparam
+# 环境变量: PEERNAME=账号(免认证时为空) MACREMOTE=客户端MAC
+[ -n "$1" ] || exit 0
+mkdir -p /var/run/pppoe-online
+printf '%s|%s|%s|%s|%s|%s\n' "$1" "${PEERNAME:-免认证}" "$5" "$4" "${MACREMOTE:--}" "$(date +%s)" \
+	> "/var/run/pppoe-online/$1"
+exit 0
+UPEOF
+	cat > /etc/ppp/pppoe-online-down <<'DOWNEOF'
+#!/bin/sh
+# pppd ip-down 钩子: 移除下线会话
+[ -n "$1" ] || exit 0
+rm -f "/var/run/pppoe-online/$1"
+exit 0
+DOWNEOF
+	chmod 755 /etc/ppp/pppoe-online-up /etc/ppp/pppoe-online-down
+}
+
 # 把服务器通用设置同步到 /etc/config/pppoe 的 pppoe_server 'server' 段，
 # 并动态生成 /etc/default/pppoe-server（use_non_uci_config 模式由官方脚本读它）。
 sync_server() {
@@ -269,6 +303,28 @@ srv_status() {
 	config_load pppoe-accounts
 	config_foreach _status_acct account
 	json_close_array
+	# 在线会话列表(来自 /var/run/pppoe-online/<ifname>)
+	local oif ousername oremote olocal omac ots
+	json_add_array online
+	if [ -d /var/run/pppoe-online ]; then
+		for oif in /var/run/pppoe-online/*; do
+			[ -f "$oif" ] || continue
+			ousername="$(cut -d'|' -f2 "$oif" 2>/dev/null)"
+			oremote="$(cut -d'|' -f3 "$oif" 2>/dev/null)"
+			olocal="$(cut -d'|' -f4 "$oif" 2>/dev/null)"
+			omac="$(cut -d'|' -f5 "$oif" 2>/dev/null)"
+			ots="$(cut -d'|' -f6 "$oif" 2>/dev/null)"
+			json_add_object
+			json_add_string interface "$(basename "$oif")"
+			json_add_string username "$ousername"
+			json_add_string remote_ip "$oremote"
+			json_add_string local_ip "$olocal"
+			json_add_string mac "$omac"
+			json_add_int connect_time "${ots:-0}"
+			json_close_object
+		done
+	fi
+	json_close_array
 	json_dump
 }
 
@@ -291,6 +347,7 @@ start() {
 	gen_options
 	gen_ipv6up
 	gen_ra
+	gen_online
 	sync_server
 }
 
@@ -299,6 +356,7 @@ reload() {
 	gen_options
 	gen_ipv6up
 	gen_ra
+	gen_online
 	sync_server
 	[ -x /etc/init.d/pppoe-server ] && /etc/init.d/pppoe-server restart >/dev/null 2>&1
 	[ -x /etc/init.d/pppoe-ra ] && /etc/init.d/pppoe-ra restart >/dev/null 2>&1

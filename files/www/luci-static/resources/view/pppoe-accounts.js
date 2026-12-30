@@ -57,9 +57,51 @@ return view.extend({
 				lines.push('双栈：' + (s.dual_stack ? 'IPv4/IPv6 已启用' : '仅 IPv4'));
 				lines.push('地址池：' + s.localip + ' → ' + s.firstremoteip + '（' + s.maxsessions + ' 会话）');
 				lines.push('账号数：' + (st.accounts || []).length);
+				lines.push('在线数：' + (st.online || []).length);
 				el.textContent = lines.join('\n');
 			}
+			var ow = document.getElementById('pppoe-online-wrap');
+			if (ow) {
+				ow.innerHTML = '';
+				ow.appendChild(self._onlineTable(st));
+			}
 		});
+	},
+
+	_fmtTime(ts) {
+		if (!ts) return '-';
+		var d = new Date(ts * 1000);
+		function p(n) { return (n < 10 ? '0' : '') + n; }
+		return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+	},
+
+	_onlineTable(st) {
+		var online = (st && st.online) || [];
+		var rows = online.map(function (e) {
+			return E('tr', { 'class': 'cbi-section-table-row' }, [
+				E('td', {}, e.username || '-'),
+				E('td', {}, E('b', {}, e.remote_ip || '-')),
+				E('td', {}, e.interface || '-'),
+				E('td', {}, e.mac || '-'),
+				E('td', {}, this._fmtTime(e.connect_time))
+			]);
+		}, this);
+		var table = E('table', { 'class': 'cbi-section-table' }, [
+			E('tr', { 'class': 'cbi-section-table-titles' }, [
+				E('th', {}, '账号'),
+				E('th', {}, '客户端 IP'),
+				E('th', {}, '接口'),
+				E('th', {}, '客户端 MAC'),
+				E('th', {}, '上线时间')
+			]),
+			rows.length
+				? rows
+				: E('tr', {}, E('td', { 'colspan': '5', 'style': 'color:#9e9e9e' }, '暂无在线客户端'))
+		]);
+		return E('div', { 'class': 'cbi-section' }, [
+			E('h3', {}, '在线客户端'),
+			table
+		]);
 	},
 
 	_statusCard(st) {
@@ -150,6 +192,7 @@ return view.extend({
 		return m.render().then(L.bind(function (mapEl) {
 			return E('div', {}, [
 				this._statusCard(st),
+				E('div', { 'id': 'pppoe-online-wrap' }, this._onlineTable(st)),
 				mapEl
 			]);
 		}, this));

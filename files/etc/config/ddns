@@ -1,0 +1,22 @@
+config ddns 'global'
+	option ddns_dateformat '%F %R'
+	option ddns_loglines '250'
+	option ddns_rundir '/var/run/ddns'
+	option ddns_logdir '/var/log/ddns'
+
+# 公网 IPv4 -> 3322.org 动态域名
+# 说明: 本设备 WAN 接口逻辑名为 wan2(PPPoE 拨号), 必须用 ip_network='wan2' 指定,
+#       否则 ddns-scripts 默认找 'wan' 接口取不到公网 IP, 会一直 Retrying IP detection。
+# 刷机后只需在 LuCI「服务 -> 动态 DNS」里填写 3322 密码即可, 其余已自动配好。
+config service 'myddns_ipv4'
+	option service_name '3322.org'
+	option lookup_host 'qzkind.3322.org'
+	option use_api_check '0'
+	option enabled '1'
+	option use_ipv6 '0'
+	option domain 'qzkind.3322.org'
+	option username 'qzkind'
+	option password ''
+	option ip_source 'network'
+	option ip_network 'wan2'
+	option use_syslog '2'
