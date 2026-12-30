@@ -3,9 +3,27 @@
 # 无环时 STP 无副作用；一旦成环自动把其中一个口置 blocking 破环。
 [ -n "${IPKG_INSTROOT}" ] && exit 0
 
+# 该固件 netifd 对 bridge 的 STP 读取 device 段（config device ... type 'bridge'）的 stp 选项，
+# 而非 interface 段的 network.lan.stp。interface 段写法在旧 swconfig 架构有效，此处保留作兼容，
+# 但真正生效的是下方 device 段设置。
 if uci -q get network.lan >/dev/null 2>&1; then
 	uci set network.lan.stp='1'
-	uci commit network
 fi
+
+# 定位 br-lan 对应的 bridge device 段，写入 stp=1
+br_dev="$(uci -q get network.lan.device 2>/dev/null)"
+[ -n "$br_dev" ] || br_dev="br-lan"
+idx=0
+while uci -q get "network.@device[$idx]" >/dev/null 2>&1; do
+	name="$(uci -q get "network.@device[$idx].name" 2>/dev/null)"
+	typ="$(uci -q get "network.@device[$idx].type" 2>/dev/null)"
+	if [ "$name" = "$br_dev" ] && [ "$typ" = "bridge" ]; then
+		uci set "network.@device[$idx].stp='1'"
+		break
+	fi
+	idx=$((idx + 1))
+done
+
+uci commit network
 
 exit 0

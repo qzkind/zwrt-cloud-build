@@ -155,6 +155,10 @@ jobs:
           find zwrt/files -type f -name '*.sh' -exec chmod 755 {} +
           # 自研 Go 二进制（usr/bin 下无扩展名、不匹配 *.sh），需显式加执行位，否则固件里为 644 无法运行。
           [ -f zwrt/files/usr/bin/litedesk-server ] && chmod 755 zwrt/files/usr/bin/litedesk-server
+          # zte-pond（usr/sbin 下无扩展名 ELF，OMCI 用户态守护进程）：无执行位时 procd 启动即
+          # Permission denied -> crash loop，导致 OMCI 无响应、OLT 反复 Deactivate、service_ready=0、
+          # PPPoE 无法拨号。必须显式加执行位。
+          [ -f zwrt/files/usr/sbin/zte-pond ] && chmod 755 zwrt/files/usr/sbin/zte-pond
           echo "=== rootfs files/ 总览 ==="
           find zwrt/files -type f | sort | head -120
           echo "=== 大小 ==="
