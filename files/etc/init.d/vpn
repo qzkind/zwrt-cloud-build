@@ -217,7 +217,7 @@ ipsec_gen() {
 	config_get addr ipsec address '10.10.10.0/24'
 	config_get dns ipsec dns '10.10.10.1'
 	config_get localid ipsec local_id ''
-	config_get psk ipsec psk 'changeme'
+	config_get psk ipsec psk ''
 
 	mkdir -p /etc/ipsec.d
 	local left

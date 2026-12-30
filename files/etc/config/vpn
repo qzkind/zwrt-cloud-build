@@ -15,17 +15,12 @@ config openvpn 'openvpn'
 	option netmask '255.255.255.0'
 	option dns '10.8.0.1'
 	option cipher 'AES-256-GCM'
-	list account 'vpnuser:changeme'
 
 config ipsec 'ipsec'
 	option address '10.10.10.0/24'
 	option dns '10.10.10.1'
-	option psk 'changeme'
-	list account 'vpnuser:changeme'
 
 config pptp 'pptp'
 	option localip '10.9.0.1'
 	option remoteip '10.9.0.10-100'
 	option dns '10.9.0.1'
-	list account 'vpnuser:changeme'
-

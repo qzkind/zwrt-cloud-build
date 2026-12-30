@@ -99,7 +99,7 @@ srv_status() {
 	local en pid idx=0 v4
 	. /usr/share/libubox/jshn.sh
 	load_cfg
-	config_get_bool en speedtest enabled 1
+	config_get_bool en speedtest enabled 0
 	pid="$(speedtest_pids | head -n1)"
 	json_init
 	json_add_boolean "enabled" "$en"
@@ -123,10 +123,17 @@ srv_status() {
 }
 
 start() {
-	local idx=0 v4 dir pid
+	local idx=0 v4 dir pid en
 	. /usr/share/libubox/jshn.sh
 	config_load speedtest
 	json_init
+	config_get_bool en speedtest enabled 0
+	if [ "$en" != "1" ]; then
+		json_add_boolean "ok" 1
+		json_add_string "message" "测速服务未启用（请在页面勾选「启用测速」并保存）"
+		json_dump
+		return 0
+	fi
 	if [ ! -x "$QEMU" ]; then
 		json_add_boolean "ok" 0
 		json_add_string "error" "测速程序缺失: $QEMU"

@@ -40,6 +40,37 @@ if uci -q get network.sip >/dev/null 2>&1; then
 	uci set network.sip.defaultroute='0'
 fi
 
+# --- 4) 安全加固（默认最小暴露面） ---
+# 4a) 删除 SDK 默认带入的 VPN 入站放行规则（ISAKMP udp500 / IPSec ESP），
+#     SoftEther 与 strongSwan 均默认停用，无需对外放行。
+_del_fw_rule() {
+	local _name="$1" _i _cur _again=1
+	while [ "$_again" = "1" ]; do
+		_again=0
+		_i=0
+		while [ "$_i" -lt 128 ]; do
+			_cur="$(uci -q get "firewall.@rule[$_i].name" 2>/dev/null)"
+			if [ "$_cur" = "$_name" ]; then
+				uci -q delete "firewall.@rule[$_i]"
+				_again=1
+				break
+			fi
+			_i=$((_i+1))
+		done
+	done
+}
+_del_fw_rule 'Allow-ISAKMP'
+_del_fw_rule 'Allow-IPSec-ESP'
+
+# 4b) DNS 不监听 wan2（PPPoE 公网口），避免公网 53 暴露
+if uci -q get dhcp.@dnsmasq[0] >/dev/null 2>&1; then
+	uci -q show dhcp.@dnsmasq[0].notinterface 2>/dev/null | grep -q 'wan2' || \
+		uci add_list dhcp.@dnsmasq[0].notinterface='wan2'
+fi
+
+# 4c) SoftEther VPN 默认停用（弱凭据 + 443/992/1194/5555 端口暴露）
+[ -x /etc/init.d/softethervpnserver ] && /etc/init.d/softethervpnserver disable 2>/dev/null
+
 uci commit dhcp 2>/dev/null
 uci commit firewall 2>/dev/null
 uci commit network 2>/dev/null

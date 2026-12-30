@@ -1,6 +1,6 @@
 
 config speedtest 'speedtest'
-	option enabled '1'
+	option enabled '0'
 	option parallel '512'
 	option package_size '40960'
 	option package_count '256000'
