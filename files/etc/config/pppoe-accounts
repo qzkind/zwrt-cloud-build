@@ -1,0 +1,26 @@
+config pppoe_accounts 'pppoe_accounts'
+	# --- 认证 ---
+	option free_auth '1'
+	# --- IPv4/IPv6 双栈 ---
+	option dual_stack '1'
+	# ipv6_prefix: 'auto' = 从 WAN 的 DHCPv6-PD 全局前缀动态取第 1 个 /64（客户端拿到运营商全局 IPv6，可直接访问公网）；
+	#              显式静态前缀（如 'fd00:1::/64'）= ULA 私网 IPv6，向后兼容。
+	option ipv6_prefix 'auto'
+	option ipv6_local_ifid '1'
+	# --- PPPoE 服务器通用设置 (同步到 /etc/config/pppoe) ---
+	# interface 用实际桥接口名 br-lan；localip 必须独立网段，避开 br-lan 的 192.168.1.1
+	option interface 'br-lan'
+	option localip '192.168.20.1'
+	option firstremoteip '192.168.20.2'
+	option maxsessions '64'
+	option ac_name 'ZWRT-PPPOE'
+	option mss '1460'
+	# use_non_uci_config: 官方 init 脚本对 bridge 接口 network_get_physdev 返回空会失败，
+	# 置 1 后改读 /etc/default/pppoe-server 的 OPTIONS（由 sync_server 动态生成）
+	option use_non_uci_config '1'
+
+config account
+	option name 'guest'
+	option password '123456'
+	option enabled '1'
+	option fixed_ip ''

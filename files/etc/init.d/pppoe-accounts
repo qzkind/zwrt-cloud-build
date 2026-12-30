@@ -1,0 +1,386 @@
+#!/bin/sh /etc/rc.common
+# PPPoE 账号管理 + 双栈 + 服务器通用设置
+# 职责: 1) 生成 pap-secrets (账号 + 免认证)  2) 维护 pppoe-server-options 的 IPv6 双栈块
+#       3) 生成 ipv6-up 钩子  4) 同步服务器通用设置到 /etc/config/pppoe
+# START=40: 必须早于官方 /etc/init.d/pppoe-server (START=50)，保证 options/default 先生成
+START=40
+STOP=10
+
+PAP=/etc/ppp/pap-secrets
+CHAP=/etc/ppp/chap-secrets
+OPT=/etc/ppp/pppoe-server-options
+V6UP=/etc/ppp/ipv6-up
+V6DOWN=/etc/ppp/ipv6-down
+PPPOE_CFG=/etc/config/pppoe
+
+extra_command "gen" "Regenerate pap-secrets from UCI"
+extra_command "gen_options" "Regenerate pppoe-server-options IPv6 section"
+extra_command "gen_ipv6up" "Regenerate ipv6-up hook"
+extra_command "gen_ra" "Regenerate pppoe-ra.conf"
+extra_command "gen_online" "Regenerate pppoe online-session hooks"
+extra_command "sync_server" "Sync server settings into /etc/config/pppoe"
+extra_command "srv_status" "Dump accounts + server settings as JSON"
+
+# 从 UCI 载入双栈参数: DUAL / PREFIX(无 /64 后缀) / IFID / FREEAUTH
+load_cfg() {
+	config_load pppoe-accounts
+	config_get_bool DUAL pppoe_accounts dual_stack 1
+	config_get_bool FREEAUTH pppoe_accounts free_auth 1
+	# ipv6_prefix: 'auto' 从 WAN 的 PD 前缀动态取第 1 个 /64（全局 IPv6 双栈），
+	#              或显式静态前缀如 'fd00:1::/64'（ULA 私网，向后兼容）。
+	config_get PFX pppoe_accounts ipv6_prefix 'auto'
+	config_get IFID pppoe_accounts ipv6_local_ifid 1
+}
+
+# 解析 PPPoE 客户端前缀主体（无 '::' 和 '/64' 后缀）。
+# auto 模式：从 br-lan 全局地址取 PD 前缀，取第 1 个 /64（第 4 组 hextet +1）；
+#            无全局前缀时回退 ULA fd00:1。
+# 静态模式：直接使用 ipv6_prefix（去 /64 与末尾冒号）。
+# 结果写入全局变量 PREFIX。
+resolve_prefix() {
+	local addr base g1 g2 g3 g4 rest
+	if [ "$PFX" != "auto" ]; then
+		PREFIX="${PFX%%/*}"
+		while [ "${PREFIX%:}" != "$PREFIX" ]; do PREFIX="${PREFIX%:}"; done
+		return 0
+	fi
+	addr=$(ip -6 addr show br-lan 2>/dev/null | awk '/scope global/ && $2 !~ /^fd/ && $2 !~ /^fe80/ {print $2; exit}')
+	if [ -n "$addr" ]; then
+		base="${addr%%/*}"
+		base="${base%%::*}"
+		g1="${base%%:*}"; rest="${base#*:}"
+		g2="${rest%%:*}"; rest="${rest#*:}"
+		g3="${rest%%:*}"; g4="${rest#*:}"
+		g4=$((0x$g4 + 1))
+		g4=$(printf '%x' "$g4")
+		PREFIX="$g1:$g2:$g3:$g4"
+	else
+		PREFIX="fd00:1"
+	fi
+	return 0
+}
+
+# 单个账号 -> pap-secrets 行 (账号/密码/固定IP)
+_gen_acct() {
+	local cfg="$1" name password enabled fixed_ip
+	config_get name "$cfg" name
+	config_get password "$cfg" password
+	config_get_bool enabled "$cfg" enabled 1
+	config_get fixed_ip "$cfg" fixed_ip ''
+	[ "$enabled" = "1" ] || return 0
+	[ -n "$name" ] || return 0
+	if [ -n "$fixed_ip" ]; then
+		echo "\"$name\" * \"$password\" $fixed_ip"
+	else
+		echo "\"$name\" * \"$password\" *"
+	fi
+}
+
+gen() {
+	local freeauth
+	config_load pppoe-accounts
+	config_get_bool freeauth pppoe_accounts free_auth 1
+	# pap-secrets (PAP 认证: 通配 "* * * *" 对 PAP 有效, 表示任意账号密码通过)
+	{
+		echo "# client	server		secret		IP addresses"
+		[ "$freeauth" = "1" ] && echo '*		*		*		*'
+		config_foreach _gen_acct account
+	} > "$PAP"
+	chmod 600 "$PAP"
+	# chap-secrets (CHAP/MSCHAPv2 认证: 通配无效, 必须写具体账号明文密码供 pppd 计算 hash)
+	{
+		echo "# client	server		secret		IP addresses"
+		config_foreach _gen_acct account
+	} > "$CHAP"
+	chmod 600 "$CHAP"
+	. /usr/share/libubox/jshn.sh
+	json_init
+	json_add_boolean "ok" 1
+	json_add_string "message" "账号配置已生成 (pap-secrets + chap-secrets)"
+	json_dump
+}
+
+# 在 pppoe-server-options 中维护认证块 + IPv6 双栈块
+gen_options() {
+	load_cfg
+	# 移除旧的认证相关单行选项 (避免残留 auth/noauth/require-*)
+	[ -f "$OPT" ] && sed -i '/^require-pap$/d; /^require-chap$/d; /^require-mschap\(-v2\)\?$/d; /^\+mschap\(-v2\)\?$/d; /^auth$/d; /^noauth$/d' "$OPT"
+	# 移除旧标记块
+	[ -f "$OPT" ] && sed -i '/^# >>> pppoe auth >>>/,/^# <<< pppoe auth <<</d' "$OPT"
+	[ -f "$OPT" ] && sed -i '/^# >>> pppoe dual-stack >>>/,/^# <<< pppoe dual-stack <<</d' "$OPT"
+	[ -f "$OPT" ] && sed -i '/^# >>> pppoe online >>>/,/^# <<< pppoe online <<</d' "$OPT"
+	[ -f "$OPT" ] || touch "$OPT"
+	# 认证块:
+	#   免认证(FREEAUTH=1) -> noauth, 服务器不要求认证, 任意账号密码(含空)直接连
+	#   认证模式(FREEAUTH=0) -> auth +pap +chap +mschap +mschap-v2, 允许 PAP/CHAP/MSCHAP/MSCHAPv2
+	if [ "$FREEAUTH" = "1" ]; then
+		cat >> "$OPT" <<EOF
+# >>> pppoe auth >>>
+noauth
+# <<< pppoe auth <<<
+EOF
+	else
+		cat >> "$OPT" <<EOF
+# >>> pppoe auth >>>
+auth
++pap
++chap
++mschap
++mschap-v2
+# <<< pppoe auth <<<
+EOF
+	fi
+	if [ "$DUAL" = "1" ]; then
+		cat >> "$OPT" <<EOF
+# >>> pppoe dual-stack >>>
++ipv6
+ipv6cp-use-persistent
+ipv6 ::${IFID}
+ipv6-up-script /etc/ppp/ipv6-up
+ipv6-down-script /etc/ppp/ipv6-down
+# <<< pppoe dual-stack <<<
+EOF
+	fi
+	# 在线会话跟踪钩子(与双栈无关, 始终启用)
+	cat >> "$OPT" <<EOF
+# >>> pppoe online >>>
+ip-up-script /etc/ppp/pppoe-online-up
+ip-down-script /etc/ppp/pppoe-online-down
+# <<< pppoe online <<<
+EOF
+	chmod 644 "$OPT"
+}
+
+# 生成 pppd ipv6-up/down 脚本: 给服务器端 ppp 接口配置全局 IPv6 地址。
+# 注意: pppd 通过 ipv6-up-script 调用主脚本(见 gen_options)，位置参数 $1=接口名，
+#       不会自动遍历 *.d 目录、也不设置 $IFNAME 环境变量。
+gen_ipv6up() {
+	load_cfg
+	if [ "$DUAL" = "1" ]; then
+		mkdir -p /etc/ppp
+		# 生成运行时动态解析前缀的 ipv6-up：PD 前缀在拨号成功后才就绪，
+		# 故脚本在会话建立时（$1=接口名）现场解析前缀，而非生成时硬编码。
+		cat > "$V6UP" <<'V6UPEOF'
+#!/bin/sh
+# PPPoE 会话 IPv6 建立后配置服务器端全局地址（$1=接口名）
+[ -n "$1" ] || exit 0
+IFNAME="$1"
+IFID="$(uci -q get pppoe-accounts.pppoe_accounts.ipv6_local_ifid 2>/dev/null || echo 1)"
+PFX="$(uci -q get pppoe-accounts.pppoe_accounts.ipv6_prefix 2>/dev/null || echo auto)"
+
+PREFIX=""
+if [ "$PFX" != "auto" ]; then
+	PREFIX="${PFX%%/*}"
+	while [ "${PREFIX%:}" != "$PREFIX" ]; do PREFIX="${PREFIX%:}"; done
+else
+	addr=$(ip -6 addr show br-lan 2>/dev/null | awk '/scope global/ && $2 !~ /^fd/ && $2 !~ /^fe80/ {print $2; exit}')
+	if [ -n "$addr" ]; then
+		base="${addr%%/*}"
+		base="${base%%::*}"
+		g1="${base%%:*}"; rest="${base#*:}"
+		g2="${rest%%:*}"; rest="${rest#*:}"
+		g3="${rest%%:*}"; g4="${rest#*:}"
+		g4=$((0x$g4 + 1))
+		g4=$(printf '%x' "$g4")
+		PREFIX="$g1:$g2:$g3:$g4"
+	else
+		PREFIX="fd00:1"
+	fi
+fi
+
+ip -6 addr add "${PREFIX}::${IFID}/64" dev "$IFNAME" 2>/dev/null
+ip -6 route replace "${PREFIX}::/64" dev "$IFNAME" 2>/dev/null
+exit 0
+V6UPEOF
+		cat > "$V6DOWN" <<'V6DOWNEOF'
+#!/bin/sh
+# PPPoE 会话 IPv6 关闭后兜底清理（ppp 接口 down 时内核自动释放地址）
+[ -n "$1" ] || exit 0
+ip -6 addr flush dev "$1" scope global 2>/dev/null
+exit 0
+V6DOWNEOF
+		chmod 755 "$V6UP" "$V6DOWN"
+	else
+		rm -f "$V6UP" "$V6DOWN" /etc/ppp/ipv6-up.d/99-pppoe-server
+	fi
+}
+
+# 生成 pppoe-ra.conf（独立 dnsmasq 只发 RA/SLAAC 给 PPPoE 会话接口）。
+# 前缀与 ipv6-up 保持一致：auto 时动态取 PD 前缀第 1 个 /64，静态时用配置值。
+gen_ra() {
+	load_cfg
+	[ "$DUAL" = "1" ] || { rm -f /etc/ppp/pppoe-ra.conf; return 0; }
+	resolve_prefix
+	mkdir -p /etc/ppp
+	cat > /etc/ppp/pppoe-ra.conf <<RAEOF
+# 由 pppoe-accounts 生成: PPPoE 服务器 IPv6 RA（SLAAC）
+port=0
+bind-dynamic
+interface=ppp*
+except-interface=pppoe*
+enable-ra
+dhcp-range=${PREFIX}::,ra-only,64
+log-dhcp
+RAEOF
+}
+
+# 生成在线会话跟踪脚本(pppd ip-up/ip-down 钩子), 维护 /var/run/pppoe-online/<ifname>
+# 每行: 接口|账号|客户端IP|服务器IP|客户端MAC|上线时间戳
+gen_online() {
+	mkdir -p /etc/ppp /var/run/pppoe-online
+	cat > /etc/ppp/pppoe-online-up <<'UPEOF'
+#!/bin/sh
+# pppd ip-up 钩子: 记录上线会话 + 维护 nft named set
+# 位置参数: $1=接口 $2=tty $3=speed $4=本地IP $5=客户端IP $6=ipparam
+# 环境变量: PEERNAME=账号(免认证时为空) MACREMOTE=客户端MAC
+[ -n "$1" ] || exit 0
+mkdir -p /var/run/pppoe-online
+printf '%s|%s|%s|%s|%s|%s\n' "$1" "${PEERNAME:-免认证}" "$5" "$4" "${MACREMOTE:--}" "$(date +%s)" \
+	> "/var/run/pppoe-online/$1"
+# 把会话接口加入 named set，供 fw4 forward 链放行 IPv6 转发
+nft add element inet fw4 pppoe_sessions { "$1" } 2>/dev/null
+exit 0
+UPEOF
+	cat > /etc/ppp/pppoe-online-down <<'DOWNEOF'
+#!/bin/sh
+# pppd ip-down 钩子: 移除下线会话 + 从 nft named set 移除接口
+[ -n "$1" ] || exit 0
+rm -f "/var/run/pppoe-online/$1"
+nft delete element inet fw4 pppoe_sessions { "$1" } 2>/dev/null
+exit 0
+DOWNEOF
+	chmod 755 /etc/ppp/pppoe-online-up /etc/ppp/pppoe-online-down
+}
+
+# 重建 named set pppoe_sessions 的元素（fw4 reload 会清空 set）。
+# 遍历当前在线会话，把接口重新加回 set，恢复 IPv6 转发放行。
+reload_nft() {
+	local oif
+	[ -d /var/run/pppoe-online ] || return 0
+	for oif in /var/run/pppoe-online/*; do
+		[ -f "$oif" ] || continue
+		nft add element inet fw4 pppoe_sessions { "$(basename "$oif")" } 2>/dev/null
+	done
+}
+
+# 把服务器通用设置同步到 /etc/config/pppoe 的 pppoe_server 'server' 段，
+# 并动态生成 /etc/default/pppoe-server（use_non_uci_config 模式由官方脚本读它）。
+sync_server() {
+	local iface localip remoteip sessions acname mss use_non_uci
+	config_load pppoe-accounts
+	config_get iface pppoe_accounts interface 'br-lan'
+	config_get localip pppoe_accounts localip '192.168.20.1'
+	config_get remoteip pppoe_accounts firstremoteip '192.168.20.2'
+	config_get sessions pppoe_accounts maxsessions '64'
+	config_get acname pppoe_accounts ac_name 'ZWRT-PPPOE'
+	config_get mss pppoe_accounts mss '1460'
+	config_get_bool use_non_uci pppoe_accounts use_non_uci_config '1'
+
+	# 确保 pppoe.server 段存在
+	if [ -z "$(uci -q get pppoe.server 2>/dev/null)" ]; then
+		uci -q add pppoe pppoe_server >/dev/null
+		uci -q rename pppoe.@pppoe_server[-1]=server
+	fi
+	uci -q set pppoe.server=pppoe_server
+	uci -q set pppoe.server.interface="$iface"
+	uci -q set pppoe.server.localip="$localip"
+	uci -q set pppoe.server.firstremoteip="$remoteip"
+	uci -q set pppoe.server.maxsessions="$sessions"
+	uci -q set pppoe.server.ac_name="$acname"
+	uci -q set pppoe.server.mss="$mss"
+	uci -q set pppoe.server.optionsfile='/etc/ppp/pppoe-server-options'
+	uci -q set pppoe.server.randomsessions='1'
+	uci -q set pppoe.server.use_non_uci_config="$use_non_uci"
+	uci -q set pppoe.server.enabled='1'
+	uci -q commit pppoe
+
+	# 生成 /etc/default/pppoe-server：官方 init 脚本在 use_non_uci_config=1 时
+	# `. /etc/default/pppoe-server` 读 OPTIONS，绕过 bridge 接口 physdev 解析失败问题。
+	mkdir -p /etc/default
+	cat > /etc/default/pppoe-server <<EOF
+OPTIONS="-C $acname -I $iface -L $localip -R $remoteip -N $sessions -O /etc/ppp/pppoe-server-options -r"
+EOF
+}
+
+# 输出账号与服务器状态 JSON (供前端状态卡)
+srv_status() {
+	. /usr/share/libubox/jshn.sh
+	json_init
+	json_add_object server
+	json_add_boolean free_auth "$(uci -q get pppoe-accounts.pppoe_accounts.free_auth 2>/dev/null || echo 1)"
+	json_add_boolean dual_stack "$(uci -q get pppoe-accounts.pppoe_accounts.dual_stack 2>/dev/null || echo 1)"
+	json_add_string localip "$(uci -q get pppoe-accounts.pppoe_accounts.localip 2>/dev/null || echo '')"
+	json_add_string firstremoteip "$(uci -q get pppoe-accounts.pppoe_accounts.firstremoteip 2>/dev/null || echo '')"
+	json_add_string maxsessions "$(uci -q get pppoe-accounts.pppoe_accounts.maxsessions 2>/dev/null || echo '64')"
+	json_close_object
+	json_add_array accounts
+	config_load pppoe-accounts
+	config_foreach _status_acct account
+	json_close_array
+	# 在线会话列表(来自 /var/run/pppoe-online/<ifname>)
+	local oif ousername oremote olocal omac ots
+	json_add_array online
+	if [ -d /var/run/pppoe-online ]; then
+		for oif in /var/run/pppoe-online/*; do
+			[ -f "$oif" ] || continue
+			ousername="$(cut -d'|' -f2 "$oif" 2>/dev/null)"
+			oremote="$(cut -d'|' -f3 "$oif" 2>/dev/null)"
+			olocal="$(cut -d'|' -f4 "$oif" 2>/dev/null)"
+			omac="$(cut -d'|' -f5 "$oif" 2>/dev/null)"
+			ots="$(cut -d'|' -f6 "$oif" 2>/dev/null)"
+			json_add_object
+			json_add_string interface "$(basename "$oif")"
+			json_add_string username "$ousername"
+			json_add_string remote_ip "$oremote"
+			json_add_string local_ip "$olocal"
+			json_add_string mac "$omac"
+			json_add_int connect_time "${ots:-0}"
+			json_close_object
+		done
+	fi
+	json_close_array
+	json_dump
+}
+
+_status_acct() {
+	local cfg="$1" name password enabled fixed_ip
+	config_get name "$cfg" name
+	config_get password "$cfg" password
+	config_get_bool enabled "$cfg" enabled 1
+	config_get fixed_ip "$cfg" fixed_ip ''
+	json_add_object
+	json_add_string name "$name"
+	json_add_string password "$password"
+	json_add_boolean enabled "$enabled"
+	json_add_string fixed_ip "$fixed_ip"
+	json_close_object
+}
+
+start() {
+	gen >/dev/null 2>&1
+	gen_options
+	gen_ipv6up
+	gen_ra
+	gen_online
+	sync_server
+	reload_nft
+}
+
+reload() {
+	gen >/dev/null 2>&1
+	gen_options
+	gen_ipv6up
+	gen_ra
+	gen_online
+	sync_server
+	reload_nft
+	[ -x /etc/init.d/pppoe-server ] && /etc/init.d/pppoe-server restart >/dev/null 2>&1
+	[ -x /etc/init.d/pppoe-ra ] && /etc/init.d/pppoe-ra restart >/dev/null 2>&1
+	. /usr/share/libubox/jshn.sh
+	json_init
+	json_add_boolean "ok" 1
+	json_add_string "message" "账号已应用，PPPoE 服务器已重启"
+	json_dump
+}
+
+restart() { start; }

@@ -1,0 +1,10 @@
+# PPPoE 下游客户端转发放行（chain-pre/forward）
+# 修复：PPPoE 客户端拨号成功但上不了网（防火墙丢包）
+# IPv4：客户端私网段 192.168.20.0/24（服务器 localip=192.168.20.1，firstremoteip=192.168.20.2）
+ip saddr 192.168.20.0/24 accept
+ip daddr 192.168.20.0/24 accept
+# IPv6：客户端经 SLAAC 获得前缀（pppoe-ra 下发，前缀随 WAN PD 动态），会话接口 ppp0..pppN。
+# 用 named set pppoe_sessions 精确匹配（由 pppoe-accounts 动态维护），
+# 避免 iifname "ppp*" 误匹配上游 pppoe-wan* 造成 wan→lan 转发绕过防火墙。
+iifname @pppoe_sessions accept
+oifname @pppoe_sessions accept

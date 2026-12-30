@@ -9,6 +9,12 @@ for s in apex-mwan3-fix apex-traffic zz-apex-boot; do
 	[ -x "/etc/init.d/$s" ] && /etc/init.d/$s enable 2>/dev/null
 done
 
+# PPPoE 服务器 IPv4+IPv6 双栈：accounts(START=40) 先生成 pap-secrets/options/default，
+# server(START=50) 后启动，ra(START=95) 发 RA 下发全局/ULA 前缀。
+for s in pppoe-accounts pppoe-server pppoe-ra; do
+	[ -x "/etc/init.d/$s" ] && /etc/init.d/$s enable 2>/dev/null
+done
+
 # --- 2) crontab 兜底（每分钟） ---
 CRON=/etc/crontabs/root
 [ -f "$CRON" ] || touch "$CRON"

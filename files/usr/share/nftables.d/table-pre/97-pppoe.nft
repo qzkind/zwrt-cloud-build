@@ -1,0 +1,9 @@
+# PPPoE 服务器在线会话接口集合（named set，type ifname）
+# 由 /etc/init.d/pppoe-accounts 的 gen_online 钩子（pppd ip-up/ip-down）动态维护，
+# 用于精确匹配下游 PPPoE 会话接口 ppp0..pppN，供 forward 链放行 IPv6 转发。
+#
+# 不用 iifname "ppp*" 通配：nftables 接口名通配符仅支持 *（不支持 ?），
+# 且 ppp* 会误匹配上游 PPPoE 数据 WAN 接口 pppoe-wan*，导致 wan→lan 转发绕过防火墙。
+set pppoe_sessions {
+	type ifname
+}

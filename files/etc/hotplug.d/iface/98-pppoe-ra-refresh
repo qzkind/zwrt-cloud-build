@@ -1,0 +1,27 @@
+#!/bin/sh
+# PPPoE 服务器 IPv6 RA 前缀刷新：WAN 的 DHCPv6-PD 全局前缀就绪后，
+# 重新生成 pppoe-ra.conf（用最新全局前缀）并重启 pppoe-ra。
+# 背景：开机时 PON 认证 / PD 获取尚未完成，gen_ra 只能回退 ULA fd00:1；
+#       待 wan6/wan 拿到运营商前缀后，必须刷新 RA，PPPoE 客户端才能 SLAAC 到全局 IPv6。
+[ "$ACTION" = "ifup" ] || exit 0
+
+case "$INTERFACE" in
+	wan6|wan|pppoe-wan|pppoe_wan|wan2|wan4) ;;
+	*) exit 0 ;;
+esac
+
+# 等待 br-lan 上出现全局 IPv6 单播地址（2000::/3，PD 前缀委派完成），最多 30 秒
+i=0
+while [ $i -lt 30 ]; do
+	if ip -6 addr show br-lan 2>/dev/null | grep -qE 'inet6 [23][0-9a-fA-F]{3}:'; then
+		break
+	fi
+	sleep 1
+	i=$((i+1))
+done
+
+# 仅当双栈开启时才刷新（gen_ra 内部也会判断 dual_stack）
+[ -x /etc/init.d/pppoe-accounts ] && /etc/init.d/pppoe-accounts gen_ra >/dev/null 2>&1
+[ -x /etc/init.d/pppoe-ra ] && /etc/init.d/pppoe-ra restart >/dev/null 2>&1
+
+exit 0

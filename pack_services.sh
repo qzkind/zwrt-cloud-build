@@ -12,6 +12,8 @@ mkdir -p "$DST"
 
 echo "=== [1/6] 复制 LuCI 应用 config / init.d ==="
 # 注意：apex 已改用官方包（files/ 内已直接落好 official 26 文件，勿从 SRC 覆盖）
+# 注意：pppoe-accounts 由 git 直接管理在 files/（新版含在线列表 + START=40 + auto 前缀），
+#       SRC(final-root-current) 内是旧版，勿加入下面复制列表，否则会覆盖回退丢失在线列表。
 for a in voice speedtest vpn ports flowctl; do
   [ -f "$SRC/etc/config/$a" ] && cp -v "$SRC/etc/config/$a" "$DST/etc/config/" 2>/dev/null || true
 done
