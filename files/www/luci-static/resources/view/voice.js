@@ -269,30 +269,34 @@ return view.extend({
 		}
 	},
 
-	// 外线「鉴权用户名」列过长：列表态默认省略，悬停可见完整值，进入编辑(弹窗)显示完整
+	// 外线表格长字段（固话号码 / 鉴权用户名）：列表态默认省略显示，悬停可见完整值，进入编辑(弹窗)显示完整
 	_fixAuthColumn(mapEl) {
+		var targets = ['固话号码', '鉴权用户名'];
 		var tables = mapEl.querySelectorAll('table.cbi-section-table');
 		for (var t = 0; t < tables.length; t++) {
 			var head = tables[t].querySelector('tr.cbi-section-table-head')
 				|| tables[t].querySelector('tr:first-child');
 			if (!head) continue;
 			var ths = head.querySelectorAll('th');
-			var idx = -1;
+			var idxs = [];
 			for (var i = 0; i < ths.length; i++) {
-				if (ths[i].textContent.trim() === '鉴权用户名') { idx = i; break; }
+				if (targets.indexOf(ths[i].textContent.trim()) >= 0) idxs.push(i);
 			}
-			if (idx < 0) continue;
+			if (!idxs.length) continue;
 			var rows = tables[t].querySelectorAll('tr.cbi-section-table-row');
 			for (var r = 0; r < rows.length; r++) {
 				var tds = rows[r].querySelectorAll(':scope > td');
-				if (tds.length <= idx) continue;
-				var td = tds[idx];
-				var val = td.textContent.trim();
-				if (val) td.title = val;
-				td.style.maxWidth = '200px';
-				td.style.overflow = 'hidden';
-				td.style.textOverflow = 'ellipsis';
-				td.style.whiteSpace = 'nowrap';
+				for (var k = 0; k < idxs.length; k++) {
+					var idx = idxs[k];
+					if (tds.length <= idx) continue;
+					var td = tds[idx];
+					var val = td.textContent.trim();
+					if (val) td.title = val;
+					td.style.maxWidth = '150px';
+					td.style.overflow = 'hidden';
+					td.style.textOverflow = 'ellipsis';
+					td.style.whiteSpace = 'nowrap';
+				}
 			}
 		}
 	},
@@ -300,36 +304,34 @@ return view.extend({
 	render(data) {
 		var st = data[1] || {};
 		this._st = st;
-		var m = new form.Map('voice', '语音服务器',
-			'基于 Asterisk 的 SIP 语音网关。外线默认 1 路（运营商线路），可按需手动增加；内部分机数量不限、可增删改。外线与内线配置分离，FXS 原生口需中兴 SLIC/DAHDI 驱动（预留）。');
+		var m = new form.Map('voice', '语音服务器');
 
 		// 全局
 		var s = m.section(form.NamedSection, 'voice', 'voice', '全局配置');
 		var o;
-		o = s.option(form.Flag, 'enabled', '启用语音服务', '开机自启并在保存后自动应用。');
+		o = s.option(form.Flag, 'enabled', '启用语音服务');
 		o.default = o.enabled;
 		o = s.option(form.ListValue, 'transport', '传输协议');
 		o.value('udp', 'UDP');
 		o.value('tcp', 'TCP');
 		o.value('both', 'UDP + TCP');
 		o.default = 'udp';
-		o = s.option(form.Value, 'bind', '监听地址', '0.0.0.0 监听所有接口。');
+		o = s.option(form.Value, 'bind', '监听地址');
 		o.datatype = 'string';
 		o.default = '0.0.0.0';
 
 		// IMS 全局
-		var im = m.section(form.NamedSection, 'ims', 'ims', '运营商 IMS 设置',
-			'语音连接可配置：填写语音 VLAN 后保存，会自动生成 pon.<VLAN> 子接口 + voip DHCP 接口 + 到 SBC 网段的路由。归属域名与 SBC 服务器为所有外线共享。');
+		var im = m.section(form.NamedSection, 'ims', 'ims', '运营商 IMS 设置');
 		var io;
-		io = im.option(form.Flag, 'enabled', '启用 IMS 中继', '关闭后仅保留内部分机互打，不向运营商注册出局。');
+		io = im.option(form.Flag, 'enabled', '启用 IMS 中继');
 		io.default = io.enabled;
-		io = im.option(form.Value, 'vlan', '语音 VLAN', '输入 VLAN 号，保存后自动生成语音连接。');
+		io = im.option(form.Value, 'vlan', '语音 VLAN');
 		io.datatype = 'uinteger';
 		io.placeholder = '132';
 		io = im.option(form.Value, 'realm', '归属域名');
 		io.datatype = 'string';
 		io.placeholder = 'fj.ims.chinaunicom.cn';
-		io = im.option(form.Value, 'proxy', 'SBC / Outbound 服务器', '建议填 IP 地址更稳定。');
+		io = im.option(form.Value, 'proxy', 'SBC / Outbound 服务器');
 		io.datatype = 'string';
 		io.placeholder = '172.16.0.17';
 		io = im.option(form.Value, 'port', '服务器端口');
@@ -337,8 +339,7 @@ return view.extend({
 		io.placeholder = '5060';
 
 		// 外线（默认 1 路，可手动增删）
-		var trk = m.section(form.GridSection, 'trunk', '外线（默认 1 路，可按需增删）',
-			'每条外线对应一路运营商线路：固话号 + IMS 鉴权账号密码。呼入默认转到「呼入分机」，留空则转第一个启用内线。点下方「添加」新增外线，行尾可删除。');
+		var trk = m.section(form.GridSection, 'trunk', '外线');
 		trk.anonymous = true;
 		trk.addremove = true;
 		trk.modal = true;
@@ -366,13 +367,12 @@ return view.extend({
 			if (value) uci.set('voice', section_id, 'password', value);
 		};
 
-		o = trk.option(form.Value, 'ring_ext', '呼入分机', '该外线呼入时转接的内线分机号，留空转第一个启用内线。');
+		o = trk.option(form.Value, 'ring_ext', '呼入分机');
 		o.datatype = 'uinteger';
 		o.placeholder = '601';
 
 		// 内线（可增删，数量不限）
-		var ext = m.section(form.GridSection, 'extension', '内部分机（可增删，数量不限）',
-			'每个内线对应一部下挂话机/软电话/ATA。填写分机号 + 名称 + 分机密码（话机注册用）。点「添加」新增分机，行尾可删除。');
+		var ext = m.section(form.GridSection, 'extension', '内部分机');
 		ext.anonymous = true;
 		ext.addremove = true;
 
