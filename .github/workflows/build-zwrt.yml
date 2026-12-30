@@ -21,6 +21,14 @@ on:
         description: "同时编译全部 kmod 模块并打包（适合自建 kmod 源）"
         type: boolean
         default: false
+      lan5_mode:
+        description: "LAN5 光电 Combo 口模式（光口 10G / 电口 2.5G，二选一）"
+        required: true
+        type: choice
+        default: "optical"
+        options:
+          - optical
+          - electrical
 
 permissions:
   contents: write
@@ -87,14 +95,27 @@ jobs:
           ls zwrt/target/linux/zte/patches-7.3/ | grep -E "^(723|728|733|734|741|750|751)" || true
 
       # files/ 目录在打补丁之后覆盖进内核树，patches-7.3/ 改不到它，
-      # 故直接覆盖上游 G100 DTS，把 lan5 从电口 2.5G-first 切到 SFP-first 光口 10G。
-      - name: Override G100 DTS (lan5 optical-first 10G)
+      # 故直接覆盖上游 G100 DTS。lan5 光电 Combo 口按 lan5_mode 二选一：
+      #   optical    → 光口 10G 优先（10gbase-r + sfp + mux output-high）
+      #   electrical → 电口 2.5G 优先（2500base-x + rtl8221b + mux output-low）
+      # 注：push 触发时 inputs.lan5_mode 为空，回退默认 optical（主线光口优先）。
+      - name: Override G100 DTS (lan5 Combo port mode)
+        id: dts
+        env:
+          LAN5_MODE: ${{ inputs.lan5_mode || 'optical' }}
         run: |
           DST=zwrt/target/linux/zte/files/arch/arm64/boot/dts/zte/zx279132-zte-g100.dts
-          if [ -f "$DST" ]; then
-            cp -v files/arch/arm64/boot/dts/zte/zx279132-zte-g100.dts "$DST"
+          if [ "$LAN5_MODE" = "electrical" ]; then
+            SRC=files/arch/arm64/boot/dts/zte/zx279132-zte-g100-electrical.dts
+            echo "mode_desc=电口 2.5G 优先" >> "$GITHUB_OUTPUT"
           else
-            echo "::error::上游 DTS 路径不存在: $DST"; exit 1
+            SRC=files/arch/arm64/boot/dts/zte/zx279132-zte-g100.dts
+            echo "mode_desc=光口 10G 优先" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -f "$SRC" ] && [ -f "$DST" ]; then
+            cp -v "$SRC" "$DST"
+          else
+            echo "::error::源/目标 DTS 不存在: SRC=$SRC DST=$DST"; exit 1
           fi
           echo "=== 覆盖后的 &nppt ==="
           grep -n -A8 '^&nppt' "$DST"
@@ -208,9 +229,7 @@ jobs:
           body: |
             - Source: `fxfall/ZWRT@next` (`${{ steps.zwrt.outputs.sha }}`)
             - Config: `${{ inputs.config_file || 'configs/my.config' }}`
-            - 目标机型: ZTE ZXHN G100 (ZX279132) — lan5 光电 Combo 口切【光口 10G 优先】
-            - DTS 覆盖: `&nppt` phy-mode=`10gbase-r` + sfp=sfp_port + managed=in-band-status；mux bi-switch-sel=output-high（SEL=HIGH→SFP+）
-            - 电口状态: RTL8221B 2.5G 保留，但 mux 已切离 Lane1（回电口需改回 output-low + 2500base-x + phy-handle=rtl8221b）
+            - 目标机型: ZTE ZXHN G100 (ZX279132) — lan5 光电 Combo 口【${{ steps.dts.outputs.mode_desc }}】
             - 补丁 751: ZX279132 10GBASE-R XPCS PSEQ+SPEED10G（光口 10G 必需）
-            - 补丁 750: ZX279132 RTL8221B 2500base-x rate-match（电口 2.5G 能力保留，光口路径不受影响）
+            - 补丁 750: ZX279132 RTL8221B 2500base-x rate-match（电口 2.5G 能力保留）
           files: release/*
