@@ -98,7 +98,7 @@ _list_trunk_all() {
 # 列出所有内线 "ext|name|trunk|enabled" (含未启用)
 list_all_exts() {
 	config_load voice
-	config_foreach _list_ext_all ext
+	config_foreach _list_ext_all extension
 }
 _list_ext_all() {
 	local en ext name trunk
@@ -325,7 +325,7 @@ emit_ext_context() {
 [from-${ext}]
 ; 内线互打: 其他分机 exact 匹配(优先于出局规则)
 EOF
-	config_foreach emit_peer_ext ext
+	config_foreach emit_peer_ext extension
 	CUR_EXT=""
 
 	if [ -z "$TRUNK_LIST" ]; then
@@ -528,7 +528,7 @@ exten => 0,1,Dial(PJSIP/${OPERATOR},30)
  same => n,Goto(ivr,s,menu)
 EOF
 	fi
-	config_foreach emit_incoming_ext ext
+	config_foreach emit_incoming_ext extension
 	cat <<'EOF'
 exten => i,1,Congestion(3)
  same => n,Goto(ivr,s,menu)
@@ -694,7 +694,7 @@ gen_config() {
 	# 密码加密回写: 首次保存的明文自动转 ENC: 密文
 	ensure_key
 	config_foreach encrypt_back_trunk trunk
-	config_foreach encrypt_back_ext ext
+	config_foreach encrypt_back_ext extension
 	uci commit voice 2>/dev/null
 	TRUNK_EN=0
 	config_get_bool TRUNK_EN ims enabled 0
@@ -758,7 +758,7 @@ gen_config() {
 			echo ""
 		fi
 		# 内部分机段(所有启用内线)
-		config_foreach emit_ext_pjsip ext
+		config_foreach emit_ext_pjsip extension
 		# IMS 中继段(仅中继总开关开启时)
 		if [ "$TRUNK_EN" = "1" ]; then
 			config_foreach emit_trunk_pjsip trunk
@@ -771,7 +771,7 @@ gen_config() {
 	if [ "$TRUNK_EN" = "1" ]; then
 		config_foreach _collect_trunk trunk
 	fi
-	config_foreach _collect_operator ext
+	config_foreach _collect_operator extension
 	config_foreach _collect_ring_operator trunk
 	# 确保 IVR 提示音存在(可替换, 语音内容可更改)
 	ensure_ivr_prompt
@@ -783,7 +783,7 @@ gen_config() {
 		echo "static=yes"
 		echo "writeprotect=no"
 		# 分机 context(每分机内线互打 exact + 出局路由)
-		config_foreach emit_ext_context ext
+		config_foreach emit_ext_context extension
 		# 出局中继池轮询 + 直联外线
 		emit_outbound
 		# IVR 呼入
