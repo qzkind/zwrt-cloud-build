@@ -85,7 +85,7 @@ Signed-off-by: WorkBuddy <dev@zte-openwrt.local>
  	 * On ZTE ZX279132/ZX279133 cold boot (and boards without a dedicated
  	 * PHY reset GPIO such as G7615/G7615V2), RTL8226/RTL8226B/RTL8221B
  	 * host-side SerDes stays silent or stuck in HiSGMII until
- 	 * 30.0x75b5[3:0] == 8 is latched via OEM PHY_HOLD (31.0xa400 BIT(14)).
+ 	 * 30.0x75b5[3:0] == 8 is latched via PHY_HOLD (31.0xa400 BIT(14)).
  	 * Preserve the SerDes option mode chosen above so 2500BASE-X-only
  	 * rate-adapter boards (e.g. G7615AV5 behind ZX279201A) stay intact.
  	 */
