@@ -152,7 +152,7 @@ EOF
 # 仅当 ims.enabled=1 且鉴权参数齐全
 emit_trunk_pjsip() {
 	[ "$TRUNK_EN" = "1" ] || return 0
-	local en port phone auth pass realm proxy srvport
+	local en port phone auth pass realm proxy srvport proxy_uri
 	config_get_bool en "$1" enabled 0
 	[ "$en" = "1" ] || return 0
 	config_get port "$1" port
@@ -164,20 +164,25 @@ emit_trunk_pjsip() {
 	config_get proxy ims proxy
 	config_get srvport ims port 5060
 	[ -n "$port" ] && [ -n "$auth" ] && [ -n "$pass" ] && [ -n "$realm" ] && [ -n "$proxy" ] || return 0
+	# 参照现网 SCTY 终端: Request-URI 用业务域名(server_uri=sip:<realm>),
+	# 走 SBC 只通过 Route 头(outbound_proxy=<sbc>;lr), 地址栏与参考抓包保持一致
+	if [ "$srvport" = "5060" ]; then
+		proxy_uri="sip:${proxy}"
+	else
+		proxy_uri="sip:${proxy}:${srvport}"
+	fi
 	cat <<EOF
 [ims-line${port}]
 type=registration
 transport=transport-udp
 outbound_auth=ims-line${port}-auth
-server_uri=sip:${proxy}:${srvport}
+server_uri=sip:${realm}
 client_uri=sip:${auth}
 contact_user=${phone}
 retry_interval=30
 forbidden_retry_interval=300
 expiration=600
-line=yes
-endpoint=ims-line${port}
-outbound_proxy=sip:${proxy}:${srvport}\;lr
+outbound_proxy=${proxy_uri}\;lr
 
 [ims-line${port}-auth]
 type=auth
@@ -203,7 +208,7 @@ rewrite_contact=yes
 rtp_symmetric=no
 timers=yes
 media_use_received_transport=no
-outbound_proxy=sip:${proxy}:${srvport}\;lr
+outbound_proxy=${proxy_uri}\;lr
 
 [ims-line${port}]
 type=aor
