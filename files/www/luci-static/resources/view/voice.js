@@ -170,6 +170,30 @@ return view.extend({
 			+ valHtml + '</span></div>';
 	},
 
+	// 内部分机在线/离线卡片：每个内线分机用颜色圆点标出注册状态
+	_extCard(es) {
+		var rows = '';
+		for (var i = 0; i < es.length; i++) {
+			var e = es[i];
+			var c, txt;
+			if (!e.enabled) { c = GR; txt = '未启用'; }
+			else if (e.inuse) { c = O; txt = '通话中'; }
+			else if (e.online) { c = G; txt = '在线'; }
+			else { c = R; txt = '离线'; }
+			rows += '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;font-size:13px">'
+				+ this._dot(c, 12)
+				+ '<span style="background:#2563eb;color:#fff;border-radius:4px;padding:1px 9px;'
+				+ 'font-size:12px;font-weight:700;line-height:18px">' + this._esc(e.ext) + '</span>'
+				+ '<span style="color:#222;font-weight:600">' + this._esc(e.name || '') + '</span>'
+				+ '<span style="margin-left:auto;color:' + c + ';font-weight:700">' + txt + '</span></div>';
+		}
+		if (!es.length) return '';
+		return '<div style="margin-top:12px;background:#fff;border:1px solid rgba(128,128,128,.18);'
+			+ 'border-radius:10px;padding:12px 16px">'
+			+ '<div style="font-size:13px;font-weight:700;color:#444;margin-bottom:2px">内部分机在线状态</div>'
+			+ rows + '</div>';
+	},
+
 	// 生成完整状态区 HTML
 	_renderStatus(st) {
 		st = st || {};
@@ -227,6 +251,8 @@ return view.extend({
 		html += this._statRow(st.fxs_driver ? G : GR, 'FXS 原生口', fxsHtml);
 		html += '</div>';
 
+		html += this._extCard(st.extensions || []);
+
 		html += '<div style="margin-top:12px;display:flex;gap:8px">';
 		if (run)
 			html += '<button class="cbi-button cbi-button-action important" data-action="restart">重启服务</button>'
@@ -249,11 +275,15 @@ return view.extend({
 
 	_refreshStatus() {
 		var self = this;
+		if (this._refreshing) return Promise.resolve();
+		this._refreshing = true;
 		return fs.exec_direct(this._svc, ['srv_status'], 'json').then(function (st) {
 			st = st || {};
 			self._st = st;
 			var box = document.getElementById('voice-status');
 			if (box) box.innerHTML = self._renderStatus(st);
+		}).finally(function () {
+			self._refreshing = false;
 		});
 	},
 
@@ -469,6 +499,12 @@ return view.extend({
 				'click': L.bind(this._onStatusClick, this)
 			});
 			statusBox.innerHTML = this._renderStatus(st);
+			// 定时刷新状态，内线在线/离线实时可见
+			var self = this;
+			if (this._timer) clearInterval(this._timer);
+			this._timer = setInterval(function () {
+				self._refreshStatus();
+			}, 5000);
 			return E('div', { 'style': 'max-width:900px;margin:0 auto' }, [
 				statusBox,
 				mapEl
