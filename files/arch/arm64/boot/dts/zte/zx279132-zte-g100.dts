@@ -178,6 +178,18 @@
 		los-gpios = <&gpio3 2 GPIO_ACTIVE_HIGH>;
 		maximum-power-milliwatt = <2500>;
 	};
+
+	/*
+	 * Stub label consumed by upstream zx279132-zte-g100-nowifi.dts
+	 * (&led_wlan { /delete-property/ linux,default-trigger; }).
+	 * Our G100 DTS intentionally omits the 74HC595 panel-leds device
+	 * (latch/clock pads collide with &spifc on SPI-NAND boot), so expose
+	 * a disabled placeholder to keep nowifi.dts syntactically valid.
+	 */
+	led_wlan: led_wlan_stub {
+		status = "disabled";
+		linux,default-trigger = "none";
+	};
 };
 
 /*
