@@ -169,7 +169,7 @@ emit_trunk_pjsip() {
 type=registration
 transport=transport-udp
 outbound_auth=ims-line${port}-auth
-server_uri=sip:${realm}
+server_uri=sip:${proxy}:${srvport}
 client_uri=sip:${auth}
 contact_user=${phone}
 retry_interval=30
@@ -209,7 +209,7 @@ outbound_proxy=sip:${proxy}:${srvport}\;lr
 type=aor
 max_contacts=2
 remove_existing=no
-contact=sip:${realm}
+contact=sip:${proxy}:${srvport}
 
 [ims-line${port}]
 type=identify
