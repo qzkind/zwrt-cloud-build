@@ -1,16 +1,18 @@
 #!/bin/sh /etc/rc.common
-# 语音服务器 - 基于 Asterisk SIP PBX
-# 外线(trunk, 默认 1 条, 可在页面增删) 与 内线(extension, 数量不限, 可增删改) 分离。
-#   - trunk        : 运营商外线, 每条 = 电话口 + 固话号 + IMS 鉴权账号密码(呼出中继/呼入)。
-#   - extension *  : 内部分机, 每个 = 分机号 + 分机密码 + 名称, 可增删改。
-# 启动时自动生成 pjsip.conf + extensions.conf, 并确保语音 VLAN 子接口存在。
+# 语音服务器 - 基于 Asterisk SIP PBX (程控交换机, 对标迅时 MX50)
+# 外线(trunk)与内线(ext)完全分离:
+#   - trunk(外线): 运营商 IMS 中继, 呼出出局 + 呼入进 IVR 话务台。
+#   - ext(内线): 下挂 IP 话机/软电话/ATA 注册到本机分机, 可互打。
+#   - 内线可"直联外线"(ext.trunk 指定端口), 不配置则"系统分配"(中继池轮询)。
+# 话务台(IVR): 呼入自动应答 -> 播放提示音 -> 收号:
+#   拨 0 转总机(默认第一个启用分机, 外线 ring_ext 指定则优先) / 拨分机号直通。
+# 启动时自动生成 pjsip.conf + extensions.conf, 并确保语音 VLAN 子接口 + 防火墙放行。
 # start/stop/restart/srv_status/gen_config 输出 JSON, 供前端解析。
 #
 # 模型说明:
-#   - 外线(trunk)   : 经 IMS 中继向运营商注册(呼入/呼出)。呼入默认转 ring_ext, 缺省转第一个内线。
-#   - 内线(extension): 下挂 IP 话机/软电话/ATA 注册到本机分机, 呼出走默认外线(第一条启用外线)。
+#   - 外线 trunk: port(电话口) + phone(固话号) + auth_user/password(IMS 鉴权) + ring_ext(可选总机)。
+#   - 内线 ext: extension(分机号) + name + secret(注册密码) + trunk(可选直联外线端口)。
 #   - ims.enabled=0 时, 只生成内部分机(可互打), 不生成 IMS 中继注册段。
-#   - fxs_driver     : 原生电话口(需中兴 SLIC/DAHDI 驱动, 预留检测, 当前无驱动)。
 START=96
 STOP=10
 
@@ -19,7 +21,7 @@ AST_CONF=/etc/asterisk/asterisk.conf
 ASTCTL=/var/run/asterisk/asterisk.ctl
 
 EXTRA_COMMANDS="srv_status gen_config"
-EXTRA_HELP="	srv_status	查看服务/外线/内线/中继/FXS 状态
+EXTRA_HELP="	srv_status	查看服务/外线/内线/FXS 状态
 	gen_config	从 UCI 重新生成 pjsip/extensions 配置"
 
 # /var -> /tmp, 重启丢失, 启动前必须重建
@@ -27,6 +29,12 @@ ensure_dirs() {
 	mkdir -p /var/lib/asterisk /var/run/asterisk /var/spool/asterisk \
 		/var/log/asterisk /var/cache/asterisk /etc/asterisk
 	chmod 750 /var/run/asterisk 2>/dev/null
+	# 设备 hostname 映射回环, 消除 Asterisk ACL 解析本机名的 getaddrinfo 噪音
+	local hn
+	hn="$(cat /proc/sys/kernel/hostname 2>/dev/null)"
+	if [ -n "$hn" ] && ! grep -qE "^127\.0\.0\.1[[:space:]]+${hn}([[:space:]]|$)" /etc/hosts 2>/dev/null; then
+		echo "127.0.0.1 ${hn}" >> /etc/hosts
+	fi
 }
 
 # ---- 密码加密(OpenSSL AES-256-CBC, 密钥 /etc/voice.key, 权限 600) ----
@@ -71,34 +79,37 @@ fxs_driver_detected() {
 	return 1
 }
 
-# 列出所有外线 "en|port|phone|ring_ext" (含未启用)
+# ---- 列出外线(trunk)与内线(ext) ----
+
+# 列出所有外线 "port|phone|auth|enabled" (含未启用)
 list_all_trunks() {
 	config_load voice
-	config_foreach _list_trunk trunk
+	config_foreach _list_trunk_all trunk
 }
-_list_trunk() {
-	local en port phone ring
+_list_trunk_all() {
+	local en port phone auth
 	config_get_bool en "$1" enabled 0
 	config_get port "$1" port
 	config_get phone "$1" phone
-	config_get ring "$1" ring_ext
-	echo "$en|$port|$phone|$ring"
+	config_get auth "$1" auth_user
+	echo "$port|$phone|$auth|$en"
 }
 
-# 列出所有内线 "en|ext|name" (含未启用)
+# 列出所有内线 "ext|name|trunk|enabled" (含未启用)
 list_all_exts() {
 	config_load voice
-	config_foreach _list_ext extension
+	config_foreach _list_ext_all ext
 }
-_list_ext() {
-	local en ext name
+_list_ext_all() {
+	local en ext name trunk
 	config_get_bool en "$1" enabled 0
 	config_get ext "$1" extension
 	config_get name "$1" name
-	echo "$en|$ext|$name"
+	config_get trunk "$1" trunk ''
+	echo "$ext|$name|$trunk|$en"
 }
 
-# 输出单个内线的 pjsip endpoint/auth/aor
+# 输出单个内线分机的 pjsip 段(endpoint/auth/aor)
 emit_ext_pjsip() {
 	local en ext name secret
 	config_get_bool en "$1" enabled 0
@@ -137,7 +148,8 @@ remove_existing=yes
 EOF
 }
 
-# 输出单条外线的 IMS 中继段(registration/auth/endpoint/aor/identify)
+# 输出单个外线的 IMS 中继段(registration/auth/endpoint/aor/identify)
+# 仅当 ims.enabled=1 且鉴权参数齐全
 emit_trunk_pjsip() {
 	[ "$TRUNK_EN" = "1" ] || return 0
 	local en port phone auth pass realm proxy srvport
@@ -151,7 +163,7 @@ emit_trunk_pjsip() {
 	config_get realm ims realm
 	config_get proxy ims proxy
 	config_get srvport ims port 5060
-	[ -n "$auth" ] && [ -n "$pass" ] && [ -n "$realm" ] && [ -n "$proxy" ] || return 0
+	[ -n "$port" ] && [ -n "$auth" ] && [ -n "$pass" ] && [ -n "$realm" ] && [ -n "$proxy" ] || return 0
 	cat <<EOF
 [ims-line${port}]
 type=registration
@@ -177,7 +189,7 @@ realm=${realm}
 [ims-line${port}]
 type=endpoint
 transport=transport-udp
-context=from-trunk-${port}
+context=incoming
 disallow=all
 allow=ulaw,alaw,g722,g729
 dtmf_mode=rfc4733
@@ -188,9 +200,9 @@ from_user=${phone}
 direct_media=no
 force_rport=yes
 rewrite_contact=yes
-rtp_symmetric=yes
+rtp_symmetric=no
 timers=yes
-media_use_received_transport=yes
+media_use_received_transport=no
 outbound_proxy=sip:${proxy}:${srvport}\;lr
 
 [ims-line${port}]
@@ -207,55 +219,325 @@ match=${proxy}
 EOF
 }
 
-# 输出单个内线的呼出 context(include 共享呼出规则)
+# ---- 程控交换机(PBX) dialplan 生成 ----
+
+# 收集有 IMS 账号的启用外线端口号 -> "ims-line1:ims-line2:..."(中继池)
+TRUNK_LIST=""
+_collect_trunk() {
+	local en port auth pass
+	config_get_bool en "$1" enabled 0
+	[ "$en" = "1" ] || return 0
+	config_get port "$1" port
+	config_get auth "$1" auth_user
+	config_get pass "$1" password
+	[ -n "$port" ] && [ -n "$auth" ] && [ -n "$pass" ] || return 0
+	TRUNK_LIST="${TRUNK_LIST:+$TRUNK_LIST:}ims-line${port}"
+}
+
+# 总机分机号(IVR 拨 0 转人工): 默认第一个启用分机, 外线 ring_ext 指定则优先
+OPERATOR=""
+_collect_operator() {
+	local en ext
+	config_get_bool en "$1" enabled 0
+	[ "$en" = "1" ] || return 0
+	config_get ext "$1" extension
+	[ -n "$ext" ] || return 0
+	[ -n "$OPERATOR" ] || OPERATOR="$ext"
+}
+# 外线 ring_ext 指定的分机优先作为总机(呼入 IVR 拨 0 直达)
+_collect_ring_operator() {
+	local en ring
+	config_get_bool en "$1" enabled 0
+	[ "$en" = "1" ] || return 0
+	config_get ring "$1" ring_ext
+	[ -n "$ring" ] && OPERATOR="$ring"
+}
+
+# 当前正在生成 context 的分机号(供 emit_peer_ext 跳过自己)
+CUR_EXT=""
+
+# 输出其他分机的 exact 互打规则(直接写在当前分机 context 内,
+# 使 exact 匹配优先于出局 catch-all _X., 避免分机号被误判为外线号码出局)
+emit_peer_ext() {
+	local en ext
+	config_get_bool en "$1" enabled 0
+	[ "$en" = "1" ] || return 0
+	config_get ext "$1" extension
+	[ -n "$ext" ] || return 0
+	[ "$ext" = "$CUR_EXT" ] && return 0
+	cat <<EOF
+exten => ${ext},1,Dial(PJSIP/${ext},30)
+ same => n,Hangup()
+EOF
+}
+
+# 数图(digit map) → Asterisk 出局 exten 规则
+#   $1=数图字符串(| 分隔), $2=直联外线后缀(如 ",ims-line1", 可空)
+# 转换: 量词*(紧跟 ] 后)→. ; x→X ; T→. ; 连续点去重 ;
+#       跳过含字面 */# 的补充业务/结束符模式(PBX 呼出用不到)
+# 最大匹配(最长匹配优先)由 Asterisk 的"最精确优先"天然实现;
+# 号码 E.164 规范化统一在 outbound-trunk 内完成(传入原始 ${EXTEN})
+digitmap_emit() {
+	local dm="$1" force="$2" p conv pre
+	printf '%s\n' "$dm" | tr '|' '\n' | while IFS= read -r p; do
+		[ -n "$p" ] || continue
+		conv="$p"
+		# 量词 *（紧跟 ] 之后）→ .
+		conv=$(printf '%s' "$conv" | sed 's/\]\*/]./g')
+		# 跳过仍含字面 * 或 # 的补充业务/结束符模式
+		case "$conv" in
+			*'*'*|*'#'*) continue ;;
+		esac
+		conv=$(printf '%s' "$conv" | sed 's/x/X/g')
+		conv=$(printf '%s' "$conv" | sed 's/T/\./g')
+		conv=$(printf '%s' "$conv" | sed 's/\.\.*/./g')
+		case "$conv" in ''|'.') continue ;; esac
+		# 纯数字 → literal(精确); 含通配 → _ 模式(最大匹配由 Asterisk 最精确优先实现)
+		case "$conv" in
+			*[!0-9]*) pre="_" ;;
+			*) pre="" ;;
+		esac
+		printf 'exten => %s%s,1,Gosub(outbound-trunk,s,1(${EXTEN}%s))\n' "$pre" "$conv" "$force"
+		printf ' same => n,Hangup()\n'
+	done
+}
+
+# 输出单个内线分机的 context: 内线互打(exact, 优先) + 出局路由(直联外线 or 系统分配)
 emit_ext_context() {
+	local en ext trunk direct force landline mobile plain dm
+	config_get_bool en "$1" enabled 0
+	[ "$en" = "1" ] || return 0
+	config_get ext "$1" extension
+	[ -n "$ext" ] || return 0
+	config_get trunk "$1" trunk ''
+
+	# 校验直联外线: 必须在中继池内, 否则降级系统分配
+	direct=""
+	if [ -n "$trunk" ]; then
+		case ":$TRUNK_LIST:" in
+			*":ims-line${trunk}:"*) direct="ims-line${trunk}" ;;
+		esac
+	fi
+
+	CUR_EXT="$ext"
+	cat <<EOF
+
+[from-${ext}]
+; 内线互打: 其他分机 exact 匹配(优先于出局规则)
+EOF
+	config_foreach emit_peer_ext ext
+	CUR_EXT=""
+
+	if [ -z "$TRUNK_LIST" ]; then
+		# 未配置任何外线: 出局播忙音
+		cat <<'EOF'
+; 未配置任何外线, 无法出局(播放忙音)
+exten => _X.,1,Congestion(3)
+ same => n,Hangup()
+EOF
+		return 0
+	fi
+
+	# 直联外线后缀(可选, 空则中继池轮询)
+	force=""
+	[ -n "$direct" ] && force=",${direct}"
+
+	# 数图(digit map): 配置了则用它生成出局规则(最大匹配), 否则回退硬编码白名单
+	dm=""
+	config_get dm ims digit_map ''
+	if [ -n "$dm" ]; then
+		cat <<'EOF'
+; 出局规则: 由数图(digit_map)生成, 最大匹配(最长匹配优先), 号码 E.164 规范化统一在 outbound-trunk 内完成
+EOF
+		digitmap_emit "$dm" "$force"
+	else
+		# 出局号码白名单(含 Asterisk \${EXTEN} 变量, 反斜杠保护避免 shell 展开)
+		landline="+86\${EXTEN:1}${force}"   # 固话 0 开头: 去 0 补 +86
+		mobile="+86\${EXTEN}${force}"        # 手机 1[3-9] 11 位: 补 +86
+		plain="\${EXTEN}${force}"            # 已带 + 的 E.164: 原样
+		cat <<EOF
+; 出局: 特殊短号(原样, 不加 +86)
+exten => 110,1,Gosub(outbound-trunk,s,1(110${force}))
+ same => n,Hangup()
+exten => 119,1,Gosub(outbound-trunk,s,1(119${force}))
+ same => n,Hangup()
+exten => 120,1,Gosub(outbound-trunk,s,1(120${force}))
+ same => n,Hangup()
+exten => 122,1,Gosub(outbound-trunk,s,1(122${force}))
+ same => n,Hangup()
+exten => 10000,1,Gosub(outbound-trunk,s,1(10000${force}))
+ same => n,Hangup()
+exten => 10086,1,Gosub(outbound-trunk,s,1(10086${force}))
+ same => n,Hangup()
+; 出局: 固话(0 开头, 去前导 0 补 +86)
+exten => _0[1-9]X.,1,Gosub(outbound-trunk,s,1(${landline}))
+ same => n,Hangup()
+; 出局: 手机号(1[3-9] 开头 11 位, 补 +86)
+exten => _1[3-9]XXXXXXXXX,1,Gosub(outbound-trunk,s,1(${mobile}))
+ same => n,Hangup()
+; 出局: 已带 + 的 E.164 号码(原样)
+exten => _+X.,1,Gosub(outbound-trunk,s,1(${plain}))
+ same => n,Hangup()
+; 其余号码(如 7 位短号/异常号)一律拒绝, 不出局(防误拨/防环路)
+exten => _X.,1,Congestion(3)
+ same => n,Hangup()
+EOF
+	fi
+}
+
+# 输出 [outbound-trunk]: 出局子程序
+#   ${ARG1}=被叫号码, ${ARG2}=指定中继(可选, 直联外线; 空则中继池顺序轮询)
+# 精简版无 app_playtones 且 PJSIP_ENDPOINT 无 inuse 字段, 改用 DIALSTATUS 顺序尝试:
+#   中继不可用(CHANUNAVAIL)/拥塞(CONGESTION) 时跳下一条, 全部失败播忙音
+emit_outbound() {
+	[ -n "$TRUNK_LIST" ] || return 0
+	local trunks trunk n i
+	trunks="$(echo "$TRUNK_LIST" | tr ':' ' ')"
+	n=0
+	for trunk in $trunks; do n=$((n+1)); done
+	cat <<'EOF'
+
+[outbound-trunk]
+; 出局子程序: ${ARG1}=被叫号码, ${ARG2}=指定中继(可选, 直联外线)
+exten => s,1,NoOp(出局: 被叫=${ARG1} 指定中继=${ARG2})
+ same => n,Set(DIALEDNUM=${ARG1})
+ same => n,Set(FORCE_TRUNK=${ARG2})
+; 号码规范化(E.164): 已带 + 跳过 / 0 开头固话去 0 补 +86 / 1[3-9] 11 位手机号补 +86 / 短号(110/119/120/122/10000/10086)原样
+ same => n,GotoIf($["${DIALEDNUM:0:1}" = "+"]?norm-ok)
+ same => n,GotoIf($["${DIALEDNUM:0:1}" = "0"]?landline)
+ same => n,GotoIf($[${LEN(${DIALEDNUM})} != 11]?norm-ok)
+ same => n,GotoIf($["${DIALEDNUM:0:1}" != "1"]?norm-ok)
+ same => n,Set(DIALEDNUM=+86${DIALEDNUM})
+ same => n,Goto(norm-ok)
+ same => n(landline),Set(DIALEDNUM=+86${DIALEDNUM:1})
+ same => n(norm-ok),GotoIf($["${FORCE_TRUNK}" != ""]?force-dial)
+; 系统分配: 顺序尝试中继池, 中继不可用/拥塞则跳下一条
+EOF
+	i=1
+	for trunk in $trunks; do
+		if [ "$i" -eq 1 ]; then
+			cat <<EOF
+ same => n,Dial(PJSIP/\${DIALEDNUM}@${trunk},60,trR)
+EOF
+		else
+			cat <<EOF
+ same => n(trk${i}),Dial(PJSIP/\${DIALEDNUM}@${trunk},60,trR)
+EOF
+		fi
+		if [ "$i" -lt "$n" ]; then
+			cat <<EOF
+ same => n,GotoIf(\$[\${DIALSTATUS} = "CHANUNAVAIL" | \${DIALSTATUS} = "CONGESTION"]?trk$((i+1)))
+ same => n,Hangup()
+EOF
+		else
+			cat <<EOF
+ same => n,GotoIf(\$[\${DIALSTATUS} = "CHANUNAVAIL" | \${DIALSTATUS} = "CONGESTION"]?allbusy)
+ same => n,Hangup()
+EOF
+		fi
+		i=$((i+1))
+	done
+	cat <<'EOF'
+; 全部中继失败: 播忙音后挂断
+ same => n(allbusy),Congestion(3)
+ same => n,Hangup()
+; 直联外线(指定中继): 直接拨, 不轮询
+ same => n(force-dial),NoOp(直联外线: ${FORCE_TRUNK})
+ same => n,Dial(PJSIP/${DIALEDNUM}@${FORCE_TRUNK},60,trR)
+ same => n,Hangup()
+EOF
+}
+
+# 确保 IVR 提示音存在并返回要用的提示音名(语音内容可更改)
+# 优先级: UCI voice.ivr_greeting 指定文件 > 持久化 /overlay/voice 恢复 > 无提示音(纯收号)
+# 精简版 Asterisk 无 format_wav.so, 提示音用 raw .sln(16bit 8k PCM) / .ulaw(G.711),
+# Playback 用无扩展名(asterisk 自动匹配 .sln/.ulaw)。语言前缀 en 已启用, 需同时写 en/ 与根目录
+IVR_PROMPT="custom/ivr-greeting"
+ensure_ivr_prompt() {
+	local prompt base d en_d persist ext
+	config_get prompt voice ivr_greeting 'custom/ivr-greeting'
+	base="$(basename "$prompt")"
+	d="/usr/share/asterisk/sounds/$(dirname "$prompt")"
+	en_d="/usr/share/asterisk/sounds/en/$(dirname "$prompt")"
+	mkdir -p "$d" "$en_d" 2>/dev/null
+	# 从持久化位置恢复 .sln/.ulaw(重启后 / 在 tmpfs 会丢失)
+	for ext in sln ulaw; do
+		persist="/overlay/voice/${base}.${ext}"
+		[ -f "$persist" ] || continue
+		[ -f "$d/${base}.${ext}" ] || cp "$persist" "$d/${base}.${ext}" 2>/dev/null
+		[ -f "$en_d/${base}.${ext}" ] || cp "$persist" "$en_d/${base}.${ext}" 2>/dev/null
+	done
+	if [ -f "$d/${base}.sln" ] || [ -f "$d/${base}.ulaw" ]; then
+		IVR_PROMPT="$prompt"
+		return 0
+	fi
+	# 无提示音文件: 降级为纯收号(不播放提示音)
+	IVR_PROMPT=""
+}
+
+# 输出 IVR 呼入里"拨分机号转接"的规则(每个启用分机一条)
+emit_incoming_ext() {
 	local en ext
 	config_get_bool en "$1" enabled 0
 	[ "$en" = "1" ] || return 0
 	config_get ext "$1" extension
 	[ -n "$ext" ] || return 0
 	cat <<EOF
-
-[from-${ext}]
-include = from-internal
+exten => ${ext},1,Dial(PJSIP/${ext},30)
+ same => n,Goto(ivr,s,menu)
 EOF
 }
 
-# 输出单条外线的呼入 context(呼入转 ring_ext / 默认内线)
-emit_trunk_context() {
-	local en port ring
-	config_get_bool en "$1" enabled 0
-	[ "$en" = "1" ] || return 0
-	config_get port "$1" port
-	config_get ring "$1" ring_ext
-	[ -n "$ring" ] || ring="$DT_EXT"
-	[ -n "$port" ] || return 0
-	if [ -n "$ring" ]; then
-		cat <<EOF
+# 输出呼入 dialplan, 拆成两个 context 避免 catch-all 与收号冲突:
+#   [incoming] 仅做 DNIS 路由(呼入被叫号统一进 IVR)
+#   [ivr]      应答 + 提示音 + 收号(拨 0 转总机 / 拨分机直通), 无 catch-all
+emit_incoming() {
+	cat <<'EOF'
 
-[from-trunk-${port}]
+[incoming]
+; 呼入入口: 任意呼入号码统一进 IVR(E.164 +86 与纯数字均覆盖)
+; 注意: s extension 会被 MWI 订阅等无 DNIS 的内部消息(Message/ast_msg_queue)触发,
+;       此处直接挂断, 避免误入 IVR 收号循环(真实 IMS 呼入总带被叫号 DNIS)
+exten => _+X.,1,Goto(ivr,s,1)
+exten => _X.,1,Goto(ivr,s,1)
+exten => s,1,Hangup()
+
+[ivr]
+; IVR: 应答 + 提示音 + 收号(拨 0 转总机 / 拨分机直通)
 exten => s,1,Answer()
- same => n,Dial(PJSIP/${ring},30)
- same => n,Hangup()
-exten => _X.,1,Answer()
- same => n,Dial(PJSIP/${ring},30)
- same => n,Hangup()
-exten => _+X.,1,Answer()
- same => n,Dial(PJSIP/${ring},30)
+EOF
+	if [ -n "$IVR_PROMPT" ]; then
+		cat <<EOF
+ same => n,Playback(${IVR_PROMPT})
+ same => n,WaitExten(10)
+ same => n(menu),Playback(${IVR_PROMPT})
+ same => n,WaitExten(10)
  same => n,Hangup()
 EOF
 	else
-		cat <<EOF
-
-[from-trunk-${port}]
-exten => _X.,1,Answer()
+		# 无提示音文件: 纯收号(呼入者直接按键, 精简版无 Playtones)
+		cat <<'EOF'
+ same => n,WaitExten(10)
+ same => n(menu),WaitExten(10)
  same => n,Hangup()
 EOF
 	fi
+	if [ -n "$OPERATOR" ]; then
+		cat <<EOF
+exten => 0,1,Dial(PJSIP/${OPERATOR},30)
+ same => n,Goto(ivr,s,menu)
+EOF
+	fi
+	config_foreach emit_incoming_ext ext
+	cat <<'EOF'
+exten => i,1,Congestion(3)
+ same => n,Goto(ivr,s,menu)
+exten => t,1,Goto(ivr,s,menu)
+EOF
 }
 
-# 加密回写: 外线 password
-encrypt_trunk_pass() {
+# 加密回写: 把 uci 里明文 password/secret 加密为 ENC: 密文(避免明文落盘)
+encrypt_back_trunk() {
 	local pass enc
 	config_get pass "$1" password
 	if [ -n "$pass" ] && [ "${pass#ENC:}" = "$pass" ]; then
@@ -263,9 +545,7 @@ encrypt_trunk_pass() {
 		[ -n "$enc" ] && uci set "voice.$1.password=$enc"
 	fi
 }
-
-# 加密回写: 内线 secret
-encrypt_ext_secret() {
+encrypt_back_ext() {
 	local secret enc
 	config_get secret "$1" secret
 	if [ -n "$secret" ] && [ "${secret#ENC:}" = "$secret" ]; then
@@ -274,26 +554,108 @@ encrypt_ext_secret() {
 	fi
 }
 
+# 确保防火墙放行 SBC 网段 SIP(5060) + RTP(10000-20000) 入站(幂等)
+# 语音 VLAN 接口(voip)划入 wan zone, 由本规则按 src_ip 精确放行, 避免被 wan input=REJECT 拦截
+ensure_firewall() {
+	local proxy="$1" prefix wan_idx
+	[ -n "$proxy" ] || return 0
+	prefix="$(echo "$proxy" | cut -d. -f1-2)"
+	[ -n "$prefix" ] || return 0
+
+	# 语音接口(voip)划入 wan zone, 并移除旧接口名(132/pon132), 保证 src='wan' 规则能匹配其入站流量
+	wan_idx="$(uci -q show firewall 2>/dev/null | sed -n "s/^firewall\.@zone\[\([0-9]*\)\]\.name='wan'$/\1/p" | head -1)"
+	if [ -n "$wan_idx" ]; then
+		uci -q del_list "firewall.@zone[$wan_idx].network=132"
+		uci -q del_list "firewall.@zone[$wan_idx].network=pon132"
+		if ! uci -q get "firewall.@zone[$wan_idx].network" 2>/dev/null | tr -d "'" | tr ' ' '\n' | grep -qx "voip"; then
+			uci -q add_list "firewall.@zone[$wan_idx].network=voip"
+		fi
+	fi
+
+	# 放行规则(幂等): 已存在则跳过
+	if ! uci -q show firewall 2>/dev/null | grep -q "Allow-IMS-SIP-RTP"; then
+		uci -q add firewall rule
+		uci -q set firewall.@rule[-1].name='Allow-IMS-SIP-RTP'
+		uci -q set firewall.@rule[-1].src='wan'
+		uci -q set firewall.@rule[-1].src_ip="${prefix}.0.0/16"
+		uci -q set firewall.@rule[-1].proto='udp'
+		uci -q set firewall.@rule[-1].dest_port='5060 10000-20000'
+		uci -q set firewall.@rule[-1].target='ACCEPT'
+	fi
+	uci -q commit firewall
+	/etc/init.d/firewall reload >/dev/null 2>&1
+}
+
+# 外网注册(NAT 穿透)防火墙: 开关开启时放行公网 -> SIP 5060 + RTP 10000-20000 入站(幂等),
+#   关闭时自动移除该规则(安全起见, 默认不放行公网 SIP)
+ensure_remote_firewall() {
+	config_load voice
+	local remote_en idx
+	config_get_bool remote_en voice remote_enabled 0
+	if [ "$remote_en" != "1" ]; then
+		# 关闭: 移除放行规则(若存在)
+		idx="$(uci -q show firewall 2>/dev/null | sed -n "s/^firewall\.@rule\[\([0-9]*\)\]\.name='Allow-Voice-Remote'$/\1/p" | head -1)"
+		if [ -n "$idx" ]; then
+			uci -q delete "firewall.@rule[$idx]"
+			uci -q commit firewall
+			/etc/init.d/firewall reload >/dev/null 2>&1
+		fi
+		return 0
+	fi
+	# 开启: 确保放行规则存在(幂等)
+	if uci -q show firewall 2>/dev/null | grep -q "Allow-Voice-Remote"; then
+		uci -q commit firewall
+		/etc/init.d/firewall reload >/dev/null 2>&1
+		return 0
+	fi
+	uci -q add firewall rule
+	uci -q set firewall.@rule[-1].name='Allow-Voice-Remote'
+	uci -q set firewall.@rule[-1].src='wan'
+	uci -q set firewall.@rule[-1].proto='udp'
+	uci -q set firewall.@rule[-1].dest_port='5060 10000-20000'
+	uci -q set firewall.@rule[-1].target='ACCEPT'
+	uci -q commit firewall
+	/etc/init.d/firewall reload >/dev/null 2>&1
+}
+
 # 启用中继(ims.enabled)即生成语音 VLAN 子接口 pon.<vlan> + 到 SBC 网段的路由
 ensure_vlan() {
 	config_load voice
-	local vlan proxy gw prefix trunk_en
+	local vlan proxy gw prefix need_rebuild idx
 	config_get vlan ims vlan 132
 	[ -n "$vlan" ] || vlan=132
 	config_get proxy ims proxy ''
-	config_get_bool trunk_en ims enabled 0
-	[ "$trunk_en" = "1" ] || return 0
+	# 语音 VLAN 接口建立不再依赖中继开关(中继开关只控制 Asterisk 注册段),
+	# 只要配了 vlan 就生成/更新 pon.<vlan>, 确保改 VLAN 后立即生效
+	[ -n "$vlan" ] || return 0
 
-	# 1) 确保 8021q 语音 VLAN 子接口 + voip 接口(DHCP)
-	if ! ip link show "pon.$vlan" >/dev/null 2>&1; then
+	# 1) 确保 8021q 语音 VLAN 子接口 + voip 接口(DHCP, 不抢默认路由/不污染 DNS)
+	#    触发重建条件: 统一 section(voip/voip_vlan)缺失, 或存在旧版/手动建的冲突 section(132/pon132), 或接口未生成
+	need_rebuild=0
+	ip link show "pon.$vlan" >/dev/null 2>&1 || need_rebuild=1
+	uci -q get network.voip >/dev/null 2>&1 || need_rebuild=1
+	uci -q get network.voip_vlan >/dev/null 2>&1 || need_rebuild=1
+	uci -q get network.132 >/dev/null 2>&1 && need_rebuild=1
+	uci -q get network.pon132 >/dev/null 2>&1 && need_rebuild=1
+	# vid 对齐检测: voip_vlan.vid 与 ims.vlan 不一致(含为空)时强制重建, 确保改 VLAN 后生效
+	[ "$(uci -q get network.voip_vlan.vid 2>/dev/null)" != "$vlan" ] && need_rebuild=1
+	if [ "$need_rebuild" = "1" ]; then
+		# 清理旧版/手动建的冲突 section, 统一由 voip_vlan(device)+voip(interface) 接管
+		uci -q delete network.132
 		uci -q delete network.pon132
+		uci -q delete network.voip
 		uci -q delete network.voip_vlan
+		# 删除所有 vid=$vlan 的 8021q device(含匿名 @device[N]), 避免重复 name 冲突
+		while :; do
+			idx="$(uci -q show network 2>/dev/null | sed -n "s/^network\.@device\[\([0-9]*\)\]\.vid='$vlan'\$/\1/p" | head -1)"
+			[ -n "$idx" ] || break
+			uci -q delete "network.@device[$idx]"
+		done
 		uci set network.voip_vlan=device
 		uci set network.voip_vlan.type='8021q'
 		uci set network.voip_vlan.ifname='pon'
 		uci set network.voip_vlan.vid="$vlan"
 		uci set network.voip_vlan.name="pon.$vlan"
-		uci -q delete network.voip
 		uci set network.voip=interface
 		uci set network.voip.device="pon.$vlan"
 		uci set network.voip.proto='dhcp'
@@ -305,7 +667,10 @@ ensure_vlan() {
 		sleep 3
 	fi
 
-	# 2) 确保到 SBC 网段的路由
+	# 2) 确保防火墙放行 SBC 网段 SIP+RTP 入站(幂等)
+	ensure_firewall "$proxy"
+
+	# 3) 确保到 SBC 网段的路由
 	if [ -n "$proxy" ]; then
 		gw="$(ip route show dev "pon.$vlan" 2>/dev/null | awk '/default/{print $3}' | head -1)"
 		if [ -z "$gw" ]; then
@@ -320,27 +685,6 @@ ensure_vlan() {
 
 # 中继总开关(全局, 供 emit_trunk_pjsip 判断)
 TRUNK_EN=0
-# 默认出局外线电话口 / 默认呼入内线分机号
-DT_PORT=""
-DT_EXT=""
-
-_first_trunk_port() {
-	[ -n "$DT_PORT" ] && return 0
-	local en port
-	config_get_bool en "$1" enabled 0
-	[ "$en" = "1" ] || return 0
-	config_get port "$1" port
-	[ -n "$port" ] && DT_PORT="$port"
-}
-
-_first_ext() {
-	[ -n "$DT_EXT" ] && return 0
-	local en ext
-	config_get_bool en "$1" enabled 0
-	[ "$en" = "1" ] || return 0
-	config_get ext "$1" extension
-	[ -n "$ext" ] && DT_EXT="$ext"
-}
 
 # 从 UCI 生成 pjsip.conf + extensions.conf
 gen_config() {
@@ -349,8 +693,8 @@ gen_config() {
 	config_load voice
 	# 密码加密回写: 首次保存的明文自动转 ENC: 密文
 	ensure_key
-	config_foreach encrypt_trunk_pass trunk
-	config_foreach encrypt_ext_secret extension
+	config_foreach encrypt_back_trunk trunk
+	config_foreach encrypt_back_ext ext
 	uci commit voice 2>/dev/null
 	TRUNK_EN=0
 	config_get_bool TRUNK_EN ims enabled 0
@@ -358,11 +702,19 @@ gen_config() {
 	config_get transport voice transport 'udp'
 	config_get bind voice bind '0.0.0.0'
 
-	# 默认出局外线 + 默认呼入内线
-	DT_PORT=""
-	DT_EXT=""
-	config_foreach _first_trunk_port trunk
-	config_foreach _first_ext extension
+	# 外网注册(NAT 穿透): 开关 + 公网地址 + 内网网段
+	local remote_en ext_addr local_net
+	config_get_bool remote_en voice remote_enabled 0
+	config_get ext_addr voice external_addr ''
+	config_get local_net voice local_net ''
+	# 未填公网地址时, 尝试用 WAN 接口 IPv4 地址
+	if [ "$remote_en" = "1" ] && [ -z "$ext_addr" ]; then
+		ext_addr="$(ifstatus wan 2>/dev/null | grep -m1 -o '"address": *"[0-9.]*"' | head -1 | sed 's/.*"address": *"\([0-9.]*\)".*/\1/')"
+	fi
+	# 未填内网网段时, 用常见私网网段(源在该网段内的分机用内网地址回包, 网段外用公网地址)
+	if [ "$remote_en" = "1" ] && [ -z "$local_net" ]; then
+		local_net="192.168.0.0/16,10.0.0.0/8,172.16.0.0/12"
+	fi
 
 	local tr_udp=0 tr_tcp=0
 	case "$transport" in
@@ -370,6 +722,17 @@ gen_config() {
 		both) tr_udp=1; tr_tcp=1 ;;
 		*) tr_udp=1 ;;
 	esac
+
+	# transport 附加 NAT 参数(外网注册开启且有公网地址时):
+	#   local_net: 区分内外网分机, 内网源用内网地址回包(避免 hairpin NAT 失效)
+	#   external_media/signaling_address: 对外网分机通告公网信令/媒体地址
+	ext_tr=""
+	if [ "$remote_en" = "1" ] && [ -n "$ext_addr" ]; then
+		for ln in $(echo "$local_net" | tr ',' ' '); do
+			[ -n "$ln" ] && ext_tr="${ext_tr}local_net=${ln}\n"
+		done
+		ext_tr="${ext_tr}external_media_address=${ext_addr}\nexternal_signaling_address=${ext_addr}\n"
+	fi
 
 	# pjsip.conf
 	{
@@ -383,6 +746,7 @@ gen_config() {
 			echo "type=transport"
 			echo "protocol=udp"
 			echo "bind=${bind}"
+			[ -n "$ext_tr" ] && printf '%b' "$ext_tr"
 			echo ""
 		fi
 		if [ "$tr_tcp" = "1" ]; then
@@ -390,15 +754,27 @@ gen_config() {
 			echo "type=transport"
 			echo "protocol=tcp"
 			echo "bind=${bind}"
+			[ -n "$ext_tr" ] && printf '%b' "$ext_tr"
 			echo ""
 		fi
 		# 内部分机段(所有启用内线)
-		config_foreach emit_ext_pjsip extension
+		config_foreach emit_ext_pjsip ext
 		# IMS 中继段(仅中继总开关开启时)
 		if [ "$TRUNK_EN" = "1" ]; then
 			config_foreach emit_trunk_pjsip trunk
 		fi
 	} > /etc/asterisk/pjsip.conf
+
+	# 收集中继池 + 总机(供出局轮询 / IVR 转人工)
+	TRUNK_LIST=""
+	OPERATOR=""
+	if [ "$TRUNK_EN" = "1" ]; then
+		config_foreach _collect_trunk trunk
+	fi
+	config_foreach _collect_operator ext
+	config_foreach _collect_ring_operator trunk
+	# 确保 IVR 提示音存在(可替换, 语音内容可更改)
+	ensure_ivr_prompt
 
 	# extensions.conf
 	{
@@ -406,31 +782,12 @@ gen_config() {
 		echo "[general]"
 		echo "static=yes"
 		echo "writeprotect=no"
-		echo ""
-		echo "[from-internal]"
-		echo "exten => _XXX,1,Dial(PJSIP/\${EXTEN},30)"
-		echo " same => n,Hangup()"
-		# 呼出规则(中继启用且存在默认外线时)
-		if [ "$TRUNK_EN" = "1" ] && [ -n "$DT_PORT" ]; then
-			echo "exten => 110,1,Dial(PJSIP/\${EXTEN}@ims-line${DT_PORT},60,r)"
-			echo " same => n,Hangup()"
-			echo "exten => 119,1,Dial(PJSIP/\${EXTEN}@ims-line${DT_PORT},60,r)"
-			echo " same => n,Hangup()"
-			echo "exten => 120,1,Dial(PJSIP/\${EXTEN}@ims-line${DT_PORT},60,r)"
-			echo " same => n,Hangup()"
-			echo "exten => 122,1,Dial(PJSIP/\${EXTEN}@ims-line${DT_PORT},60,r)"
-			echo " same => n,Hangup()"
-			echo "exten => 10000,1,Dial(PJSIP/\${EXTEN}@ims-line${DT_PORT},60,r)"
-			echo " same => n,Hangup()"
-			echo "exten => 10086,1,Dial(PJSIP/\${EXTEN}@ims-line${DT_PORT},60,r)"
-			echo " same => n,Hangup()"
-			echo "exten => _0[1-9]X.,1,Dial(PJSIP/\${EXTEN}@ims-line${DT_PORT},60,r)"
-			echo " same => n,Hangup()"
-			echo "exten => _1[3-9]XXXXXXXXX,1,Dial(PJSIP/\${EXTEN}@ims-line${DT_PORT},60,r)"
-			echo " same => n,Hangup()"
-		fi
-		config_foreach emit_ext_context extension
-		config_foreach emit_trunk_context trunk
+		# 分机 context(每分机内线互打 exact + 出局路由)
+		config_foreach emit_ext_context ext
+		# 出局中继池轮询 + 直联外线
+		emit_outbound
+		# IVR 呼入
+		emit_incoming
 	} > /etc/asterisk/extensions.conf
 
 	# 有运行中的 asterisk 则热重载
@@ -494,6 +851,16 @@ srv_status() {
 		fi
 	fi
 
+	# 采集 asterisk 运行时状态(在线/注册/活动通道)
+	if [ "$running" = "1" ]; then
+		[ -z "$regs" ] && regs="$(asterisk -rx "pjsip show registrations" 2>/dev/null)"
+		contacts="$(asterisk -rx "pjsip show contacts" 2>/dev/null)"
+		chans="$(asterisk -rx "core show channels concise" 2>/dev/null)"
+	else
+		contacts=""
+		chans=""
+	fi
+
 	json_init
 	json_add_boolean "enabled" "$en"
 	json_add_boolean "installed" "$installed"
@@ -513,38 +880,80 @@ srv_status() {
 	json_add_boolean "sbc_reachable" "$sbc_ok"
 	json_close_object
 
-	[ "$running" = "1" ] && [ -z "$regs" ] && regs="$(asterisk -rx "pjsip show registrations" 2>/dev/null)"
-
-	# 外线状态
-	local tr tr_en tr_port tr_phone tr_ring tr_reg rest
+	# 外线/中继状态(与内分机完全分离)
+	local t rest port phone auth t_en reg inuse state
 	json_add_array "trunks"
-	for tr in $(list_all_trunks); do
-		tr_en="${tr%%|*}"; rest="${tr#*|}"
-		tr_port="${rest%%|*}"; rest="${rest#*|}"
-		tr_phone="${rest%%|*}"; tr_ring="${rest#*|}"
-		tr_reg=0
-		[ "$running" = "1" ] && [ "$tr_en" = "1" ] && \
-			echo "$regs" | grep -qE "ims-line${tr_port}.*Registered" && tr_reg=1
+	for t in $(list_all_trunks); do
+		port="${t%%|*}"; rest="${t#*|}"
+		phone="${rest%%|*}"; rest="${rest#*|}"
+		auth="${rest%%|*}"; t_en="${rest#*|}"
+		reg=0
+		inuse=0
+		state="disabled"
+		if [ "$t_en" = "1" ]; then
+			if [ -z "$auth" ] || [ -z "$phone" ]; then
+				state="no_account"
+			elif [ "$running" = "1" ] && echo "$regs" | grep -qE "ims-line${port}.*Registered"; then
+				reg=1
+				state="idle"
+			elif [ "$running" = "1" ]; then
+				state="unregistered"
+			else
+				state="stopped"
+			fi
+			if [ "$running" = "1" ] && [ -n "$port" ] && echo "$chans" | grep -qE "^PJSIP/ims-line${port}-"; then
+				inuse=1
+				state="inuse"
+			fi
+		fi
 		json_add_object
-		json_add_boolean "enabled" "$tr_en"
-		json_add_string "port" "$tr_port"
-		json_add_string "phone" "$tr_phone"
-		json_add_string "ring_ext" "$tr_ring"
-		json_add_boolean "registered" "$tr_reg"
+		json_add_string "port" "$port"
+		json_add_string "endpoint" "ims-line${port}"
+		json_add_string "phone" "$phone"
+		json_add_boolean "enabled" "$t_en"
+		json_add_boolean "registered" "$reg"
+		json_add_boolean "inuse" "$inuse"
+		json_add_string "state" "$state"
 		json_close_object
 	done
 	json_close_array
 
-	# 内线状态
-	local ex ex_en ex_ext ex_name
+	# 内分机状态(在线/通话中, 与中继分离)
+	local e rest2 ext name dtrunk e_en online inuse contact state
 	json_add_array "extensions"
-	for ex in $(list_all_exts); do
-		ex_en="${ex%%|*}"; rest="${ex#*|}"
-		ex_ext="${rest%%|*}"; ex_name="${rest#*|}"
+	for e in $(list_all_exts); do
+		ext="${e%%|*}"; rest2="${e#*|}"
+		name="${rest2%%|*}"; rest2="${rest2#*|}"
+		dtrunk="${rest2%%|*}"; e_en="${rest2#*|}"
+		online=0
+		inuse=0
+		contact=""
+		state="disabled"
+		if [ "$e_en" = "1" ]; then
+			if [ "$running" = "1" ] && [ -n "$ext" ]; then
+				contact="$(echo "$contacts" | grep -E "[[:space:]]${ext}/sip:" | head -1 | sed 's/.*@\([^ ;]*\).*/\1/')"
+				[ -n "$contact" ] && online=1
+				if echo "$chans" | grep -qE "^PJSIP/${ext}-"; then
+					inuse=1
+				fi
+			fi
+			if [ "$inuse" = "1" ]; then
+				state="inuse"
+			elif [ "$online" = "1" ]; then
+				state="idle"
+			else
+				state="offline"
+			fi
+		fi
 		json_add_object
-		json_add_boolean "enabled" "$ex_en"
-		json_add_string "ext" "$ex_ext"
-		json_add_string "name" "$ex_name"
+		json_add_string "ext" "$ext"
+		json_add_string "name" "$name"
+		json_add_string "trunk" "$dtrunk"
+		json_add_boolean "enabled" "$e_en"
+		json_add_boolean "online" "$online"
+		json_add_boolean "inuse" "$inuse"
+		json_add_string "state" "$state"
+		[ -n "$contact" ] && json_add_string "contact" "$contact"
 		json_close_object
 	done
 	json_close_array
@@ -555,10 +964,11 @@ srv_status() {
 start() {
 	. /usr/share/libubox/jshn.sh
 	ensure_dirs
-	# VLAN 子接口必须无条件确保（与 asterisk 是否已运行无关）：
-	# 否则用户勾选 IMS 中继后，若 asterisk 已在运行，restart 会因 early-return 跳过 ensure_vlan，
+	# VLAN 子接口必须无条件确保(与 asterisk 是否已运行无关): 避免 restart 时 early-return 跳过 ensure_vlan,
 	# 导致 pon.<vlan> + voip DHCP 接口不生成、页面看不到 VLAN WAN 连接。
 	ensure_vlan
+	# 外网注册防火墙放行(开关开启时放行公网 SIP/RTP, 关闭时移除)
+	ensure_remote_firewall
 	json_init
 	if [ ! -x "$ASTERISK" ]; then
 		json_add_boolean "ok" 0
@@ -575,7 +985,7 @@ start() {
 		return 0
 	fi
 	gen_config >/dev/null 2>&1
-	asterisk >/tmp/voice.log 2>&1
+	asterisk -vvvvv >/tmp/voice.log 2>&1
 	sleep 2
 	pid="$(asterisk_pid)"
 	if [ -n "$pid" ]; then

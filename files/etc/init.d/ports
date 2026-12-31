@@ -11,6 +11,7 @@ extra_command "pon_apply" "Apply PON mode via zte-pon-mgr"
 extra_command "gen_olt" "Generate OLT trunk passthrough config only"
 extra_command "olt_apply" "Apply OLT trunk passthrough via zte-pon-mgr"
 extra_command "gen_lan_vlans" "Generate LAN multi-VLAN (dhcp/pppoe) config only"
+extra_command "apply_profile" "一键切换运营商预设(上网+语音+ITV 通道)"
 
 LAN=""
 
@@ -377,6 +378,108 @@ _probe_vlan() {
 	[ "$en" = "1" ] && has_vlan=1
 }
 
+# ---------- ITV 业务 VLAN (路由模式, DHCP, 不抢默认路由) ----------
+gen_itv() {
+	local vlan
+	config_get vlan itv vlan_id ''
+	[ -n "$vlan" ] || return 0
+	uci -q delete network.itv_dev
+	uci -q set network.itv_dev=device
+	uci -q set network.itv_dev.type='8021q'
+	uci -q set network.itv_dev.ifname='pon'
+	uci -q set network.itv_dev.vid="$vlan"
+	uci -q set network.itv_dev.name="pon.$vlan"
+	uci -q delete network.itv
+	uci -q set network.itv=interface
+	uci -q set network.itv.device="pon.$vlan"
+	uci -q set network.itv.proto='dhcp'
+	uci -q set network.itv.defaultroute='0'
+	uci -q set network.itv.peerdns='0'
+	uci -q set network.itv.metric='30'
+	uci -q commit network
+}
+
+# ---------- 运营商预设(一键切换 上网+语音+ITV 通道) ----------
+# config operator 段字段:
+#   name(标识) label(显示名)
+#   wan_vlan(上网VLAN) wan_proto wan_user(宽带账号) wan_pass(宽带密码)
+#   voice_vlan(语音VLAN) phone(外线固话号) auth_user(IMS 鉴权账号) realm proxy port
+#   itv_vlan(ITV VLAN) mgmt_vlan(网管) multicast_vlan(组播, 预留记录)
+# apply_profile <name> 读取对应段写入 ports.pon + ports.itv + voice.ims + 外线账号, 再应用网络 + 重启语音
+PROFILE_FOUND=0
+_profile_read() {
+	[ "$PROFILE_FOUND" = "1" ] && return 0
+	local cfg="$1" want="$2" nm
+	config_get nm "$cfg" name ''
+	[ "$nm" = "$want" ] || return 0
+	config_get PROFILE_WAN_VLAN "$cfg" wan_vlan ''
+	config_get PROFILE_WAN_PROTO "$cfg" wan_proto 'pppoe'
+	config_get PROFILE_WAN_USER "$cfg" wan_user ''
+	config_get PROFILE_WAN_PASS "$cfg" wan_pass ''
+	config_get PROFILE_VOICE_VLAN "$cfg" voice_vlan ''
+	config_get PROFILE_PHONE "$cfg" phone ''
+	config_get PROFILE_AUTH_USER "$cfg" auth_user ''
+	config_get PROFILE_REALM "$cfg" realm ''
+	config_get PROFILE_PROXY "$cfg" proxy ''
+	config_get PROFILE_PORT "$cfg" port '5060'
+	config_get PROFILE_ITV_VLAN "$cfg" itv_vlan ''
+	PROFILE_FOUND=1
+}
+
+# 找第一个外线(trunk)的 section 名, 用于切换运营商时写外线账号
+FIRST_TRUNK=""
+_first_trunk_cb() {
+	[ -n "$FIRST_TRUNK" ] && return 0
+	FIRST_TRUNK="$1"
+}
+
+apply_profile() {
+	local op="$1"
+	. /usr/share/libubox/jshn.sh
+	json_init
+	[ -n "$op" ] || { json_add_boolean "ok" 0; json_add_string "error" "缺少运营商名"; json_dump; return 1; }
+	config_load ports
+	PROFILE_FOUND=0
+	PROFILE_WAN_VLAN=""; PROFILE_WAN_PROTO=""; PROFILE_WAN_USER=""; PROFILE_WAN_PASS=""
+	PROFILE_VOICE_VLAN=""; PROFILE_PHONE=""; PROFILE_AUTH_USER=""; PROFILE_REALM=""; PROFILE_PROXY=""; PROFILE_PORT=""; PROFILE_ITV_VLAN=""
+	config_foreach _profile_read operator "$op"
+	if [ "$PROFILE_FOUND" != "1" ]; then
+		json_add_boolean "ok" 0
+		json_add_string "error" "未找到运营商预设: $op"
+		json_dump
+		return 1
+	fi
+	# 写上网(WAN): 宽带 VLAN + 账号密码
+	[ -n "$PROFILE_WAN_VLAN" ] && uci -q set ports.pon.vlan_id="$PROFILE_WAN_VLAN"
+	[ -n "$PROFILE_WAN_PROTO" ] && uci -q set ports.pon.proto="$PROFILE_WAN_PROTO"
+	uci -q set ports.pon.username="$PROFILE_WAN_USER"
+	uci -q set ports.pon.password="$PROFILE_WAN_PASS"
+	# 写 ITV VLAN
+	[ -n "$PROFILE_ITV_VLAN" ] && uci -q set ports.itv.vlan_id="$PROFILE_ITV_VLAN"
+	uci -q commit ports
+	# 写语音(IMS): VLAN + realm/proxy/port + 外线账号(第一个 trunk)
+	[ -n "$PROFILE_VOICE_VLAN" ] && uci -q set voice.ims.vlan="$PROFILE_VOICE_VLAN"
+	[ -n "$PROFILE_REALM" ] && uci -q set voice.ims.realm="$PROFILE_REALM"
+	[ -n "$PROFILE_PROXY" ] && uci -q set voice.ims.proxy="$PROFILE_PROXY"
+	[ -n "$PROFILE_PORT" ] && uci -q set voice.ims.port="$PROFILE_PORT"
+	# 外线固话号/鉴权账号写入第一个外线(trunk), 保证切换运营商后呼出/注册账号同步
+	FIRST_TRUNK=""
+	config_load voice
+	config_foreach _first_trunk_cb trunk
+	if [ -n "$FIRST_TRUNK" ]; then
+		[ -n "$PROFILE_PHONE" ] && uci -q set voice."$FIRST_TRUNK".phone="$PROFILE_PHONE"
+		[ -n "$PROFILE_AUTH_USER" ] && uci -q set voice."$FIRST_TRUNK".auth_user="$PROFILE_AUTH_USER"
+	fi
+	uci -q commit voice
+	# 应用: 网络(pon 子接口 + PPPoE + ITV) + 语音(VLAN + Asterisk 重启)
+	apply >/dev/null 2>&1
+	[ -x /etc/init.d/voice ] && /etc/init.d/voice restart >/dev/null 2>&1
+	json_add_boolean "ok" 1
+	json_add_string "message" "已切换到运营商预设: $op (上网/语音/ITV)"
+	json_dump
+	return 0
+}
+
 # ---------- 汇总 ----------
 gen_network() {
 	gen_ports
@@ -384,6 +487,7 @@ gen_network() {
 	gen_wans
 	gen_olt
 	gen_lan_vlans
+	gen_itv
 	gen_firewall_zone
 	. /usr/share/libubox/jshn.sh
 	json_init

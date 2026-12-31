@@ -14,6 +14,7 @@ return view.extend({
 	load() {
 		return Promise.all([
 			uci.load('voice'),
+			uci.load('ports').catch(function () {}),
 			L.resolveDefault(fs.exec_direct(this._svc, ['srv_status'], 'json'), {})
 		]);
 	},
@@ -114,23 +115,27 @@ return view.extend({
 		return '服务未运行';
 	},
 
-	// 注册横幅：醒目标示「注册成功 / 失败」
+	// 注册横幅：醒目标示「中继启用状态 + 每条外线 LIN 注册结果」
 	_regBanner(st) {
+		var trunkOn = !!st.trunk_enabled;
 		var state = st.trunk_state || 'stopped';
-		var conf = {
-			'disabled':     { t: '中继未启用', s: '未开启 IMS 中继，仅内部分机可互打', c: GR },
-			'stopped':      { t: '服务未运行', s: '语音服务未启动，暂无法注册', c: GR },
-			'registered':   { t: '注册成功', s: '已成功注册到运营商 IMS 网络', c: G },
-			'unregistered': { t: '注册失败', s: '未能注册到运营商，请检查账号密码与网络连通', c: R }
-		};
-		var c = conf[state] || { t: state, s: '', c: GR };
-		var html = '<div style="border-left:4px solid ' + c.c + ';background:' + this._bg(c.c)
+		var title, sub, c;
+		if (!trunkOn) {
+			title = '中继未启用'; sub = '开启 IMS 中继后，外线才会向运营商注册'; c = GR;
+		} else if (state == 'registered') {
+			title = '中继已启用 · 注册成功'; sub = '已成功注册到运营商 IMS 网络'; c = G;
+		} else if (state == 'unregistered') {
+			title = '中继已启用 · 注册失败'; sub = '请检查鉴权账号密码与网络连通'; c = R;
+		} else {
+			title = '中继已启用'; sub = '语音服务未运行，暂未注册'; c = O;
+		}
+		var html = '<div style="border-left:4px solid ' + c + ';background:' + this._bg(c)
 			+ ';border-radius:8px;padding:14px 16px;margin-bottom:12px">'
 			+ '<div style="display:flex;align-items:center;gap:12px">'
-			+ this._dot(c.c, 14)
+			+ this._dot(c, 14)
 			+ '<div>'
-			+ '<div style="font-size:17px;font-weight:700;color:' + c.c + '">' + c.t + '</div>'
-			+ '<div style="font-size:12px;color:#888;margin-top:2px">' + c.s + '</div>'
+			+ '<div style="font-size:17px;font-weight:700;color:' + c + '">' + title + '</div>'
+			+ '<div style="font-size:12px;color:#888;margin-top:2px">' + sub + '</div>'
 			+ '</div></div>';
 
 		var ts = st.trunks || [];
@@ -141,11 +146,12 @@ return view.extend({
 			for (var j = 0; j < en.length; j++) {
 				var t = en[j];
 				var ok = t.registered;
-				html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px">'
-					+ this._dot(ok ? G : R)
-					+ '<span style="color:#888">端口' + this._esc(t.port) + '</span>'
+				html += '<div style="display:flex;align-items:center;gap:10px;padding:6px 0;font-size:13px">'
+					+ this._dot(ok ? G : R, 12)
+					+ '<span style="background:#2563eb;color:#fff;border-radius:4px;padding:1px 9px;'
+					+ 'font-size:12px;font-weight:700;line-height:18px">LIN' + this._esc(t.port) + '</span>'
 					+ '<span style="color:#222;font-weight:600">' + this._esc(t.phone) + '</span>'
-					+ '<span style="margin-left:auto;color:' + (ok ? G : R) + ';font-weight:600">'
+					+ '<span style="margin-left:auto;color:' + (ok ? G : R) + ';font-weight:700">'
 					+ (ok ? '已注册' : '未注册') + '</span></div>';
 			}
 			html += '</div>';
@@ -221,11 +227,13 @@ return view.extend({
 		html += this._statRow(st.fxs_driver ? G : GR, 'FXS 原生口', fxsHtml);
 		html += '</div>';
 
-		html += '<div style="margin-top:12px;display:flex;gap:8px">'
-			+ '<button class="cbi-button cbi-button-action important" data-action="restart">重启服务</button>'
-			+ '<button class="cbi-button cbi-button-action" data-action="start">启动</button>'
-			+ '<button class="cbi-button cbi-button-reset" data-action="stop">停止</button>'
-			+ '</div>';
+		html += '<div style="margin-top:12px;display:flex;gap:8px">';
+		if (run)
+			html += '<button class="cbi-button cbi-button-action important" data-action="restart">重启服务</button>'
+				+ '<button class="cbi-button cbi-button-reset" data-action="stop">停止服务</button>';
+		else
+			html += '<button class="cbi-button cbi-button-action important" data-action="start">启动服务</button>';
+		html += '</div>';
 		return html;
 	},
 
@@ -301,10 +309,43 @@ return view.extend({
 		}
 	},
 
+	// 运营商预设联动：选择运营商后自动填充 IMS 的 VLAN/归属域/SBC/端口（预设为空则清空，留手动填写）
+	_bindOpSelect(opData) {
+		var sel = document.getElementById('cbid.voice.ims.op');
+		if (!sel) return;
+		var setVal = function (fid, val) {
+			var el = document.getElementById('cbid.voice.ims.' + fid);
+			if (el) el.value = (val == null || val === '') ? '' : val;
+		};
+		sel.addEventListener('change', function () {
+			var d = opData[sel.value];
+			if (d) {
+				setVal('vlan', d.voice_vlan);
+				setVal('realm', d.realm);
+				setVal('proxy', d.proxy);
+				setVal('port', d.port);
+			} else {
+				setVal('vlan', '');
+				setVal('realm', '');
+				setVal('proxy', '');
+				setVal('port', '');
+			}
+		});
+	},
+
 	render(data) {
 		var st = data[1] || {};
 		this._st = st;
 		var m = new form.Map('voice', '语音服务器');
+
+		// 运营商预设数据（来自 /etc/config/ports 的 operator 段）
+		var opData = {};
+		try {
+			var opSecs = uci.sections('ports', 'operator') || [];
+			for (var i = 0; i < opSecs.length; i++) {
+				if (opSecs[i]['name']) opData[opSecs[i]['name']] = opSecs[i];
+			}
+		} catch (e) {}
 
 		// 全局
 		var s = m.section(form.NamedSection, 'voice', 'voice', '全局配置');
@@ -319,22 +360,45 @@ return view.extend({
 		o.datatype = 'string';
 		o.default = '0.0.0.0';
 
+		// 外网注册(NAT 穿透)：让内线分机可以从公网注册进来
+		o = s.option(form.Flag, 'remote_enabled', '外网注册');
+		o.description = '开启后允许公网分机注册到本机（自动放行 UDP 5060 + 10000-20000 入站，并按内/外网自动切换信令与媒体地址）';
+		o = s.option(form.Value, 'external_addr', '公网地址');
+		o.datatype = 'string';
+		o.placeholder = '留空自动取 WAN 地址，或填 DDNS 域名 / 公网 IP';
+		o.description = '公网分机拨入用的地址。运营商给了私网 WAN IP 时，需填 DDNS 域名并在上游路由器做端口映射';
+		o = s.option(form.Value, 'local_net', '内网网段');
+		o.datatype = 'string';
+		o.placeholder = '192.168.0.0/16,10.0.0.0/8,172.16.0.0/12';
+		o.description = '逗号分隔的内网网段（CIDR）。源地址在此网段内的分机按内网处理，其余按外网处理';
+
 		// IMS 全局
 		var im = m.section(form.NamedSection, 'ims', 'ims', '运营商 IMS 设置');
 		var io;
 		io = im.option(form.Flag, 'enabled', '启用 IMS 中继');
+
+		// 运营商预设下拉：选择后自动填充下方 VLAN / 归属域 / SBC（预设为空的字段留空，可手动填写）
+		io = im.option(form.ListValue, 'op', '运营商预设');
+		io.value('', '（手动配置）');
+		for (var k in opData)
+			io.value(opData[k]['name'], opData[k]['label'] || opData[k]['name']);
+		io.description = '选择运营商后自动填充下方参数（预设为空请手动填写），保存应用后自动创建语音 VLAN 接口与 SBC 路由';
+
 		io = im.option(form.Value, 'vlan', '语音 VLAN');
 		io.datatype = 'uinteger';
-		io.placeholder = '132';
+		io.placeholder = '43';
 		io = im.option(form.Value, 'realm', '归属域名');
 		io.datatype = 'string';
-		io.placeholder = 'fj.ims.chinaunicom.cn';
+		io.placeholder = 'fj.ctcims.cn';
 		io = im.option(form.Value, 'proxy', 'SBC / Outbound 服务器');
 		io.datatype = 'string';
-		io.placeholder = '172.16.0.17';
+		io.placeholder = '172.31.42.1';
 		io = im.option(form.Value, 'port', '服务器端口');
 		io.datatype = 'uinteger';
 		io.placeholder = '5060';
+		io = im.option(form.TextValue, 'digit_map', '数图');
+		io.rows = 5;
+		io.description = '呼出拨号规则（digit map），多个模式用 | 分隔，x=0-9，T=超时。匹配方式：最大匹配（最长匹配优先）';
 
 		// 外线（默认 1 路，可手动增删）
 		var trk = m.section(form.GridSection, 'trunk', '外线');
@@ -364,9 +428,14 @@ return view.extend({
 			if (value) uci.set('voice', section_id, 'password', value);
 		};
 
-		o = trk.option(form.Value, 'ring_ext', '呼入分机');
-		o.datatype = 'uinteger';
-		o.placeholder = '601';
+		o = trk.option(form.ListValue, 'ring_ext', '呼入分机');
+		o.value('', '（默认：第一个启用内线）');
+		var extSecs = uci.sections('voice', 'extension') || [];
+		for (var e = 0; e < extSecs.length; e++) {
+			var eno = extSecs[e]['extension'];
+			if (eno)
+				o.value(eno, eno + (extSecs[e]['name'] ? '（' + extSecs[e]['name'] + '）' : ''));
+		}
 
 		// 内线（可增删，数量不限）
 		var ext = m.section(form.GridSection, 'extension', '内部分机');
@@ -394,6 +463,7 @@ return view.extend({
 		return m.render().then(L.bind(function (mapEl) {
 			this._addPassToggles(mapEl);
 			this._fixAuthColumn(mapEl);
+			this._bindOpSelect(opData);
 			var statusBox = E('div', {
 				'id': 'voice-status',
 				'click': L.bind(this._onStatusClick, this)

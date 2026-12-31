@@ -112,6 +112,53 @@ return view.extend({
 		]);
 	},
 
+	// 运营商预设一键切换卡片
+	_opProfileCard() {
+		var self = this;
+		var ops = [];
+		try {
+			var secs = uci.sections('ports', 'operator') || [];
+			for (var i = 0; i < secs.length; i++) {
+				var key = secs[i]['name'];
+				var label = secs[i]['label'] || key;
+				if (key) ops.push({ key: key, label: label });
+			}
+		} catch (e) {}
+
+		var sel = E('select', { 'class': 'cbi-input-select', 'id': 'ports-op-profile' });
+		for (var k = 0; k < ops.length; k++)
+			sel.appendChild(E('option', { 'value': ops[k].key }, ops[k].label));
+
+		var btn = E('button', {
+			'class': 'cbi-button cbi-button-action important',
+			'type': 'button',
+			'click': function (ev) {
+				ev.preventDefault();
+				var el = document.getElementById('ports-op-profile');
+				var op = el ? el.value : '';
+				if (!op) { ui.addTimeLimitedNotification(null, E('p', '请先选择运营商'), 3000, 'error'); return; }
+				btn.setAttribute('disabled', 'true');
+				fs.exec_direct(self._svc, ['apply_profile', op], 'json')
+					.then(function (res) {
+						var r = res || {};
+						ui.addTimeLimitedNotification(null, E('p', r.error || r.message || '已切换'), 3000, (r.ok === false) ? 'error' : 'info');
+						return self._refreshStatus();
+					})
+					.catch(function (err) { ui.addTimeLimitedNotification(null, E('p', String(err)), 3000, 'error'); })
+					.finally(function () { btn.removeAttribute('disabled'); });
+			}
+		}, '一键切换运营商');
+
+		return E('div', { 'class': 'cbi-section' }, [
+			E('h3', {}, '运营商预设'),
+			E('div', { 'class': 'cbi-value' }, [
+				E('label', { 'class': 'cbi-value-title' }, '一键切换'),
+				E('div', { 'class': 'cbi-value-field' }, [sel, ' ', btn])
+			]),
+			E('div', { 'class': 'cbi-value-description' }, '选择运营商后自动写入：上网 VLAN + 宽带账号密码、语音 VLAN + IMS 参数、ITV VLAN，并重载网络 + 重启语音服务。预设数据在下方「运营商预设」表格里维护。')
+		]);
+	},
+
 	render(data) {
 		var st = data[1] || {};
 		var m = new form.Map('ports', '接口管理', '统一配置物理端口角色（LAN/WAN）、PON 光口的 VLAN 与路由/桥接模式、以及多 WAN 上行。');
@@ -162,6 +209,60 @@ return view.extend({
 		o.datatype = 'ip4addr';
 		o = s.option(form.Value, 'gateway', '静态网关');
 		o.datatype = 'ip4addr';
+
+		// ---------- ITV ----------
+		s = m.section(form.NamedSection, 'itv', 'itv', 'ITV 业务 VLAN');
+		o = s.option(form.Value, 'vlan_id', 'ITV VLAN', 'ITV 走路由模式（DHCP，不抢默认路由）。留空则不生成 ITV 接口。');
+		o.datatype = 'range(1,4094)';
+		o.placeholder = '45';
+
+		// ---------- 运营商预设 ----------
+		s = m.section(form.GridSection, 'operator', '运营商预设', '预设各运营商的上网/语音/ITV 通道参数，配合顶部「一键切换」使用。标识(name)须唯一。');
+		s.anonymous = true;
+		s.addremove = true;
+		o = s.option(form.Value, 'name', '标识');
+		o.datatype = 'string';
+		o.placeholder = 'telecom';
+		o = s.option(form.Value, 'label', '显示名');
+		o.datatype = 'string';
+		o.placeholder = '电信';
+		o = s.option(form.Value, 'wan_vlan', '上网 VLAN');
+		o.datatype = 'range(1,4094)';
+		o.placeholder = '41';
+		o = s.option(form.ListValue, 'wan_proto', '上网协议');
+		o.value('pppoe', 'PPPoE');
+		o.value('dhcp', 'DHCP');
+		o.value('static', '静态 IP');
+		o.default = 'pppoe';
+		o = s.option(form.Value, 'wan_user', '宽带账号');
+		o.datatype = 'string';
+		o = s.option(form.Value, 'wan_pass', '宽带密码');
+		o.datatype = 'string';
+		o = s.option(form.Value, 'voice_vlan', '语音 VLAN');
+		o.datatype = 'range(1,4094)';
+		o.placeholder = '43';
+		o = s.option(form.Value, 'phone', '外线固话号');
+		o.datatype = 'string';
+		o.placeholder = '+86xxxxxxxxxxx';
+		o = s.option(form.Value, 'auth_user', 'IMS 鉴权账号');
+		o.datatype = 'string';
+		o.placeholder = 'xxx@ims.xxx.com';
+		o = s.option(form.Value, 'realm', 'IMS 归属域');
+		o.datatype = 'string';
+		o.placeholder = 'xx.ims.chinaunicom.cn';
+		o = s.option(form.Value, 'proxy', 'IMS SBC 地址');
+		o.datatype = 'string';
+		o.placeholder = '172.16.0.17';
+		o = s.option(form.Value, 'port', 'IMS 端口');
+		o.datatype = 'range(1,65535)';
+		o.placeholder = '5060';
+		o = s.option(form.Value, 'itv_vlan', 'ITV VLAN');
+		o.datatype = 'range(1,4094)';
+		o.placeholder = '45';
+		o = s.option(form.Value, 'mgmt_vlan', '网管 VLAN');
+		o.datatype = 'range(1,4094)';
+		o = s.option(form.Value, 'multicast_vlan', '组播 VLAN');
+		o.datatype = 'range(1,4094)';
 
 		// ---------- 多 WAN ----------
 		s = m.section(form.GridSection, 'wan', '多 WAN（额外上行）', '把某个 LAN 口或 VLAN 子接口作为额外 WAN 上行，配合流控面板实现主备/负载均衡/分流。');
@@ -244,6 +345,7 @@ return view.extend({
 		return m.render().then(L.bind(function (mapEl) {
 			return E('div', {}, [
 				this._statusCard(st),
+				this._opProfileCard(),
 				mapEl
 			]);
 		}, this));
