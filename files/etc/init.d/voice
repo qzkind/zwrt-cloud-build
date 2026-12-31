@@ -396,7 +396,7 @@ EOF
 #   中继不可用(CHANUNAVAIL)/拥塞(CONGESTION) 时跳下一条, 全部失败播忙音
 emit_outbound() {
 	[ -n "$TRUNK_LIST" ] || return 0
-	local trunks trunk n i
+	local trunks trunk n i next
 	trunks="$(echo "$TRUNK_LIST" | tr ':' ' ')"
 	n=0
 	for trunk in $trunks; do n=$((n+1)); done
@@ -416,34 +416,24 @@ exten => s,1,NoOp(出局: 被叫=${ARG1} 指定中继=${ARG2})
  same => n,Goto(norm-ok)
  same => n(strip0086),Set(DIALEDNUM=${DIALEDNUM:4})
  same => n(norm-ok),GotoIf($["${FORCE_TRUNK}" != ""]?force-dial)
-; 系统分配: 顺序尝试中继池, 中继不可用/拥塞则跳下一条
+; 系统分配: 优先空闲中继(另一路正在通话则跳过), 失败(不可用/拥塞/占线)自动跳下一条
 EOF
 	i=1
 	for trunk in $trunks; do
-		if [ "$i" -eq 1 ]; then
-			cat <<EOF
+		if [ "$i" -lt "$n" ]; then next="trk$((i+1))"; else next="allbusy"; fi
+		cat <<EOF
+ same => n(trk${i}),GotoIf(\$["\${GLOBAL(TRUNK_BUSY_${i})}" = ""]?trk${i}free)
+ same => n,GotoIf(\$[ \${GLOBAL(TRUNK_BUSY_${i})} > 0 & \${EPOCH} - \${GLOBAL(TRUNK_BUSY_${i})} < 7200 ]?${next})
+ same => n(trk${i}free),Set(GLOBAL(TRUNK_BUSY_${i})=\${EPOCH})
  same => n,Dial(PJSIP/\${DIALEDNUM}@${trunk},60,trR)
-EOF
-		else
-			cat <<EOF
- same => n(trk${i}),Dial(PJSIP/\${DIALEDNUM}@${trunk},60,trR)
-EOF
-		fi
-		if [ "$i" -lt "$n" ]; then
-			cat <<EOF
- same => n,GotoIf(\$[\${DIALSTATUS} = "CHANUNAVAIL" | \${DIALSTATUS} = "CONGESTION"]?trk$((i+1)))
+ same => n,Set(GLOBAL(TRUNK_BUSY_${i})=0)
+ same => n,GotoIf(\$[\${DIALSTATUS} = "CHANUNAVAIL" | \${DIALSTATUS} = "CONGESTION" | \${DIALSTATUS} = "BUSY"]?${next})
  same => n,Hangup()
 EOF
-		else
-			cat <<EOF
- same => n,GotoIf(\$[\${DIALSTATUS} = "CHANUNAVAIL" | \${DIALSTATUS} = "CONGESTION"]?allbusy)
- same => n,Hangup()
-EOF
-		fi
 		i=$((i+1))
 	done
 	cat <<'EOF'
-; 全部中继失败: 播忙音后挂断
+; 全部中继均不可用/占线: 播忙音后挂断
  same => n(allbusy),Congestion(3)
  same => n,Hangup()
 ; 直联外线(指定中继): 直接拨, 不轮询
