@@ -1,7 +1,7 @@
 # ZWRT 云编译仓库 —— G100 恢复 SFP 光电 Combo 口
 
 这是给 **中兴 ZXHN G100（ZX279132，vid=75，HW V1.0）** 的一键 GitHub Actions 云编译仓库，
-用于在官方 `fxfall/ZWRT`（next 分支）代码基础上编译 **`zte_g100` 专属固件**，
+用于在官方 `fxfall/ZWRT`（master 分支）代码基础上编译 **`zte_g100` 专属固件**，
 把被刷成 G7615 profile 而失效的 **lan5 SFP 口（10G/2.5G/1G）** 恢复回来。
 
 ## 背景（为什么需要这个固件）
