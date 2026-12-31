@@ -6,6 +6,7 @@ on:
     paths:
       - 'configs/**'
       - 'patches/**'
+      - 'patches-nnp/**'
       - 'files/**'
   workflow_dispatch:
     inputs:
@@ -93,6 +94,18 @@ jobs:
           cp patches/*.patch zwrt/target/linux/zte/patches-7.3/ || true
           echo "=== patches-7.3 末尾相关补丁 ==="
           ls zwrt/target/linux/zte/patches-7.3/ | grep -E "^(723|728|733|734|741|750|751)" || true
+
+      # 上游已把 ZTE 网卡驱动从内核树 drivers/net/ethernet/zte/ 重构为
+      # package/kernel/nnp/（out-of-tree 模块）。patches-7.3 只作用于内核树、
+      # 改不到 package 源码，故 751 补丁在此单独 patch。751 补全 10GBASE-R
+      # XPCS PMA power-up（LPOWER 释放后等待 PSEQ Power-Good + 设置 SPEED_SEL）。
+      - name: Patch NNP XMAC driver (10GBASE-R PSEQ + SPEED_SEL)
+        run: |
+          cd zwrt
+          for p in ../patches-nnp/*.patch; do
+            echo "=== applying $p ==="
+            patch -p1 < "$p"
+          done
 
       # files/ 目录在打补丁之后覆盖进内核树，patches-7.3/ 改不到它，
       # 故直接覆盖上游 G100 DTS。lan5 光电 Combo 口按 lan5_mode 二选一：

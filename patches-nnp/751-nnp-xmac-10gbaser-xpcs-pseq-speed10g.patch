@@ -1,0 +1,68 @@
+From: WorkBuddy <dev@zte-openwrt.local>
+Subject: [PATCH] net: nnp: complete 10GBASE-R XPCS PMA power-up on ZX279132 G100
+
+ZXHN G100 (ZX279132) LAN5 SFP+ 10GBASE-R link fails to establish PCS
+sync: Uni-SerDes Lane1 CDR locks (status 0x5, ZX279132_UNI_SERDES_READY)
+and the RX word gives block lock, but the XPCS1 10GBASE-R PMA never
+finishes power-up, so NPPT_GLB_LINK_STATUS (0x84) BIT(1) stays 0 and
+XMAC1 reports link down.
+
+nnp_xpcs_10gbaser_setup() stops right after the LPOWER cycle. It misses
+the two steps that the correctly-linking 2500BASE-X / 1000BASE-X quirks
+both perform:
+
+1. wait for VR_XS_PCS_DIG_STS (3.0x8010) PSEQ_STATE == Power-Good (4),
+   which is DW XPCS "chapter 6" mode-switch step 1 and is required after
+   deasserting LPOWER for the PMA to finish power-up;
+2. set PMAPMD SPEED_SEL (BIT(13)) so the PMA trains at 10.3125G instead
+   of the 2.5G/1G default (the sub-10G quirks clear this exact bit).
+
+Add both after the LPOWER cycle. The ZX279132 bypass-shortcut branch is
+preserved unchanged.
+
+Signed-off-by: WorkBuddy <dev@zte-openwrt.local>
+---
+--- a/package/kernel/nnp/src/nnp_xmac.c
++++ b/package/kernel/nnp/src/nnp_xmac.c
+@@ -358,5 +358,5 @@ static int nnp_xpcs_10gbaser_setup(struct nnp_priv *priv)
+-	int ctrl, ret;
++	int ctrl, val, ret;
+ 
+ 	ret = nnp_xpcs_wait_reset(priv);
+ 	if (ret)
+ 		return ret;
+@@ -408,6 +408,34 @@ static int nnp_xpcs_10gbaser_setup(struct nnp_priv *priv)
+ 			      (u16)(ctrl & ~MDIO_CTRL1_LPOWER));
+ 	if (ret)
+ 		return ret;
++
++	/*
++	 * Wait for XPCS PSEQ_STATE == Power-Good (4) after deasserting
++	 * LPOWER (DW XPCS chapter 6 mode-switch step 1, mirrored by the
++	 * 2500BASE-X / 1000BASE-X quirks). Without this the 10GBASE-R PMA
++	 * never finishes power-up and NPPT_GLB_LINK_STATUS (0x84) BIT(1)
++	 * stays 0.
++	 */
++	(void)read_poll_timeout(nnp_xpcs_read, val,
++			  val < 0 ||
++			  FIELD_GET(NNP_XPCS_PSEQ_MASK, (u32)val) ==
++			  NNP_XPCS_PSEQ_IDLE,
++			  859, 20000, false, priv, MDIO_MMD_PCS,
++			  NNP_XPCS_VR_XS_PCS_DIG_STS);
++	if (val < 0)
++		return val;
++
++	/*
++	 * Select the 10G line rate. The sub-10G quirks clear PMAPMD
++	 * SPEED_SEL (BIT(13)); 10GBASE-R must set it so the PMA trains at
++	 * 10.3125G instead of the 2.5G/1G default.
++	 */
++	ret = nnp_xpcs_modify(priv, MDIO_MMD_PMAPMD, MII_BMCR,
++			      NNP_XPCS_SPEED_SEL,
++			      NNP_XPCS_SPEED_SEL);
++	if (ret)
++		return ret;
++
+ 	if (priv->is_zx279132)
+ 		return 0;
+ 	return nnp_xpcs_set_bypass(priv, true);
