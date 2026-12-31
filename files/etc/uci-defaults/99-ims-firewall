@@ -1,0 +1,24 @@
+#!/bin/sh
+# 语音 IMS 入站放行: VLAN43 语音专网 SBC(172.31.x.x, 如 172.31.42.1 / 172.31.46.1) 的 SIP(5060) 与 RTP(10000-20000)
+# 注意: 网段必须能覆盖 SBC 源地址。曾误配置为 172.16.0.0/16(不含 172.31.x.x),
+#       导致入站 INVITE 只有在 conntrack 命中出站流(established)时才放行,
+#       表现为"呼入时好时坏、呼出一次/注册刷新后恢复正常"。
+
+SEC=$(uci -q show firewall | sed -n "s/^firewall\.\([^.=]*\)\.name='Allow-IMS-SIP-RTP'$/\1/p" | head -n1)
+if [ -n "$SEC" ]; then
+	uci set firewall.$SEC.src='wan'
+	uci set firewall.$SEC.src_ip='172.31.0.0/16'
+	uci set firewall.$SEC.proto='udp'
+	uci set firewall.$SEC.dest_port='5060 10000-20000'
+	uci set firewall.$SEC.target='ACCEPT'
+else
+	uci add firewall rule >/dev/null
+	uci set firewall.@rule[-1].name='Allow-IMS-SIP-RTP'
+	uci set firewall.@rule[-1].src='wan'
+	uci set firewall.@rule[-1].src_ip='172.31.0.0/16'
+	uci set firewall.@rule[-1].proto='udp'
+	uci set firewall.@rule[-1].dest_port='5060 10000-20000'
+	uci set firewall.@rule[-1].target='ACCEPT'
+fi
+uci commit firewall
+exit 0
