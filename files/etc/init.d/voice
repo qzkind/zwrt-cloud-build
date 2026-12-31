@@ -508,43 +508,42 @@ exten => _X.,1,Goto(ivr,s,1)
 exten => s,1,Hangup()
 
 [ivr]
-; IVR: 应答 + 提示音 + 收号(拨 0 转总机 / 拨分机直通)
+; IVR: 应答 + 提示音 + 收号
+;   0 或 10 秒未按键 -> 转总机; * -> 返回重听提示音; 601..604 -> 直拨分机
 exten => s,1,Answer()
+ same => n,Goto(ivr,s,menu)
 EOF
 	if [ -n "$IVR_PROMPT" ]; then
 		cat <<EOF
- same => n,Playback(${IVR_PROMPT})
+ same => n(menu),Background(${IVR_PROMPT})
  same => n,WaitExten(10)
- same => n(menu),Playback(${IVR_PROMPT})
- same => n,WaitExten(10)
- same => n,Hangup()
 EOF
 	else
-		# 无提示音文件: 纯收号(呼入者直接按键, 精简版无 Playtones)
+		# 无提示音文件: 纯收号
 		cat <<'EOF'
- same => n,WaitExten(10)
  same => n(menu),WaitExten(10)
- same => n,Hangup()
 EOF
 	fi
+	# WaitExten 超时: 若 t 被触发则经 t 跳转, 未触发则顺序落到 to-op; 两条路都转总机
 	if [ -n "$OPERATOR" ]; then
 		cat <<EOF
-exten => 0,1,Dial(PJSIP/${OPERATOR},30)
- same => n,Goto(ivr,s,menu)
-; 10 秒内未按键: 直接转总机(默认第一个启用分机, 外线 ring_ext 指定则优先)
-exten => t,1,Dial(PJSIP/${OPERATOR},30)
+ same => n(to-op),Dial(PJSIP/${OPERATOR},30)
  same => n,Hangup()
+exten => 0,1,Goto(ivr,s,to-op)
+exten => *,1,Goto(ivr,s,menu)
+exten => t,1,Goto(ivr,s,to-op)
 EOF
 	else
 		cat <<'EOF'
-; 无可用总机分机: 超时直接挂断
-exten => t,1,Hangup()
+ same => n(to-op),Hangup()
+exten => 0,1,Goto(ivr,s,to-op)
+exten => *,1,Goto(ivr,s,menu)
+exten => t,1,Goto(ivr,s,to-op)
 EOF
 	fi
 	config_foreach emit_incoming_ext extension
 	cat <<'EOF'
-exten => i,1,Congestion(3)
- same => n,Goto(ivr,s,menu)
+exten => i,1,Goto(ivr,s,menu)
 EOF
 }
 
