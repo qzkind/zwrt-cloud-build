@@ -133,6 +133,8 @@ direct_media=no
 rtp_symmetric=yes
 force_rport=yes
 rewrite_contact=yes
+; 呼叫转移/咨询转/三方通话目标在 [transfer] context 解析(分机 + 出局)
+set_var=TRANSFER_CONTEXT=transfer
 
 [${ext}-auth]
 type=auth
@@ -282,7 +284,7 @@ emit_peer_ext() {
 	[ -n "$ext" ] || return 0
 	[ "$ext" = "$CUR_EXT" ] && return 0
 	cat <<EOF
-exten => ${ext},1,Dial(PJSIP/${ext},30)
+exten => ${ext},1,Dial(PJSIP/${ext},30,Tt)
  same => n,Hangup()
 EOF
 }
@@ -320,7 +322,7 @@ digitmap_emit() {
 
 # 输出单个内线分机的 context: 内线互打(exact, 优先) + 出局路由(直联外线 or 系统分配)
 emit_ext_context() {
-	local en ext trunk direct force landline mobile plain dm
+	local en ext trunk direct force
 	config_get_bool en "$1" enabled 0
 	[ "$en" = "1" ] || return 0
 	config_get ext "$1" extension
@@ -358,6 +360,12 @@ EOF
 	force=""
 	[ -n "$direct" ] && force=",${direct}"
 
+	emit_outbound_patterns "$force"
+}
+
+# 输出出局号码规则(分机 context 与 [transfer] 共用): $1=直联外线后缀(空则中继池自动选线)
+emit_outbound_patterns() {
+	local force="$1" dm landline mobile plain
 	# 数图(digit map): 配置了则用它生成出局规则(最大匹配), 否则回退硬编码白名单
 	dm=""
 	config_get dm ims digit_map ''
@@ -395,6 +403,28 @@ exten => _1[3-9]XXXXXXXXX,1,Gosub(outbound-trunk,s,1(${mobile}))
 exten => _+X.,1,Gosub(outbound-trunk,s,1(${plain}))
  same => n,Hangup()
 ; 其余号码(如 7 位短号/异常号)一律拒绝, 不出局(防误拨/防环路)
+exten => _X.,1,Congestion(3)
+ same => n,Hangup()
+EOF
+	fi
+}
+
+# 输出 [transfer]: 呼叫转移/咨询转/三方通话 拨出的目标号码解析 context
+#   分机号 → 直拨分机; 其余 → 与分机相同的出局规则(中继池自动选线)
+emit_transfer_context() {
+	local e
+	cat <<'EOF'
+
+[transfer]
+; 呼叫转移/咨询转/三方通话的目标解析: 分机直拨 + 内部出局
+EOF
+	for e in $EXT_LIST; do
+		printf 'exten => %s,1,Dial(PJSIP/%s,30)\n same => n,Hangup()\n' "$e" "$e"
+	done
+	if [ -n "$TRUNK_LIST" ]; then
+		emit_outbound_patterns ""
+	else
+		cat <<'EOF'
 exten => _X.,1,Congestion(3)
  same => n,Hangup()
 EOF
@@ -455,7 +485,7 @@ EOF
 		cat <<EOF
  same => n(trk${i}),GotoIf(\$["\${TRYT${i}}" = "1"]?allbusy)
  same => n,Set(TRYT${i}=1)
- same => n,Dial(PJSIP/\${DIALEDNUM}@${trunk},60,trR)
+ same => n,Dial(PJSIP/\${DIALEDNUM}@${trunk},60,TRr)
  same => n,GotoIf(\$[\${DIALSTATUS} = "ANSWER" | \${DIALSTATUS} = "NOANSWER" | \${DIALSTATUS} = "CANCEL"]?done)
  same => n,Goto(trk${next})
 EOF
@@ -467,7 +497,7 @@ EOF
  same => n,Hangup()
 ; 直联外线(指定中继): 直接拨, 不轮询
  same => n(force-dial),NoOp(直联外线: ${FORCE_TRUNK})
- same => n,Dial(PJSIP/${DIALEDNUM}@${FORCE_TRUNK},60,trR)
+ same => n,Dial(PJSIP/${DIALEDNUM}@${FORCE_TRUNK},60,TRr)
  same => n,Hangup()
 EOF
 }
@@ -507,7 +537,7 @@ emit_incoming_ext() {
 	config_get ext "$1" extension
 	[ -n "$ext" ] || return 0
 	cat <<EOF
-exten => ${ext},1,Dial(PJSIP/${ext},30)
+exten => ${ext},1,Dial(PJSIP/${ext},30,t)
  same => n,Goto(ivr,s,menu)
 EOF
 }
@@ -546,7 +576,7 @@ EOF
 	# WaitExten 超时: 若 t 被触发则经 t 跳转, 未触发则顺序落到 to-op; 两条路都转总机
 	if [ -n "$OPERATOR" ]; then
 		cat <<EOF
- same => n(to-op),Dial(PJSIP/${OPERATOR},30)
+ same => n(to-op),Dial(PJSIP/${OPERATOR},30,t)
  same => n,Hangup()
 exten => 0,1,Goto(ivr,s,to-op)
 exten => *,1,Goto(ivr,s,menu)
@@ -716,6 +746,33 @@ ensure_vlan() {
 # 中继总开关(全局, 供 emit_trunk_pjsip 判断)
 TRUNK_EN=0
 
+# 生成 features.conf: 通话中的盲转 / 咨询转 / 三方通话 DTMF 功能键
+#  时间顺序: 通话中按 *2 → 对方保持 → 拨第三方 →
+#    接通后: 挂机 或 按 *2 = 完成咨询转(两方接通, 自己退出)
+#            按 *3 = 三方通话(保持自己+原被叫+第三方 一起通话)
+#            按 *1 = 取消咨询转, 回到原通话
+#            按 *4 = 在原被叫与第三方之间切换
+#  盲转: 通话中按 # → 拨目标号码(等 5 秒自动拨出) → 原被叫与目标接通, 自己退出
+#  转移目标统一在 [transfer] context 解析(分机号 + 出局号码), 见 emit_transfer_context
+gen_features_conf() {
+	cat > /etc/asterisk/features.conf <<'EOF'
+; 自动生成: /etc/init.d/voice gen_config
+[general]
+transferdigittimeout => 5
+atxfernoanswertimeout => 20
+atxferdropcall => yes
+transferdialattempts => 3
+atxferabort => *1
+atxfercomplete => *2
+atxferthreeway => *3
+atxferswap => *4
+
+[featuremap]
+blindxfer => #
+atxfer => *2
+EOF
+}
+
 # 从 UCI 生成 pjsip.conf + extensions.conf
 gen_config() {
 	. /usr/share/libubox/jshn.sh
@@ -818,14 +875,19 @@ gen_config() {
 		config_foreach emit_ext_context extension
 		# 出局中继池轮询 + 直联外线
 		emit_outbound
+		# 呼叫转移/咨询转/三方通话 目标解析
+		emit_transfer_context
 		# IVR 呼入
 		emit_incoming
 	} > /etc/asterisk/extensions.conf
+
+	gen_features_conf
 
 	# 有运行中的 asterisk 则热重载
 	if [ -S "$ASTCTL" ] && asterisk_pid >/dev/null 2>&1; then
 		asterisk -rx "pjsip reload" >/dev/null 2>&1
 		asterisk -rx "dialplan reload" >/dev/null 2>&1
+		asterisk -rx "module reload features" >/dev/null 2>&1
 	fi
 
 	json_init
