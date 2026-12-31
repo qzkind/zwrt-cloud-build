@@ -352,9 +352,9 @@ EOF
 		digitmap_emit "$dm" "$force"
 	else
 		# 出局号码白名单(含 Asterisk \${EXTEN} 变量, 反斜杠保护避免 shell 展开)
-		landline="+86\${EXTEN:1}${force}"   # 固话 0 开头: 去 0 补 +86
-		mobile="+86\${EXTEN}${force}"        # 手机 1[3-9] 11 位: 补 +86
-		plain="\${EXTEN}${force}"            # 已带 + 的 E.164: 原样
+		landline="\${EXTEN}${force}"         # 固话 0 开头: 原样(IMS 要求不带国家码的国内号)
+		mobile="\${EXTEN}${force}"          # 手机 1[3-9] 11 位: 原样(不带 +86)
+		plain="\${EXTEN}${force}"            # 已带 + 的号码: 原样, outbound-trunk 内去国家码
 		cat <<EOF
 ; 出局: 特殊短号(原样, 不加 +86)
 exten => 110,1,Gosub(outbound-trunk,s,1(110${force}))
@@ -402,14 +402,14 @@ emit_outbound() {
 exten => s,1,NoOp(出局: 被叫=${ARG1} 指定中继=${ARG2})
  same => n,Set(DIALEDNUM=${ARG1})
  same => n,Set(FORCE_TRUNK=${ARG2})
-; 号码规范化(E.164): 已带 + 跳过 / 0 开头固话去 0 补 +86 / 1[3-9] 11 位手机号补 +86 / 短号(110/119/120/122/10000/10086)原样
- same => n,GotoIf($["${DIALEDNUM:0:1}" = "+"]?norm-ok)
- same => n,GotoIf($["${DIALEDNUM:0:1}" = "0"]?landline)
- same => n,GotoIf($[${LEN(${DIALEDNUM})} != 11]?norm-ok)
- same => n,GotoIf($["${DIALEDNUM:0:1}" != "1"]?norm-ok)
- same => n,Set(DIALEDNUM=+86${DIALEDNUM})
+; 号码规范化: 电信 IMS 要求被叫为不带国家码的国内号(手机 11 位 / 固话带 0),
+; 带 +86 或 0086 前缀的自动去国家码; 其余号码原样(短号 110/119/120/122/10000/10086 等不变)
+ same => n,GotoIf($["${DIALEDNUM:0:3}" = "+86"]?strip86)
+ same => n,GotoIf($["${DIALEDNUM:0:4}" = "0086"]?strip0086)
  same => n,Goto(norm-ok)
- same => n(landline),Set(DIALEDNUM=+86${DIALEDNUM:1})
+ same => n(strip86),Set(DIALEDNUM=${DIALEDNUM:3})
+ same => n,Goto(norm-ok)
+ same => n(strip0086),Set(DIALEDNUM=${DIALEDNUM:4})
  same => n(norm-ok),GotoIf($["${FORCE_TRUNK}" != ""]?force-dial)
 ; 系统分配: 顺序尝试中继池, 中继不可用/拥塞则跳下一条
 EOF
@@ -526,13 +526,20 @@ EOF
 		cat <<EOF
 exten => 0,1,Dial(PJSIP/${OPERATOR},30)
  same => n,Goto(ivr,s,menu)
+; 10 秒内未按键: 直接转总机(默认第一个启用分机, 外线 ring_ext 指定则优先)
+exten => t,1,Dial(PJSIP/${OPERATOR},30)
+ same => n,Hangup()
+EOF
+	else
+		cat <<'EOF'
+; 无可用总机分机: 超时直接挂断
+exten => t,1,Hangup()
 EOF
 	fi
 	config_foreach emit_incoming_ext extension
 	cat <<'EOF'
 exten => i,1,Congestion(3)
  same => n,Goto(ivr,s,menu)
-exten => t,1,Goto(ivr,s,menu)
 EOF
 }
 
