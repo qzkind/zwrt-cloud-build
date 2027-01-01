@@ -1,0 +1,22 @@
+{
+	"luci-app-olt": {
+		"description": "Grant access to OLT device management (ZTE/Huawei telnet CLI)",
+		"read": {
+			"uci": [ "olt" ],
+			"file": {
+				"/usr/bin/olt-mgr list": [ "exec" ],
+				"/usr/bin/olt-mgr test *": [ "exec" ],
+				"/usr/bin/olt-mgr uncfg *": [ "exec" ],
+				"/usr/bin/olt-mgr onus * * *": [ "exec" ],
+				"/usr/bin/olt-mgr cmd * *": [ "exec" ]
+			}
+		},
+		"write": {
+			"uci": [ "olt" ],
+			"file": {
+				"/usr/bin/olt-mgr add * * * * * * * * *": [ "exec" ],
+				"/usr/bin/olt-mgr del *": [ "exec" ]
+			}
+		}
+	}
+}

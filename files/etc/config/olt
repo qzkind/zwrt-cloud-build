@@ -1,0 +1,5 @@
+# OLT 设备配置 — 由 LuCI「OLT 管理」页维护
+# 支持厂商:
+#   zte    中兴 ZXAN (variant: c300=C300/C320 系列, c600=C600/C620 系列)
+#   huawei 华为 VRP  (MA5680T / MA5800 系列)
+# 字段: name/vendor/variant/host/port/user/password/slots(中兴GPON槽位列表)/ports(每槽端口数)

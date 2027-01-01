@@ -1,0 +1,13 @@
+{
+	"admin/network/olt": {
+		"title": "OLT 管理",
+		"order": 25,
+		"action": {
+			"type": "view",
+			"path": "olt"
+		},
+		"depends": {
+			"acl": [ "luci-app-olt" ]
+		}
+	}
+}

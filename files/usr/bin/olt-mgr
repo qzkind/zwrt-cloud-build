@@ -1,0 +1,224 @@
+#!/bin/sh
+# olt-mgr — 轻量 OLT 管理(会话引擎: /usr/bin/olt-session.lua + nixio socket)
+# 支持厂商: zte(中兴 ZXAN C300/C320/C600) / huawei(华为 MA5680T/MA5800 VRP)
+# 子命令:
+#   list                                  列出已配置 OLT (JSON)
+#   add <name> <vendor> <variant> <host> <port> <user> <pass> <slots> <ports>
+#   del <idx>                             删除第 idx 个 OLT
+#   test <idx>                            连通性测试 (JSON)
+#   uncfg <idx>                           扫描全部 PON 口未注册 ONU (JSON)
+#   onus <idx> <slot> <port>              查询指定 PON 口 ONU 状态+光功率 (JSON)
+#   cmd <idx> <commands>                  执行原始 CLI 命令(分号分隔) (JSON raw)
+
+OLT_DIR=/tmp/olt-mgr.$$
+mkdir -p "$OLT_DIR" || { printf '{"ok":0,"error":"临时目录创建失败"}\n'; exit 1; }
+
+_jesc() {
+	printf '%s' "$1" | tr -d '\r' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | \
+		awk 'NR>1{printf "\\n"} {printf "%s", $0}'
+}
+
+_err() {
+	printf '{"ok":0,"error":"%s"}\n' "$(_jesc "$1")"
+}
+
+trap 'rm -rf "$OLT_DIR" 2>/dev/null' EXIT INT TERM
+
+# ---------- 读取 OLT 配置 ----------
+_load_cfg() { # idx
+	local idx="$1"
+	uci -q get "olt.@olt[$idx]" >/dev/null 2>&1 || { _err 'OLT 序号不存在'; return 2; }
+	S_VENDOR=$(uci -q get "olt.@olt[$idx].vendor")
+	S_VARIANT=$(uci -q get "olt.@olt[$idx].variant")
+	S_HOST=$(uci -q get "olt.@olt[$idx].host")
+	S_PORT=$(uci -q get "olt.@olt[$idx].port"); [ "$S_PORT" ] || S_PORT=23
+	S_USER=$(uci -q get "olt.@olt[$idx].user")
+	S_PASS=$(uci -q get "olt.@olt[$idx].password")
+	S_SLOTS=$(uci -q get "olt.@olt[$idx].slots")
+	S_PORTS=$(uci -q get "olt.@olt[$idx].ports"); [ "$S_PORTS" ] || S_PORTS=8
+	[ "$S_HOST" ] || { _err 'OLT 未配置 IP 地址'; return 2; }
+	return 0
+}
+
+# 运行 telnet 会话: $1=cmdfile ; 输出 transcript $OLT_DIR/transcript(.N)
+_session() { # cmdfile
+	local err
+	err=$(lua /usr/bin/olt-session.lua "$S_HOST" "$S_PORT" "$S_VENDOR" "$S_USER" "$S_PASS" "$1" "$OLT_DIR/transcript" 2>&1 >/dev/null) && return 0
+	_err "OLT 会话失败: ${err:-未知错误}"
+	return 2
+}
+
+# ---------- 子命令 ----------
+do_list() {
+	local i=0 first=1
+	printf '{"ok":1,"olts":['
+	while uci -q get "olt.@olt[$i]" >/dev/null 2>&1; do
+		[ $first = 1 ] || printf ','
+		printf '{"id":%s,"name":"%s","vendor":"%s","variant":"%s","host":"%s","port":"%s","user":"%s","slots":"%s","ports":"%s"}' \
+			"$i" \
+			"$(_jesc "$(uci -q get olt.@olt[$i].name)")" \
+			"$(_jesc "$(uci -q get olt.@olt[$i].vendor)")" \
+			"$(_jesc "$(uci -q get olt.@olt[$i].variant)")" \
+			"$(_jesc "$(uci -q get olt.@olt[$i].host)")" \
+			"$(_jesc "$(uci -q get olt.@olt[$i].port)")" \
+			"$(_jesc "$(uci -q get olt.@olt[$i].user)")" \
+			"$(_jesc "$(uci -q get olt.@olt[$i].slots)")" \
+			"$(_jesc "$(uci -q get olt.@olt[$i].ports)")"
+		first=0; i=$((i+1))
+	done
+	printf ']}\n'
+}
+
+do_add() { # name vendor variant host port user pass slots ports
+	local name="$1" vendor="$2" variant="$3" host="$4" port="$5" user="$6" pass="$7" slots="$8" ports="$9"
+	[ "$name" ] && [ "$host" ] || { _err '参数不足(需要名称/厂商/IP)'; return; }
+	[ "$port" ] || port=23
+	[ "$vendor" ] || vendor=zte
+	[ "$variant" ] || variant=c300
+	local sid; sid=$(uci add olt olt)
+	uci set "olt.$sid.name=$name"
+	uci set "olt.$sid.vendor=$vendor"
+	uci set "olt.$sid.variant=$variant"
+	uci set "olt.$sid.host=$host"
+	uci set "olt.$sid.port=$port"
+	uci set "olt.$sid.user=$user"
+	uci set "olt.$sid.password=$pass"
+	uci set "olt.$sid.slots=$slots"
+	uci set "olt.$sid.ports=$ports"
+	uci set "olt.$sid.enable=1"
+	uci commit olt
+	printf '{"ok":1,"message":"OLT 已添加"}\n'
+}
+
+do_del() { # idx
+	uci -q get "olt.@olt[$1]" >/dev/null 2>&1 || { _err 'OLT 序号不存在'; return; }
+	uci delete "olt.@olt[$1]"
+	uci commit olt
+	printf '{"ok":1,"message":"OLT 已删除"}\n'
+}
+
+do_test() {
+	_load_cfg "$1" || return 0
+	local cmd='show version'
+	[ "$S_VENDOR" = huawei ] && cmd='display version'
+	: > "$OLT_DIR/cmds"
+	printf '%s\n' "$cmd" >> "$OLT_DIR/cmds"
+	_session "$OLT_DIR/cmds" || return 0
+	local out
+	out=$(tr -d '\r' < "$OLT_DIR/transcript.1" | sed 's/--More--//' | grep -vE '^[[:space:]]*$' | tail -n 8)
+	printf '{"ok":1,"info":"%s"}\n' "$(_jesc "$out")"
+}
+
+# 中兴: 逐 PON 口 uncfg; 华为: display ont autofind all
+do_uncfg() {
+	_load_cfg "$1" || return 0
+	: > "$OLT_DIR/cmds"
+	if [ "$S_VENDOR" = huawei ]; then
+		printf 'display ont autofind all\n' >> "$OLT_DIR/cmds"
+	else
+		local prefix='gpon-olt_1'
+		[ "$S_VARIANT" = c600 ] && prefix='gpon_olt-1'
+		local slot p
+		for slot in $S_SLOTS; do
+			p=1
+			while [ "$p" -le "$S_PORTS" ]; do
+				printf 'show gpon onu uncfg %s/%s/%s\n' "$prefix" "$slot" "$p" >> "$OLT_DIR/cmds"
+				p=$((p+1))
+			done
+		done
+	fi
+	_session "$OLT_DIR/cmds" || return 0
+
+	printf '{"ok":1,"onus":['
+	: > "$OLT_DIR/entries"
+	local j=0 slot p iface
+	if [ "$S_VENDOR" = huawei ]; then
+		tr -d '\r' < "$OLT_DIR/transcript.1" | awk '
+			/Number[ \t]*:/ { n=$NF }
+			/F\/S\/P[ \t]*:/ { f=$NF }
+			/Ont SN[ \t]*:/ { s=$NF; print n, f, s }
+		' > "$OLT_DIR/hw.txt"
+		while read -r num fsp sn; do
+			[ -n "$sn" ] || continue
+			printf '{"port":"%s","onu":"%s","sn":"%s"}\n' \
+				"$(_jesc "$fsp")" "$(_jesc "$num")" "$(_jesc "$sn")" >> "$OLT_DIR/entries"
+		done < "$OLT_DIR/hw.txt"
+	else
+		local prefix='gpon-olt_1'
+		[ "$S_VARIANT" = c600 ] && prefix='gpon_olt-1'
+		for slot in $S_SLOTS; do
+			p=1
+			while [ "$p" -le "$S_PORTS" ]; do
+				j=$((j+1))
+				iface="$prefix/$slot/$p"
+				[ -f "$OLT_DIR/transcript.$j" ] && \
+				tr -d '\r' < "$OLT_DIR/transcript.$j" | grep -E 'gpon[-_]onu[-_]' | \
+				while read -r idx admin st sn extra; do
+					case "$idx" in
+						*gpon*:*[0-9]) ;;
+						*) continue ;;
+					esac
+					[ -n "$sn" ] || continue
+					printf '{"port":"%s","onu":"%s","sn":"%s"}\n' \
+						"$(_jesc "$iface")" "$(_jesc "${idx##*:}")" "$(_jesc "$sn")" >> "$OLT_DIR/entries"
+				done
+				p=$((p+1))
+			done
+		done
+	fi
+	awk 'NR>1{printf ","} {printf "%s", $0}' "$OLT_DIR/entries"
+	printf ']}\n'
+}
+
+do_onus() { # idx slot port
+	local slot="$2" port="$3"
+	[ "$slot" ] && [ "$port" ] || { _err '需要槽位/端口参数'; return 0; }
+	_load_cfg "$1" || return 0
+	: > "$OLT_DIR/cmds"
+	if [ "$S_VENDOR" = huawei ]; then
+		printf 'interface gpon 0/%s\ndisplay ont info summary %s\ndisplay ont optical-info %s all\nquit\n' \
+			"$slot" "$port" "$port" >> "$OLT_DIR/cmds"
+	else
+		local prefix='gpon-olt_1'
+		[ "$S_VARIANT" = c600 ] && prefix='gpon_olt-1'
+		printf 'show gpon onu state %s/%s/%s\nshow pon power onu-rx %s/%s/%s\n' \
+			"$prefix" "$slot" "$port" "$prefix" "$slot" "$port" >> "$OLT_DIR/cmds"
+	fi
+	_session "$OLT_DIR/cmds" || return 0
+	local state_txt rx_txt
+	state_txt=$(tr -d '\r' < "$OLT_DIR/transcript.1" 2>/dev/null | sed 's/--More--//')
+	rx_txt=$(tr -d '\r' < "$OLT_DIR/transcript.2" 2>/dev/null | sed 's/--More--//')
+	printf '{"ok":1,"slot":"%s","port":"%s","vendor":"%s","state":"%s","rx":"%s"}\n' \
+		"$(_jesc "$slot")" "$(_jesc "$port")" "$(_jesc "$S_VENDOR")" \
+		"$(_jesc "$state_txt")" "$(_jesc "$rx_txt")"
+}
+
+do_cmd() { # idx commands(;分隔)
+	_load_cfg "$1" || return 0
+	: > "$OLT_DIR/cmds"
+	local c
+	IFS=';'
+	for c in $2; do
+		[ -n "$c" ] || continue
+		printf '%s\n' "$c" >> "$OLT_DIR/cmds"
+	done
+	unset IFS
+	_session "$OLT_DIR/cmds" || return 0
+	local out
+	out=$(cat "$OLT_DIR"/transcript.[1-9] "$OLT_DIR"/transcript.[1-9][0-9] 2>/dev/null | tr -d '\r' | sed 's/--More--//')
+	printf '{"ok":1,"raw":"%s"}\n' "$(_jesc "$out")"
+}
+
+# ---------- 入口 ----------
+CMD="$1"; shift
+case "$CMD" in
+	list) do_list ;;
+	add)  do_add "$@" ;;
+	del)  do_del "$@" ;;
+	test) do_test "$@" ;;
+	uncfg) do_uncfg "$@" ;;
+	onus) do_onus "$@" ;;
+	cmd)  do_cmd "$@" ;;
+	*)    _err "未知命令: $CMD (可用: list/add/del/test/uncfg/onus/cmd)" ;;
+esac
+exit 0
