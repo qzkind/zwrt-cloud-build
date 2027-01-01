@@ -1,0 +1,58 @@
+package network
+
+config interface 'loopback'
+	option device 'lo'
+	option proto 'static'
+	list ipaddr '127.0.0.1/8'
+
+config globals 'globals'
+	option dhcp_default_duid '00030001d8a0e83d3df2'
+	option ula_prefix 'fd73:857d:30e9::/48'
+	option packet_steering '0'
+
+config device
+	option name 'br-lan'
+	option type 'bridge'
+	option macaddr 'da:a0:e8:3d:3d:fa'
+	list ports 'lan1'
+	list ports 'lan2'
+	list ports 'lan3'
+	list ports 'lan4'
+	list ports 'lan5'
+	option stp '1'
+
+config interface 'lan'
+	option device 'br-lan'
+	option proto 'static'
+	option ipaddr '18.18.18.1'
+	option ip6assign '60'
+	option netmask '255.255.255.0'
+	option auto '1'
+	option stp '1'
+
+config device 'pon_dev'
+	option name 'pon.140'
+	option type '8021q'
+	option ifname 'pon'
+	option vid '140'
+
+config interface 'wan2'
+	option device 'pon.140'
+	option proto 'pppoe'
+	option metric '10'
+	option username '059502067316'
+	option password '123456'
+
+config device 'voip_vlan'
+	option type '8021q'
+	option ifname 'pon'
+	option vid '43'
+	option name 'pon.43'
+
+config interface 'voip'
+	option device 'pon.43'
+	option proto 'dhcp'
+	option defaultroute '0'
+	option peerdns '0'
+	option metric '20'
+

@@ -1,0 +1,58 @@
+开始监控 run #53086217786 ...
+[12:06:45] status=in_progress conclusion=None
+[12:08:16] status=in_progress conclusion=None
+[12:09:48] status=in_progress conclusion=None
+[12:11:19] status=in_progress conclusion=None
+[12:12:50] status=in_progress conclusion=None
+[12:14:22] status=in_progress conclusion=None
+[12:15:53] status=in_progress conclusion=None
+[12:17:24] status=in_progress conclusion=None
+[12:18:55] status=in_progress conclusion=None
+[12:20:27] status=in_progress conclusion=None
+[12:21:59] status=in_progress conclusion=None
+[12:23:30] status=in_progress conclusion=None
+[12:25:01] status=in_progress conclusion=None
+[12:26:33] status=in_progress conclusion=None
+[12:28:04] status=in_progress conclusion=None
+[12:29:36] status=in_progress conclusion=None
+[12:31:07] status=in_progress conclusion=None
+[12:32:39] status=in_progress conclusion=None
+[12:34:10] status=in_progress conclusion=None
+[12:35:42] status=in_progress conclusion=None
+[12:37:13] status=in_progress conclusion=None
+[12:38:44] status=in_progress conclusion=None
+[12:40:15] status=in_progress conclusion=None
+[12:41:47] status=in_progress conclusion=None
+[12:43:18] status=in_progress conclusion=None
+[12:44:50] status=in_progress conclusion=None
+[12:46:21] status=in_progress conclusion=None
+[12:47:53] status=in_progress conclusion=None
+[12:49:24] status=in_progress conclusion=None
+[12:50:55] status=in_progress conclusion=None
+[12:52:26] status=in_progress conclusion=None
+[12:53:57] status=in_progress conclusion=None
+[12:55:29] status=in_progress conclusion=None
+[12:57:00] status=in_progress conclusion=None
+[12:58:31] status=in_progress conclusion=None
+[13:00:02] status=in_progress conclusion=None
+[13:01:33] status=in_progress conclusion=None
+[13:03:05] status=in_progress conclusion=None
+[13:04:37] status=in_progress conclusion=None
+[13:06:08] status=in_progress conclusion=None
+[13:07:41] status=in_progress conclusion=None
+[13:09:14] status=in_progress conclusion=None
+[13:10:45] status=in_progress conclusion=None
+[13:12:17] status=in_progress conclusion=None
+[13:13:48] status=completed conclusion=success
+=== 编译成功，查找本次 Release ===
+目标 Release: zwrt-20270101-8c7d5d7
+  asset: config.buildinfo  4997 bytes  2027-01-01T05:11:26Z
+  asset: feeds.buildinfo  387 bytes  2027-01-01T05:11:26Z
+  asset: profiles.json  3277 bytes  2027-01-01T05:11:26Z
+  asset: sha256sums  754 bytes  2027-01-01T05:11:26Z
+  asset: version.buildinfo  11 bytes  2027-01-01T05:11:26Z
+  asset: zwrt-zte-zx279132-zte_g100-initramfs.itb  81820912 bytes  2027-01-01T05:11:26Z
+  asset: zwrt-zte-zx279132-zte_g100-squashfs-sysupgrade.bin  93163785 bytes  2027-01-01T05:11:26Z
+  asset: zwrt-zte-zx279133-rootfs.cpio.gz  110406902 bytes  2027-01-01T05:11:26Z
+  asset: zwrt-zte-zx279133-zte_g100.manifest  12228 bytes  2027-01-01T05:11:26Z
+=== 目标固件: zwrt-20270101-8c7d5d7 ===

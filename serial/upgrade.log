@@ -1,0 +1,85 @@
+START 11:13:03
+elapsed=141 seen_up=False
+P init: PPU tables done
+ mode
+[    6.767646] zx279133-eth 19000000.ethernet: NP init: SPA attributes begin
+[    6.768135] zx279133-eth 19000000.ethernet: NP init: SPA attributes done
+Press the [1], [2[    6.768140] zx279133-eth 19000000.ethernet: NP init: NPPU early setup begin
+[    6.768162] zx279133-eth 19000000.ethernet: NP init: NPPU early setup done
+], [3] or [4] ke[    6.768166] zx279133-eth 19000000.ethernet: NP init: SMCT setup begin
+y and hit [enter][    6.768178] zx279133-eth 19000000.ethernet: NP init: SMCT setup done
+ to select the de[    6.768182] zx279133-eth 19000000.ethernet: NP init: NPPU late setup begin
+bug level
+[    6.768187] zx279133-eth 19000000.ethernet: NP init: NPPU late setup done
+[    6.768191] zx279133-eth 19000000.ethernet: NP init: SDET setup begin
+[    6.768196] zx279133-eth 19000000.ethernet: NP init: SDET setup done
+[    6.768201] zx279133-eth 19000000.ethernet: NP init: SIPC scheduler setup begin
+[    6.768206] zx279133-eth 19000000.ethernet: NP init: SIPC scheduler setup done
+[    6.768210] zx279133-eth 19000000.ethernet: NP init: MF port PPU setup begin
+[    6.768291] zx279133-eth 19000000.ethernet: NP init: MF port PPU setup done
+[    6.768296] zx279133-eth 19000000.ethernet: NP init: direct ports bring-up begin
+[    6.768786] zx279133-eth 19000000.ethernet: NP init: LAN port bring-up done
+[    6.801815] zx279133-uni-serdes 16100000.phy: Uni SerDes lane 1 2500base-x profile ready, status 0xfff778e1/0x11
+[    6.816909] zx279133-ge 19000000.ethernet:ge-ports lan1: Link is Down
+[    6.817142] 8021q: adding VLAN 0 to HW filter on device lan1
+[   10.996540] mount_root: loading kmods from internal overlay
+[   11.015679] kmodloader: loading kernel modules from //etc/modules-boot.d/*
+[   11.017304] kmodloader: done loading kernel modules from //etc/modules-boot.d/*
+[   11.156238] block: attempting to load /tmp/overlay/upper/etc/config/fstab
+[   11.156342] block: unable to load configuration (fstab: Entry not found)
+[   11.156397] block: attempting to load /tmp/overlay/etc/config/fstab
+[   11.156476] block: unable to load configuration (fstab: Entry not found)
+[   11.156541] block: attempting to load /etc/config/fstab
+[   11.165174] block: unable to load configuration (fstab: Entry not found)
+[   11.165227] block: no usable configuration
+[   11.168601] UBIFS (ubi0:1): Mounting in unauthenticated mode
+[   11.168715] UBIFS (ubi0:1): background thread "ubifs_bgt0_1" started, PID 860
+[   11.367074] UBIFS (ubi0:1): UBIFS: mounted UBI device 0, volume 1, name "rootfs_data"
+[   11.367092] UBIFS (ubi0:1): LEB size: 253952 bytes (248 KiB), min./max. I/O unit sizes: 4096 bytes/4096 bytes
+[   11.367101] UBIFS (ubi0:1): FS size: 377880576 bytes (360 MiB, 1488 LEBs), max 1500 LEBs, journal size 19046400 bytes (18 MiB, 75 LEBs)
+[   11.367111] UBIFS (ubi0:1): reserved for root: 4952683 bytes (4836 KiB)
+[   11.367116] UBIFS (ubi0:1): media format: w5/r0 (latest is w5/r0), UUID 0DC9B576-B419-4CDA-A278-B3B272C1F4B2, small LPT model
+[   11.371230] block: attempting to load /tmp/ubifs_cfg/upper/etc/config/fstab
+[   11.371354] block: unable to load configuration (fstab: Entry not found)
+[   11.371412] block: attempting to load /tmp/ubifs_cfg/etc/config/fstab
+[   11.371494] block: unable to load configuration (fstab: Entry not found)
+[   11.371550] block: attempting to load /etc/config/fstab
+[   11.371627] block: unable to load configuration (fstab: Entry not found)
+[   11.371676] block: no usable configuration
+[   11.376448] UBIFS (ubi0:1): un-mount UBI device 0
+[   11.376470] UBIFS (ubi0:1): background thread "ubifs_bgt0_1" stops
+[   11.386753] UBIFS (ubi0:1): Mounting in unauthenticated mode
+[   11.386872] UBIFS (ubi0:1): background thread "ubifs_bgt0_1" started, PID 863
+[   11.573170] UBIFS (ubi0:1): UBIFS: mounted UBI device 0, volume 1, name "rootfs_data"
+[   11.573179] UBIFS (ubi0:1): LEB size: 253952 bytes (248 KiB), min./max. I/O unit sizes: 4096 bytes/4096 bytes
+[   11.573186] UBIFS (ubi0:1): FS size: 377880576 bytes (360 MiB, 1488 LEBs), max 1500 LEBs, journal size 19046400 bytes (18 MiB, 75 LEBs)
+[   11.573196] UBIFS (ubi0:1): reserved for root: 4952683 bytes (4836 KiB)
+[   11.573201] UBIFS (ubi0:1): media format: w5/r0 (latest is w5/r0), UUID 0DC9B576-B419-4CDA-A278-B3B272C1F4B2, small LPT model
+[   11.650984] block: attempting to load /tmp/overlay/upper/etc/config/fstab
+[   11.651082] block: unable to load configuration (fstab: Entry not found)
+[   11.651137] block: attempting to load /tmp/overlay/etc/config/fstab
+[   11.651226] block: unable to load configuration (fstab: Entry not found)
+- config restore [   11.651279] block: attempting to load /etc/config/fstab
+-
+[   11.651355] block: unable to load configuration (fstab: Entry not found)
+[   11.651404] block: no usable configuration
+[   11.653140] block: attempting to load /tmp/ubifs_cfg/upper/etc/config/fstab
+[   11.653231] block: unable to load configuration (fstab: Entry not found)
+[   11.653289] block: attempting to load /tmp/ubifs_cfg/etc/config/fstab
+[   11.653363] block: unable to load configuration (fstab: Entry not found)
+[   11.653415] block: attempting to load /etc/config/fstab
+[   11.653489] block: unable to load configuration (fstab: Entry not found)
+[   11.653538] block: no usable configuration
+[   11.656804] mount_root: overlay filesystem has not been fully initialized yet
+[   11.658357] mount_root: switching to ubifs overlay
+[   11.666172] overlayfs: null uuid in non-single lower fs '/', falling back to xino=off,index=off,nfs_export=off.
+[   35.760603] urandom-seed: Seed file not found (/etc/urandom.seed)
+- generating board file -
+[   36.116121] zte-pon-optical: npu-pon autoload line set to 'npu-pon disable_tx=0'
+[   36.136990] procd: - early -
+[   36.137086] procd: - watchdog -
+[   36.742895] procd: - watchdog -
+[   36.745096] procd: - ubus -
+Please press Enter to activate this console.
+[   36.847991] procd: - init -
+

@@ -1,0 +1,70 @@
+# 输出 [outbound-trunk]: 出局子程序
+#   ${ARG1}=被叫号码, ${ARG2}=指定中继(可选, 直联外线; 空则按分机优先线路 + 失败切换)
+# 精简版 Asterisk 没有 GLOBAL()/DB()/CHANNEL()/GROUP() 函数(实测 GLOBAL 报 not registered),
+# 无法用全局变量记录占线, 改用:
+#   1) 分机顺序轮转分配优先线路: 分机1→line1, 分机2→line2, ...
+#   2) Dial 结果非正常(非 ANSWER/NOANSWER/CANCEL)时自动切到下一路再试
+#      SBC 对同账号并发呼叫回 403, 因此同分机占线再呼出会自动落到空闲的另一路
+emit_outbound() {
+	[ -n "$TRUNK_LIST" ] || return 0
+	local trunks trunk n i next tr e
+	trunks="$(echo "$TRUNK_LIST" | tr ':' ' ')"
+	n=0
+	for trunk in $trunks; do n=$((n+1)); done
+	cat <<'EOF'
+
+[outbound-trunk]
+; 出局子程序: ${ARG1}=被叫号码, ${ARG2}=指定中继(可选, 直联外线)
+exten => s,1,NoOp(出局: 被叫=${ARG1} 指定中继=${ARG2})
+ same => n,Set(DIALEDNUM=${ARG1})
+ same => n,Set(FORCE_TRUNK=${ARG2})
+; 号码规范化: 电信 IMS 要求被叫为不带国家码的国内号(手机 11 位 / 固话带 0),
+; 带 +86 或 0086 前缀的自动去国家码; 0+11位手机号(如 0199xxxxxxx)去掉前导 0
+ same => n,GotoIf($["${DIALEDNUM:0:3}" = "+86"]?strip86)
+ same => n,GotoIf($["${DIALEDNUM:0:4}" = "0086"]?strip0086)
+ same => n,GotoIf($["${DIALEDNUM:0:2}" = "01"]?chk0)
+ same => n,Goto(norm-ok)
+ same => n(strip86),Set(DIALEDNUM=${DIALEDNUM:3})
+ same => n,Goto(norm-ok)
+ same => n(strip0086),Set(DIALEDNUM=${DIALEDNUM:4})
+ same => n,Goto(norm-ok)
+ same => n(chk0),GotoIf($["${DIALEDNUM:11:1}" != "" & "${DIALEDNUM:12:1}" = ""]?strip0)
+ same => n,Goto(norm-ok)
+ same => n(strip0),Set(DIALEDNUM=${DIALEDNUM:1})
+ same => n(norm-ok),GotoIf($["${FORCE_TRUNK}" != ""]?force-dial)
+; 分机优先线路(按启用分机顺序轮转分配: 第1个分机→line1, 第2个→line2 ...)
+EOF
+	i=0
+	for e in $EXT_LIST; do
+		i=$((i+1))
+		tr=$(( (i - 1) % n + 1 ))
+		cat <<EOF
+ same => n,GotoIf(\$["\${CALLERID(num)}" = "${e}"]?trk${tr})
+EOF
+	done
+	cat <<'EOF'
+ same => n,Goto(trk1)
+EOF
+	i=0
+	for trunk in $trunks; do
+		i=$((i+1))
+		next=$(( i % n + 1 ))
+		cat <<EOF
+ same => n(trk${i}),GotoIf(\$["\${TRYT${i}}" = "1"]?allbusy)
+ same => n,Set(TRYT${i}=1)
+ same => n,Dial(PJSIP/\${DIALEDNUM}@${trunk},60,trR)
+ same => n,GotoIf(\$[\${DIALSTATUS} = "ANSWER" | \${DIALSTATUS} = "NOANSWER" | \${DIALSTATUS} = "CANCEL"]?done)
+ same => n,Goto(trk${next})
+EOF
+	done
+	cat <<'EOF'
+ same => n(done),Hangup()
+; 全部中继均失败(占线/不可用/拥塞): 播忙音后挂断
+ same => n(allbusy),Congestion(3)
+ same => n,Hangup()
+; 直联外线(指定中继): 直接拨, 不轮询
+ same => n(force-dial),NoOp(直联外线: ${FORCE_TRUNK})
+ same => n,Dial(PJSIP/${DIALEDNUM}@${FORCE_TRUNK},60,trR)
+ same => n,Hangup()
+EOF
+}

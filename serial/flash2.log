@@ -1,0 +1,90 @@
+### openssl base64 -d -in /tmp/rx.rb.b64 -out /tmp/rx.rb; wc -c /tmp/rx.rb; md5sum /tmp/rx.rb
+root@ZWRT:~# 
+root@ZWRT:~# openssl base64 -d -in /tmp/rx.rb.b64 -out /tmp/rx.rb; wc -c /tmp/rx
+.rb; md5sum /tmp/rx.rb; echo ZZQ9X
+3384 /tmp/rx.rb
+14777d44ae930514f9f0bbb2e7008224  /tmp/rx.rb
+ZZQ9X
+root@ZWRT:~#
+  本地md5=14777d44ae930514f9f0bbb2e7008224
+  上传 OK
+### ruby -c /tmp/rx.rb
+root@ZWRT:~# 
+root@ZWRT:~# ruby -c /tmp/rx.rb; echo ZZQ9X
+### echo 1 > /proc/sys/kernel/printk
+echo 1 > /proc/sys/kernel/printk; echo ZZQ9X
+/tmp/rx.rb:1: warning: shebang line ending with \r may cause problems
+Syntax OK
+ZZQ9X
+root@ZWRT:~# 
+root@ZWRT:~# 
+root@ZWRT:~# echo 1 > /proc/sys/kernel/printk; echo ZZQ9X
+ZZQ9X
+root@ZWRT:~#
+接收器就绪 (460800): b'READY'
+  0.7% 622592/93163785  40.2 KB/s  ETA 37 min
+  1.3% 1245184/93163785  40.1 KB/s  ETA 37 min
+  2.0% 1867776/93163785  40.1 KB/s  ETA 37 min
+  2.7% 2490368/93163785  40.1 KB/s  ETA 37 min
+  3.3% 3112960/93163785  40.1 KB/s  ETA 37 min
+  4.0% 3735552/93163785  40.1 KB/s  ETA 36 min
+  4.7% 4358144/93163785  40.1 KB/s  ETA 36 min
+  5.3% 4980736/93163785  40.1 KB/s  ETA 36 min
+  6.0% 5603328/93163785  40.1 KB/s  ETA 36 min
+  6.7% 6225920/93163785  40.1 KB/s  ETA 35 min
+  7.4% 6848512/93163785  40.1 KB/s  ETA 35 min
+  8.0% 7471104/93163785  40.1 KB/s  ETA 35 min
+  8.7% 8093696/93163785  40.1 KB/s  ETA 35 min
+  9.4% 8716288/93163785  40.1 KB/s  ETA 34 min
+  10.0% 9330688/93163785  40.1 KB/s  ETA 34 min
+  10.7% 9953280/93163785  40.1 KB/s  ETA 34 min
+  11.4% 10575872/93163785  40.1 KB/s  ETA 34 min
+  12.0% 11190272/93163785  40.1 KB/s  ETA 33 min
+  12.7% 11812864/93163785  40.1 KB/s  ETA 33 min
+  13.3% 12435456/93163785  40.1 KB/s  ETA 33 min
+  14.0% 13058048/93163785  40.1 KB/s  ETA 33 min
+  14.7% 13680640/93163785  40.1 KB/s  ETA 32 min
+  15.4% 14303232/93163785  40.1 KB/s  ETA 32 min
+  16.0% 14925824/93163785  40.1 KB/s  ETA 32 min
+  16.7% 15548416/93163785  40.1 KB/s  ETA 32 min
+  17.4% 16171008/93163785  40.1 KB/s  ETA 31 min
+  18.0% 16793600/93163785  40.1 KB/s  ETA 31 min
+  18.7% 17416192/93163785  40.1 KB/s  ETA 31 min
+  19.4% 18030592/93163785  40.1 KB/s  ETA 31 min
+  20.0% 18653184/93163785  40.1 KB/s  ETA 30 min
+  20.7% 19275776/93163785  40.1 KB/s  ETA 30 min
+  21.3% 19890176/93163785  40.1 KB/s  ETA 30 min
+  22.0% 20512768/93163785  40.1 KB/s  ETA 30 min
+  22.7% 21135360/93163785  40.1 KB/s  ETA 29 min
+  23.4% 21757952/93163785  40.1 KB/s  ETA 29 min
+  24.0% 22380544/93163785  40.1 KB/s  ETA 29 min
+Traceback (most recent call last):
+  File "D:\workbuddy\zwrt-cloud-build\serial\flash_serial.py", line 95, in transfer
+    return _transfer(ser, path, blocksize, ack_to, max_retry)
+  File "D:\workbuddy\zwrt-cloud-build\serial\flash_serial.py", line 126, in _transfer
+    ser.write(frame)
+    ~~~~~~~~~^^^^^^^
+  File "C:\Users\Administrator\.workbuddy\binaries\python\versions\3.13.12\Lib\site-packages\serial\serialwin32.py", line 325, in write
+    raise SerialTimeoutException('Write timeout')
+serial.serialutil.SerialTimeoutException: Write timeout
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\workbuddy\zwrt-cloud-build\serial\flash_serial.py", line 264, in <module>
+    main()
+    ~~~~^^
+  File "D:\workbuddy\zwrt-cloud-build\serial\flash_serial.py", line 243, in main
+    transfer(ser, FW, blocksize=8192, ack_to=5.0, max_retry=20)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\workbuddy\zwrt-cloud-build\serial\flash_serial.py", line 97, in transfer
+    ser.timeout = old_to
+    ^^^^^^^^^^^
+  File "C:\Users\Administrator\.workbuddy\binaries\python\versions\3.13.12\Lib\site-packages\serial\serialutil.py", line 372, in timeout
+    self._reconfigure_port()
+    ~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\Administrator\.workbuddy\binaries\python\versions\3.13.12\Lib\site-packages\serial\serialwin32.py", line 222, in _reconfigure_port
+    raise SerialException(
+        'Cannot configure port, something went wrong. '
+        'Original message: {!r}'.format(ctypes.WinError()))
+serial.serialutil.SerialException: Cannot configure port, something went wrong. Original message: PermissionError(13, '拒绝访问。', None, 5)

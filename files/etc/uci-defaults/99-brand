@@ -1,0 +1,8 @@
+#!/bin/sh
+# 品牌替换: ZWRT -> 永强网络 (openwrt_release 为 LuCI 标题/侧边栏/footer 的显示来源)
+[ -f /etc/openwrt_release ] && sed -i "s/'ZWRT'/'永强网络'/; s/ZWRT 25.12-SNAPSHOT/永强网络 25.12-SNAPSHOT/" /etc/openwrt_release
+[ -f /etc/banner ] && sed -i 's/ ZWRT 25.12-SNAPSHOT/ 永强网络 25.12-SNAPSHOT/' /etc/banner
+[ -f /etc/os-release ] && sed -i 's/^NAME="ZWRT"/NAME="永强网络"/; s/^PRETTY_NAME="ZWRT 25.12-SNAPSHOT"/PRETTY_NAME="永强网络 25.12-SNAPSHOT"/' /etc/os-release
+# LuCI 标题/侧边栏品牌来自 hostname
+uci -q get system.@system[0] >/dev/null 2>&1 && uci set system.@system[0].hostname='永强网络' && uci commit system
+exit 0

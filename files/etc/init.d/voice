@@ -634,7 +634,7 @@ ensure_firewall() {
 		fi
 	fi
 
-	# 放行规则(幂等): 已存在则跳过
+	# 放行规则(幂等): 不存在则创建; 已存在时同步 src_ip(切换运营商后 SBC 网段变化)
 	if ! uci -q show firewall 2>/dev/null | grep -q "Allow-IMS-SIP-RTP"; then
 		uci -q add firewall rule
 		uci -q set firewall.@rule[-1].name='Allow-IMS-SIP-RTP'
@@ -643,6 +643,11 @@ ensure_firewall() {
 		uci -q set firewall.@rule[-1].proto='udp'
 		uci -q set firewall.@rule[-1].dest_port='5060 10000-20000'
 		uci -q set firewall.@rule[-1].target='ACCEPT'
+	else
+		idx="$(uci -q show firewall 2>/dev/null | sed -n "s/^firewall\.\@rule\[\([0-9]*\)\]\.name='Allow-IMS-SIP-RTP'\$/\1/p" | head -1)"
+		if [ -n "$idx" ] && [ "$(uci -q get "firewall.@rule[$idx].src_ip" 2>/dev/null)" != "${prefix}.0.0/16" ]; then
+			uci -q set "firewall.@rule[$idx].src_ip=${prefix}.0.0/16"
+		fi
 	fi
 	uci -q commit firewall
 	/etc/init.d/firewall reload >/dev/null 2>&1

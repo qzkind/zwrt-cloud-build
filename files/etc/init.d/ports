@@ -423,18 +423,49 @@ _profile_read() {
 	config_get PROFILE_PROXY "$cfg" proxy ''
 	config_get PROFILE_PORT "$cfg" port '5060'
 	config_get PROFILE_ITV_VLAN "$cfg" itv_vlan ''
+	config_get PROFILE_UPLINK "$cfg" uplink_mode ''
+	config_get PROFILE_LOID "$cfg" loid ''
+	config_get PROFILE_LOID_PASS "$cfg" loid_password ''
+	config_get PROFILE_AUTH_MODE "$cfg" auth_mode 'loid_password'
 	PROFILE_FOUND=1
 }
 
-# 找第一个外线(trunk)的 section 名, 用于切换运营商时写外线账号
-FIRST_TRUNK=""
-_first_trunk_cb() {
-	[ -n "$FIRST_TRUNK" ] && return 0
-	FIRST_TRUNK="$1"
+# apply_profile <name> [wanpass] [sippass] 一键切换运营商: 清除旧运营商数据 + 全量替换运营商相关配置
+#   上网(WAN): VLAN/协议/账号全量替换; 密码: 页面传入 wanpass 则覆盖, 否则保留现有(用户自行维护)
+#   ITV: vlan_id 替换; 语音(IMS): 先删旧 realm/proxy/vlan/op 再写入新值, 不残留旧运营商数据
+#   PON 注册: 上行模式(mode) + 注册方式(LOID/LOID+密码) 写入 /etc/config/pon 并热重载 zte-pond
+#   外线: 原有全部外线删除, 按预设号码重建一路(电话口1, ring_ext 601); 需要多路请到语音页自行添加
+#   完成后: 应用网络(pon 子接口 + PPPoE + ITV + 防火墙) + 重启语音(VLAN 重建 + Asterisk)
+_trunk_del_cb() {
+	uci -q delete voice."$1"
+}
+
+_apply_trunk() {
+	local sippass="$1"
+	# 删除所有旧外线(运营商相关号码/鉴权/密码不保留)
+	config_load voice
+	config_foreach _trunk_del_cb trunk
+	uci -q delete voice.trunk1
+	uci -q delete voice.trunk2
+	# 重建一路: 预设号码/鉴权, 电话口1, 总机转接 601
+	uci -q add voice trunk
+	uci -q set voice.@trunk[-1].port='1'
+	uci -q set voice.@trunk[-1].phone="$PROFILE_PHONE"
+	uci -q set voice.@trunk[-1].auth_user="$PROFILE_AUTH_USER"
+	uci -q set voice.@trunk[-1].ring_ext='601'
+	uci -q set voice.@trunk[-1].enabled='1'
+	# SIP 鉴权密码: 页面传入则加密写入, 留空则不设置(需到语音页自行填写后重启语音)
+	if [ -n "$sippass" ] && [ -f /etc/voice.key ]; then
+		local enc
+		enc="$(printf '%s' "$sippass" | openssl enc -aes-256-cbc -a -pbkdf2 -pass file:/etc/voice.key 2>/dev/null | tr -d '\n')"
+		[ -n "$enc" ] && uci -q set voice.@trunk[-1].password="ENC:$enc"
+	fi
 }
 
 apply_profile() {
 	local op="$1"
+	local wanpass="$2"
+	local sippass="$3"
 	. /usr/share/libubox/jshn.sh
 	json_init
 	[ -n "$op" ] || { json_add_boolean "ok" 0; json_add_string "error" "缺少运营商名"; json_dump; return 1; }
@@ -442,6 +473,7 @@ apply_profile() {
 	PROFILE_FOUND=0
 	PROFILE_WAN_VLAN=""; PROFILE_WAN_PROTO=""; PROFILE_WAN_USER=""; PROFILE_WAN_PASS=""
 	PROFILE_VOICE_VLAN=""; PROFILE_PHONE=""; PROFILE_AUTH_USER=""; PROFILE_REALM=""; PROFILE_PROXY=""; PROFILE_PORT=""; PROFILE_ITV_VLAN=""
+	PROFILE_UPLINK=""; PROFILE_LOID=""; PROFILE_LOID_PASS=""; PROFILE_AUTH_MODE="loid_password"
 	config_foreach _profile_read operator "$op"
 	if [ "$PROFILE_FOUND" != "1" ]; then
 		json_add_boolean "ok" 0
@@ -449,33 +481,69 @@ apply_profile() {
 		json_dump
 		return 1
 	fi
-	# 写上网(WAN): 宽带 VLAN + 账号密码
-	[ -n "$PROFILE_WAN_VLAN" ] && uci -q set ports.pon.vlan_id="$PROFILE_WAN_VLAN"
-	[ -n "$PROFILE_WAN_PROTO" ] && uci -q set ports.pon.proto="$PROFILE_WAN_PROTO"
-	uci -q set ports.pon.username="$PROFILE_WAN_USER"
-	uci -q set ports.pon.password="$PROFILE_WAN_PASS"
-	# 写 ITV VLAN
-	[ -n "$PROFILE_ITV_VLAN" ] && uci -q set ports.itv.vlan_id="$PROFILE_ITV_VLAN"
-	uci -q commit ports
-	# 写语音(IMS): VLAN + realm/proxy/port + 外线账号(第一个 trunk)
-	[ -n "$PROFILE_VOICE_VLAN" ] && uci -q set voice.ims.vlan="$PROFILE_VOICE_VLAN"
-	[ -n "$PROFILE_REALM" ] && uci -q set voice.ims.realm="$PROFILE_REALM"
-	[ -n "$PROFILE_PROXY" ] && uci -q set voice.ims.proxy="$PROFILE_PROXY"
-	[ -n "$PROFILE_PORT" ] && uci -q set voice.ims.port="$PROFILE_PORT"
-	# 外线固话号/鉴权账号写入第一个外线(trunk), 保证切换运营商后呼出/注册账号同步
-	FIRST_TRUNK=""
-	config_load voice
-	config_foreach _first_trunk_cb trunk
-	if [ -n "$FIRST_TRUNK" ]; then
-		[ -n "$PROFILE_PHONE" ] && uci -q set voice."$FIRST_TRUNK".phone="$PROFILE_PHONE"
-		[ -n "$PROFILE_AUTH_USER" ] && uci -q set voice."$FIRST_TRUNK".auth_user="$PROFILE_AUTH_USER"
+	# 完整性校验: 预设缺关键字段(如占位运营商)时拒绝切换, 避免出现半切状态
+	local missing=""
+	[ -n "$PROFILE_WAN_VLAN" ] || missing="$missing 上网VLAN"
+	[ -n "$PROFILE_VOICE_VLAN" ] || missing="$missing 语音VLAN"
+	[ -n "$PROFILE_PHONE" ] || missing="$missing 语音号码"
+	[ -n "$PROFILE_AUTH_USER" ] || missing="$missing 鉴权账号"
+	[ -n "$PROFILE_REALM" ] || missing="$missing IMS域"
+	[ -n "$PROFILE_PROXY" ] || missing="$missing SBC地址"
+	[ -n "$PROFILE_ITV_VLAN" ] || missing="$missing ITV VLAN"
+	[ -n "$PROFILE_UPLINK" ] || missing="$missing 上行模式"
+	[ -n "$PROFILE_LOID" ] || missing="$missing LOID"
+	if [ -n "$missing" ]; then
+		json_add_boolean "ok" 0
+		json_add_string "error" "预设「$op」缺少:$missing , 请先在本页运营商预设表格补全后再切换"
+		json_dump
+		return 1
 	fi
+	# 上网(WAN)
+	uci -q set ports.pon.vlan_id="$PROFILE_WAN_VLAN"
+	uci -q set ports.pon.proto="$PROFILE_WAN_PROTO"
+	if [ -n "$PROFILE_WAN_USER" ]; then
+		uci -q set ports.pon.username="$PROFILE_WAN_USER"
+	else
+		uci -q delete ports.pon.username
+	fi
+	[ -n "$wanpass" ] && uci -q set ports.pon.password="$wanpass"
+	# ITV VLAN
+	uci -q set ports.itv.vlan_id="$PROFILE_ITV_VLAN"
+	uci -q commit ports
+	# 语音(IMS): 先删旧运营商字段再写新值
+	uci -q delete voice.ims.realm
+	uci -q delete voice.ims.proxy
+	uci -q delete voice.ims.vlan
+	uci -q delete voice.ims.op
+	uci -q set voice.ims.vlan="$PROFILE_VOICE_VLAN"
+	uci -q set voice.ims.realm="$PROFILE_REALM"
+	uci -q set voice.ims.proxy="$PROFILE_PROXY"
+	uci -q set voice.ims.port="$PROFILE_PORT"
+	uci -q set voice.ims.op="$op"
+	# PON 注册参数: 上行模式 + LOID/密码 写入 /etc/config/pon 并热重载(光口将按新运营商重新注册)
+	if [ -n "$PROFILE_UPLINK" ]; then
+		uci -q set pon.main.mode="$PROFILE_UPLINK"
+	fi
+	[ -n "$PROFILE_LOID" ] && {
+		uci -q set pon.main.loid="$PROFILE_LOID"
+		uci -q set pon.main.registration_id="$PROFILE_LOID"
+	}
+	[ -n "$PROFILE_LOID_PASS" ] && uci -q set pon.main.loid_password="$PROFILE_LOID_PASS"
+	uci -q commit pon
+	# 外线: 全部删除, 重建一路(预设号码), SIP 密码由页面传入
+	_apply_trunk "$sippass"
 	uci -q commit voice
-	# 应用: 网络(pon 子接口 + PPPoE + ITV) + 语音(VLAN + Asterisk 重启)
+	# 应用: 网络 + 语音
 	apply >/dev/null 2>&1
+	[ -x /etc/init.d/zte-pond ] && /etc/init.d/zte-pond restart >/dev/null 2>&1
 	[ -x /etc/init.d/voice ] && /etc/init.d/voice restart >/dev/null 2>&1
+	local msg
+	msg="已切换到运营商「$op」: 上网VLAN $PROFILE_WAN_VLAN / 语音VLAN $PROFILE_VOICE_VLAN / ITV $PROFILE_ITV_VLAN / PON上行 $PROFILE_UPLINK (LOID $PROFILE_LOID) , 网络与语音已重载"
+	[ -n "$wanpass" ] || msg="$msg; 宽带密码未填写(保留原密码), 请在本页 WAN/PPPoE 处填写"
+	[ -n "$sippass" ] || msg="$msg; SIP 鉴权密码未设置, 请到语音页填写后重启语音"
+	msg="$msg; 原有外线已删除并按预设重建一路(电话口1), 需要多路请到语音页自行添加"
 	json_add_boolean "ok" 1
-	json_add_string "message" "已切换到运营商预设: $op (上网/语音/ITV)"
+	json_add_string "message" "$msg"
 	json_dump
 	return 0
 }

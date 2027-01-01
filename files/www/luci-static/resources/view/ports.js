@@ -137,15 +137,39 @@ return view.extend({
 				var el = document.getElementById('ports-op-profile');
 				var op = el ? el.value : '';
 				if (!op) { ui.addTimeLimitedNotification(null, E('p', '请先选择运营商'), 3000, 'error'); return; }
-				btn.setAttribute('disabled', 'true');
-				fs.exec_direct(self._svc, ['apply_profile', op], 'json')
-					.then(function (res) {
-						var r = res || {};
-						ui.addTimeLimitedNotification(null, E('p', r.error || r.message || '已切换'), 3000, (r.ok === false) ? 'error' : 'info');
-						return self._refreshStatus();
-					})
-					.catch(function (err) { ui.addTimeLimitedNotification(null, E('p', String(err)), 3000, 'error'); })
-					.finally(function () { btn.removeAttribute('disabled'); });
+				var label = (el.selectedIndex >= 0 && el.options[el.selectedIndex]) ? el.options[el.selectedIndex].textContent : op;
+				var wanInput = E('input', {
+					'type': 'text', 'id': 'ports-wanpass', 'class': 'cbi-input-text',
+					'style': 'width:100%', 'autocomplete': 'off',
+					'placeholder': '留空则保留现有宽带密码'
+				});
+				var sipInput = E('input', {
+					'type': 'text', 'id': 'ports-sippass', 'class': 'cbi-input-text',
+					'style': 'width:100%', 'autocomplete': 'off',
+					'placeholder': '新运营商外线 SIP 鉴权密码(建议填写)'
+				});
+				ui.showModal(E('h4', {}, '切换到运营商「' + label + '」'), [
+					E('p', {}, '将自动替换: 上网 VLAN/账号、ITV VLAN、语音 VLAN、IMS 域/SBC、PON 上行模式与 LOID 注册参数; 原有外线全部删除并按预设号码重建一路(电话口1), 需要多路请切换后到语音页自行添加。'),
+					E('p', {}, [ '宽带 PPPoE 密码: ', wanInput ]),
+					E('p', {}, [ '外线 SIP 鉴权密码: ', sipInput ]),
+					E('p', { 'class': 'text-muted' }, '密码类数据均由你手动输入, 设备端加密存储; PON 模式切换后光口会重新注册(约 1-2 分钟), 整体耗时约 2 分钟, 期间网络与语音中断。'),
+					E('div', { 'class': 'right' }, [
+						E('button', { 'class': 'btn', 'click': ui.hideModal }, '取消'),
+						' ',
+						E('button', { 'class': 'cbi-button cbi-button-action important', 'click': function () {
+							ui.hideModal();
+							btn.setAttribute('disabled', 'true');
+							fs.exec_direct(self._svc, ['apply_profile', op, wanInput.value || '', sipInput.value || ''], 'json')
+								.then(function (res) {
+									var r = res || {};
+									ui.addTimeLimitedNotification(null, E('p', r.error || r.message || '已切换'), 15000, (r.ok === false) ? 'error' : 'info');
+									return self._refreshStatus();
+								})
+								.catch(function (err) { ui.addTimeLimitedNotification(null, E('p', String(err)), 15000, 'error'); })
+								.finally(function () { btn.removeAttribute('disabled'); });
+						} }, '确认切换')
+					])
+				]);
 			}
 		}, '一键切换运营商');
 
@@ -263,6 +287,21 @@ return view.extend({
 		o.datatype = 'range(1,4094)';
 		o = s.option(form.Value, 'multicast_vlan', '组播 VLAN');
 		o.datatype = 'range(1,4094)';
+		o = s.option(form.ListValue, 'uplink_mode', '上行模式', 'PON 光口的注册制式, 切换时自动下发到光口并热重载。');
+		o.value('10gepon_asym', '10G EPON');
+		o.value('xgpon', 'XGPON');
+		o.value('xgspon', 'XGSPON');
+		o.value('gpon', 'GPON');
+		o.value('epon', 'EPON');
+		o.default = 'xgpon';
+		o = s.option(form.ListValue, 'auth_mode', '注册方式');
+		o.value('loid_password', 'LOID+密码');
+		o.value('loid', '仅 LOID');
+		o.default = 'loid_password';
+		o = s.option(form.Value, 'loid', 'LOID', '光口注册 LOID 号。');
+		o.datatype = 'string';
+		o = s.option(form.Value, 'loid_password', 'LOID 密码', '注册方式为「仅 LOID」时留空。密码类数据请自行输入维护。');
+		o.datatype = 'string';
 
 		// ---------- 多 WAN ----------
 		s = m.section(form.GridSection, 'wan', '多 WAN（额外上行）', '把某个 LAN 口或 VLAN 子接口作为额外 WAN 上行，配合流控面板实现主备/负载均衡/分流。');

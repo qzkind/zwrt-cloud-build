@@ -1,0 +1,50 @@
+{
+  "tag": "zwrt-20270101-8c7d5d7",
+  "assets": [
+    {
+      "name": "config.buildinfo",
+      "size": 4997,
+      "url": "https://github.com/qzkind/zwrt-cloud-build/releases/download/zwrt-20270101-8c7d5d7/config.buildinfo"
+    },
+    {
+      "name": "feeds.buildinfo",
+      "size": 387,
+      "url": "https://github.com/qzkind/zwrt-cloud-build/releases/download/zwrt-20270101-8c7d5d7/feeds.buildinfo"
+    },
+    {
+      "name": "profiles.json",
+      "size": 3277,
+      "url": "https://github.com/qzkind/zwrt-cloud-build/releases/download/zwrt-20270101-8c7d5d7/profiles.json"
+    },
+    {
+      "name": "sha256sums",
+      "size": 754,
+      "url": "https://github.com/qzkind/zwrt-cloud-build/releases/download/zwrt-20270101-8c7d5d7/sha256sums"
+    },
+    {
+      "name": "version.buildinfo",
+      "size": 11,
+      "url": "https://github.com/qzkind/zwrt-cloud-build/releases/download/zwrt-20270101-8c7d5d7/version.buildinfo"
+    },
+    {
+      "name": "zwrt-zte-zx279132-zte_g100-initramfs.itb",
+      "size": 81820912,
+      "url": "https://github.com/qzkind/zwrt-cloud-build/releases/download/zwrt-20270101-8c7d5d7/zwrt-zte-zx279132-zte_g100-initramfs.itb"
+    },
+    {
+      "name": "zwrt-zte-zx279132-zte_g100-squashfs-sysupgrade.bin",
+      "size": 93163785,
+      "url": "https://github.com/qzkind/zwrt-cloud-build/releases/download/zwrt-20270101-8c7d5d7/zwrt-zte-zx279132-zte_g100-squashfs-sysupgrade.bin"
+    },
+    {
+      "name": "zwrt-zte-zx279133-rootfs.cpio.gz",
+      "size": 110406902,
+      "url": "https://github.com/qzkind/zwrt-cloud-build/releases/download/zwrt-20270101-8c7d5d7/zwrt-zte-zx279133-rootfs.cpio.gz"
+    },
+    {
+      "name": "zwrt-zte-zx279133-zte_g100.manifest",
+      "size": 12228,
+      "url": "https://github.com/qzkind/zwrt-cloud-build/releases/download/zwrt-20270101-8c7d5d7/zwrt-zte-zx279133-zte_g100.manifest"
+    }
+  ]
+}

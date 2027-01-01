@@ -1,0 +1,25 @@
+开始监控 run #53082637155 ...
+[11:32:05] status=in_progress conclusion=None
+[11:33:36] status=in_progress conclusion=None
+[11:35:08] status=in_progress conclusion=None
+[11:36:39] status=in_progress conclusion=None
+[11:38:11] status=in_progress conclusion=None
+[11:39:42] status=in_progress conclusion=None
+[11:41:13] status=in_progress conclusion=None
+[11:42:44] status=in_progress conclusion=None
+[11:44:15] status=in_progress conclusion=None
+[11:45:47] status=in_progress conclusion=None
+[11:47:18] status=in_progress conclusion=None
+[11:48:49] status=in_progress conclusion=None
+[11:50:21] status=in_progress conclusion=None
+[11:51:52] status=in_progress conclusion=None
+[11:53:23] status=in_progress conclusion=None
+[11:54:55] status=in_progress conclusion=None
+[11:56:27] status=in_progress conclusion=None
+[11:57:59] status=in_progress conclusion=None
+[11:59:30] status=in_progress conclusion=None
+[12:01:02] status=in_progress conclusion=None
+[12:02:33] status=in_progress conclusion=None
+[12:04:05] status=in_progress conclusion=None
+[12:05:36] status=completed conclusion=failure
+=== 编译失败 (conclusion=failure) ===

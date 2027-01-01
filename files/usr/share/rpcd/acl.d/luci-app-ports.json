@@ -11,7 +11,11 @@
 			"uci": [ "ports", "network" ],
 			"file": {
 				"/etc/init.d/ports apply": [ "exec" ],
-				"/etc/init.d/ports gen_network": [ "exec" ]
+				"/etc/init.d/ports gen_network": [ "exec" ],
+				"/etc/init.d/ports apply_profile": [ "exec" ],
+				"/etc/init.d/ports apply_profile *": [ "exec" ],
+				"/etc/init.d/ports apply_profile * *": [ "exec" ],
+				"/etc/init.d/ports apply_profile * * *": [ "exec" ]
 			}
 		}
 	}
