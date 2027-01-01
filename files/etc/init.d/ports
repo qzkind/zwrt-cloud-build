@@ -435,7 +435,8 @@ _profile_read() {
 #   ITV: vlan_id 替换; 语音(IMS): 先删旧 realm/proxy/vlan/op 再写入新值, 不残留旧运营商数据
 #   PON 注册: 上行模式(mode) + 注册方式(LOID/LOID+密码) 写入 /etc/config/pon 并热重载 zte-pond
 #   外线: 原有全部外线删除, 按预设号码重建一路(电话口1, ring_ext 601); 需要多路请到语音页自行添加
-#   完成后: 应用网络(pon 子接口 + PPPoE + ITV + 防火墙) + 重启语音(VLAN 重建 + Asterisk)
+#   完成后: 应用网络(pon 子接口 + PPPoE + ITV + 防火墙) + PON 完整重激活(等待 OLT 业务流下发, 自动重试)
+#           + 重启语音(VLAN 重建 + Asterisk) + 等待 IMS 注册成功(Rejected 自动重试)
 _trunk_del_cb() {
 	uci -q delete voice."$1"
 }
@@ -460,6 +461,69 @@ _apply_trunk() {
 		enc="$(printf '%s' "$sippass" | openssl enc -aes-256-cbc -a -pbkdf2 -pass file:/etc/voice.key 2>/dev/null | tr -d '\n')"
 		[ -n "$enc" ] && uci -q set voice.@trunk[-1].password="ENC:$enc"
 	fi
+}
+
+# _pon_reactivate: 强制 PON 完整重激活(光口下线 -> 驱动重初始化 -> OLT 重新下发业务流)
+#   切换运营商/上行模式后必须走完整重激活, 仅 restart zte-pond 会因 ONU 未离线导致
+#   OLT 不重发 MIB, 业务流(service_ready)一直为 0, 页面 XGEM/T-CONT/VLAN 映射空白。
+#   流程: reinit -> 确认 pond 进程已重启(reinit 生效) -> 轮询 service_ready=1 且 flow_count>0
+#         未恢复则自动重试, 最多 3 次。
+_pon_reactivate() {
+	local mgr="/usr/sbin/zte-pon-mgr"
+	[ -x "$mgr" ] || {
+		[ -x /etc/init.d/zte-pond ] && /etc/init.d/zte-pond restart >/dev/null 2>&1
+		return 0
+	}
+	local attempt=0
+	while [ "$attempt" -lt 3 ]; do
+		attempt=$((attempt+1))
+		local old_pid="$(pidof zte-pond 2>/dev/null | awk '{print $1}')"
+		"$mgr" reinit >/dev/null 2>&1
+		# 阶段1: 确认 reinit 已生效(pond 重启换 PID, 或状态短暂未就绪), 最多 40s
+		local waited=0 cur_pid=""
+		while [ "$waited" -lt 40 ]; do
+			sleep 4
+			waited=$((waited+4))
+			cur_pid="$(pidof zte-pond 2>/dev/null | awk '{print $1}')"
+			if [ -n "$old_pid" ] && [ -n "$cur_pid" ] && [ "$old_pid" != "$cur_pid" ]; then
+				break
+			fi
+			if ! "$mgr" status-json 2>/dev/null | grep -q '"service_ready":"1"'; then
+				break
+			fi
+		done
+		# 阶段2: 等待 OLT 重发 MIB 并恢复业务流, 最多 90s
+		waited=0
+		while [ "$waited" -lt 90 ]; do
+			sleep 5
+			waited=$((waited+5))
+			if "$mgr" status-json 2>/dev/null | grep -q '"service_ready":"1"' && \
+			   "$mgr" status-json 2>/dev/null | grep -q '"flow_count":[1-9]'; then
+				return 0
+			fi
+		done
+	done
+	return 1
+}
+
+# _voice_wait_registered: 等待 IMS 外线注册成功; 长时间未注册(如 Rejected)则重启语音再等一轮
+_voice_wait_registered() {
+	[ -x /usr/sbin/asterisk ] || return 0
+	local waited=0
+	while [ "$waited" -lt 60 ]; do
+		sleep 5
+		waited=$((waited+5))
+		asterisk -rx 'pjsip show registrations' 2>/dev/null | grep -q ' Registered ' && return 0
+	done
+	# 60s 未注册成功(PON 重激活后可能出现 Rejected), 重启语音后再等 60s
+	[ -x /etc/init.d/voice ] && /etc/init.d/voice restart >/dev/null 2>&1
+	waited=0
+	while [ "$waited" -lt 60 ]; do
+		sleep 5
+		waited=$((waited+5))
+		asterisk -rx 'pjsip show registrations' 2>/dev/null | grep -q ' Registered ' && return 0
+	done
+	return 1
 }
 
 apply_profile() {
@@ -533,15 +597,20 @@ apply_profile() {
 	# 外线: 全部删除, 重建一路(预设号码), SIP 密码由页面传入
 	_apply_trunk "$sippass"
 	uci -q commit voice
-	# 应用: 网络 + 语音
+	# 应用: 网络 + 语音 + PON 完整重激活(等待 OLT 重新下发业务流, 自动重试)
 	apply >/dev/null 2>&1
-	[ -x /etc/init.d/zte-pond ] && /etc/init.d/zte-pond restart >/dev/null 2>&1
+	local pon_ok=1
+	_pon_reactivate >/dev/null 2>&1 || pon_ok=0
 	[ -x /etc/init.d/voice ] && /etc/init.d/voice restart >/dev/null 2>&1
+	local voice_ok=1
+	_voice_wait_registered >/dev/null 2>&1 || voice_ok=0
 	local msg
 	msg="已切换到运营商「$op」: 上网VLAN $PROFILE_WAN_VLAN / 语音VLAN $PROFILE_VOICE_VLAN / ITV $PROFILE_ITV_VLAN / PON上行 $PROFILE_UPLINK (LOID $PROFILE_LOID) , 网络与语音已重载"
 	[ -n "$wanpass" ] || msg="$msg; 宽带密码未填写(保留原密码), 请在本页 WAN/PPPoE 处填写"
 	[ -n "$sippass" ] || msg="$msg; SIP 鉴权密码未设置, 请到语音页填写后重启语音"
 	msg="$msg; 原有外线已删除并按预设重建一路(电话口1), 需要多路请到语音页自行添加"
+	[ "$pon_ok" = "1" ] && msg="$msg; PON 已完成重激活, OLT 业务流下发正常" || msg="$msg; 注意: PON 业务流未在预期时间内恢复, 请到接口管理页检查 PON 状态"
+	[ "$voice_ok" = "1" ] && msg="$msg; IMS 外线已注册成功" || msg="$msg; 注意: IMS 外线暂未注册成功, 请稍后到语音页查看状态"
 	json_add_boolean "ok" 1
 	json_add_string "message" "$msg"
 	json_dump
@@ -601,6 +670,9 @@ srv_status() {
 		json_close_object
 	done
 	json_close_array
+
+	# 当前运营商(voice.ims.op), 供页面下拉框联动显示
+	json_add_string "current_op" "$(uci -q get voice.ims.op)"
 
 	config_load ports
 	local p_mode
