@@ -106,7 +106,9 @@ return view.extend({
 				E('div', { 'class': 'cbi-value-field' }, [
 					E('button', { 'class': 'cbi-button cbi-button-action important', 'click': L.bind(this._applyAction, this, 'apply') }, '应用接口配置'),
 					' ',
-					E('button', { 'class': 'cbi-button cbi-button-action', 'click': L.bind(this._applyAction, this, 'gen_network') }, '仅生成 network')
+					E('button', { 'class': 'cbi-button cbi-button-action', 'click': L.bind(this._applyAction, this, 'gen_network') }, '仅生成 network'),
+					' ',
+					E('button', { 'class': 'cbi-button cbi-button', 'click': function () { window.open('/cgi-bin/luci/admin/system/ttyd/ttyd', '_blank'); } }, '设备终端 / Telnet')
 				])
 			])
 		]);
@@ -382,9 +384,14 @@ return view.extend({
 		o.placeholder = '192.168.130.2';
 
 		return m.render().then(L.bind(function (mapEl) {
+			var card = this._opProfileCard();
+			// 下拉框联动当前运营商(voice.ims.op), 切换后显示当前生效项
+			var sel = card.querySelector ? card.querySelector('#ports-op-profile') : null;
+			if (sel && st && st.current_op)
+				sel.value = st.current_op;
 			return E('div', {}, [
 				this._statusCard(st),
-				this._opProfileCard(),
+				card,
 				mapEl
 			]);
 		}, this));
