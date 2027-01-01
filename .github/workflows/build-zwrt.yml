@@ -107,9 +107,15 @@ jobs:
       # package/kernel/nnp/（out-of-tree 模块）。patches-7.3 只作用于内核树、
       # 改不到 package 源码，故 751 补丁在此单独 patch。751 补全 10GBASE-R
       # XPCS PMA power-up（LPOWER 释放后等待 PSEQ Power-Good + 设置 SPEED_SEL）。
+      # 仅当上游已把驱动重构为 package/kernel/nnp 时才应用 patches-nnp；
+      # 固定旧上游 8c7d5d7 时驱动仍在内核树，由 patches/751-* 经 patches-7.3 生效。
       - name: Patch NNP XMAC driver (10GBASE-R PSEQ + SPEED_SEL)
         run: |
           cd zwrt
+          if [ ! -d package/kernel/nnp/src ]; then
+            echo "skip: package/kernel/nnp not present (driver in kernel tree, see patches/751-*)"
+            exit 0
+          fi
           for p in ../patches-nnp/*.patch; do
             echo "=== applying $p ==="
             patch -p1 < "$p"
