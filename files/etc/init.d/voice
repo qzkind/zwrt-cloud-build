@@ -736,6 +736,10 @@ ensure_vlan() {
 		if [ -z "$gw" ]; then
 			gw="$(ifstatus voip 2>/dev/null | grep '"nexthop"' | head -1 | sed 's/.*"\([0-9.]*\)".*/\1/')"
 		fi
+		# DHCP 未下发 router(本运营商如此)时, 取同网段直连路由的首地址+1 作为 SBC 下一跳
+		if [ -z "$gw" ]; then
+			gw="$(ip -4 route show dev "pon.$vlan" 2>/dev/null | awk '$1 ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+\// {split($1,a,"/"); split(a[1],o,"."); print o[1]"."o[2]"."o[3]"."(o[4]+1); exit}')"
+		fi
 		prefix="$(echo "$proxy" | cut -d. -f1-2)"
 		if [ -n "$gw" ] && [ -n "$prefix" ]; then
 			ip route replace "${prefix}.0.0/16" via "$gw" dev "pon.$vlan" 2>/dev/null
