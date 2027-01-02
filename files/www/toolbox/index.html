@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>永强工具箱 · 测试日志与文件备份</title>
+<style>
+:root{
+  --bg:#f4f6fa; --card:#fff; --line:#e3e8ef; --txt:#1c2733; --sub:#5c6b7c;
+  --pri:#2563eb; --pri-soft:#eff4ff; --ok:#16a34a; --warn:#d97706; --danger:#dc2626;
+  --radius:12px; --mono:"Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:60px}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+header{background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;padding:22px 0 60px}
+header h1{font-size:20px;font-weight:600}
+header .sub{opacity:.85;font-size:12px;margin-top:4px}
+.statusbar{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.18);border-radius:999px;padding:3px 12px;font-size:12px}
+.chip.ok{background:rgba(22,163,74,.35)}
+.chip.warn{background:rgba(217,119,6,.4)}
+.tabs{display:flex;gap:8px;margin:-28px 0 0;padding:0 4px}
+.tab{flex:1;text-align:center;background:#dbe6fb;color:#1e3a8a;border:none;border-radius:var(--radius) var(--radius) 0 0;padding:12px;font-size:15px;cursor:pointer;font-family:inherit}
+.tab.active{background:var(--card);color:var(--txt);font-weight:600;box-shadow:inset 0 3px 0 var(--pri)}
+.panel{display:none;background:var(--card);border-radius:0 0 var(--radius) var(--radius);padding:20px;box-shadow:0 2px 10px rgba(20,40,80,.06)}
+.panel.active{display:block}
+h2{font-size:15px;margin-bottom:12px;color:var(--txt)}
+label{font-size:12px;color:var(--sub);display:block;margin:10px 0 4px}
+input[type=text],textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:#fbfcfe}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--pri)}
+textarea{min-height:90px;resize:vertical}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+button{border:none;border-radius:8px;padding:9px 18px;font:inherit;cursor:pointer;background:var(--pri);color:#fff;margin-top:14px}
+button:hover{opacity:.92}
+button.ghost{background:#fff;color:var(--pri);border:1px solid var(--pri)}
+button.mini{padding:4px 10px;font-size:12px;margin:0}
+button.red{background:var(--danger)}
+.toolbar{display:flex;gap:10px;align-items:center;margin:16px 0 8px;flex-wrap:wrap}
+.toolbar input{flex:1;min-width:180px}
+.entry{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;background:#fff}
+.entry .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--sub)}
+.entry .meta .pc{color:var(--pri);font-weight:600}
+.entry h3{font-size:14px;margin:6px 0 4px}
+.entry .content{white-space:pre-wrap;word-break:break-word;color:#2c3a49}
+.tag{display:inline-block;background:var(--pri-soft);color:var(--pri);border-radius:6px;padding:1px 8px;font-size:12px}
+.entry .acts{margin-top:8px;display:flex;gap:8px;justify-content:flex-end}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:28px;text-align:center;color:var(--sub);transition:.2s;margin-top:8px}
+.drop.on{border-color:var(--pri);background:var(--pri-soft)}
+.progress{height:6px;background:var(--line);border-radius:99px;margin-top:12px;overflow:hidden;display:none}
+.progress i{display:block;height:100%;background:var(--pri);width:0%;transition:width .2s}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:13px}
+th{color:var(--sub);font-weight:500;font-size:12px}
+td .fsize{color:var(--sub)}
+.empty{text-align:center;color:var(--sub);padding:30px 0}
+a.dl{color:var(--pri);text-decoration:none;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;border-radius:8px;padding:8px 18px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.show{opacity:.92}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:10}
+.modal.show{display:flex}
+.modal .box{background:#fff;border-radius:12px;padding:22px;width:320px}
+.mut{color:var(--sub);font-size:12px}
+.kv{font-size:12px;color:var(--sub);margin-top:8px}
+kbd{background:#eef1f6;border-radius:4px;padding:0 6px;font-family:var(--mono);font-size:12px}
+.usb-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.usb-badge{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;background:#9ca3af;flex:none}
+.dot.ok{background:var(--ok)} .dot.bad{background:var(--danger)} .dot.warn{background:var(--warn)}
+.usb-card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:12px;background:#fbfcfe}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:var(--pri);border-radius:99px;transition:width .3s}
+.bar.warn i{background:var(--warn)} .bar.danger i{background:var(--danger)}
+.kv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;margin-top:12px;font-size:13px}
+.kv-grid .k{color:var(--sub);font-size:12px;margin-bottom:2px}
+.acts-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.acts-row button{margin-top:0}
+button:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=password]{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:#fbfcfe}
+select:focus,input[type=password]:focus{outline:none;border-color:var(--pri)}
+.vpn-item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;background:#fbfcfe}
+.vpn-item .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vpn-item .proto{font-weight:700;color:var(--pri)}
+.vpn-item .rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 14px;margin-top:8px;font-size:13px}
+.vpn-item .rows .k{color:var(--sub);font-size:12px}
+.vpn-item .err{color:var(--danger);font-size:12px;margin-top:6px}
+.vpn-item .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.vpn-item .btns button{margin-top:0}
+.vpn-sum{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:12px;background:#f3f8ff;font-size:13px;line-height:1.7}
+.vpn-sum b{color:var(--pri)}
+.vpn-item .err b{color:var(--danger)}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:600}
+.pill.ok{background:#dcfce7;color:#15803d}
+.pill.bad{background:#fee2e2;color:#b91c1c}
+.pill.warn{background:#fef3c7;color:#b45309}
+pre.vpnlog{background:#0f172a;color:#cbd5e1;border-radius:8px;padding:10px;font:12px/1.5 var(--mono);max-height:220px;overflow:auto;white-space:pre-wrap;margin-top:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:640px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>永强工具箱</h1>
+    <div class="sub">测试日志 · 文件备份 — 多电脑共用，数据存在 G100 路由器上</div>
+    <div class="statusbar">
+      <span class="chip" id="chip-store">存储状态检测中…</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab active" data-p="p-log">📝 测试日志</button>
+    <button class="tab" data-p="p-file">📦 文件备份</button>
+    <button class="tab" data-p="p-usb">💾 U盘</button>
+    <button class="tab" data-p="p-vpn">🌐 VPN</button>
+    <a class="tab" id="tab-cloud" target="_blank" rel="noopener" style="text-decoration:none">☁️ 云盘</a>
+  </div>
+
+  <!-- 日志面板 -->
+  <div class="panel active" id="p-log">
+    <h2>写一条记录</h2>
+    <div class="row">
+      <div>
+        <label>标题</label>
+        <input type="text" id="lg-title" placeholder="例：电信线 10G-EPON 拨测">
+      </div>
+      <div>
+        <label>标签（逗号分隔）</label>
+        <input type="text" id="lg-tags" placeholder="例：电信,EPON,光功率">
+      </div>
+    </div>
+    <label>内容 / 备注</label>
+    <textarea id="lg-content" placeholder="光功率、SN、结论、下一步…&#10;Ctrl+Enter 快速保存"></textarea>
+    <div style="display:flex;gap:10px">
+      <button id="lg-save">保存记录</button>
+      <button class="ghost" id="lg-cancel" style="display:none">取消编辑</button>
+    </div>
+    <div class="toolbar">
+      <input type="text" id="lg-search" placeholder="🔍 搜索标题 / 内容 / 标签 / 电脑名…">
+      <button class="mini ghost" id="lg-export">导出 CSV</button>
+      <button class="mini ghost" id="lg-refresh">刷新</button>
+    </div>
+    <div id="lg-list"></div>
+  </div>
+
+  <!-- 文件面板 -->
+  <div class="panel" id="p-file">
+    <h2>上传文件</h2>
+    <div class="drop" id="drop">把文件拖到这里，或
+      <a class="dl" id="pick">点击选择文件</a>
+      <input type="file" id="file-in" multiple style="display:none">
+      <div class="mut" id="up-hint">支持多选 · U 盘未接时存路由器闪存（限 50MB/个），插 U 盘后自动切换</div>
+    </div>
+    <div class="progress"><i id="pbar"></i></div>
+    <div class="toolbar">
+      <input type="text" id="fl-search" placeholder="🔍 按文件名过滤当前目录…">
+      <button class="mini ghost" id="fl-newdir">新建文件夹</button>
+      <button class="mini ghost" id="fl-refresh">刷新</button>
+    </div>
+    <div id="fl-crumb" style="font-size:13px;margin:8px 0;color:var(--sub);word-break:break-all"></div>
+    <table>
+      <thead><tr><th>文件名</th><th>大小</th><th>时间</th><th style="width:130px"></th></tr></thead>
+      <tbody id="fl-list"></tbody>
+    </table>
+    <div class="empty" id="fl-empty" style="display:none">还没有备份过文件</div>
+    <div class="kv" id="fl-info"></div>
+  </div>
+
+  <!-- U盘面板 -->
+  <div class="panel" id="p-usb">
+    <div class="usb-head">
+      <h2 style="margin:0">U 盘状态</h2>
+      <button class="mini ghost" id="usb-refresh" style="margin:0">刷新</button>
+    </div>
+    <div id="usb-main"><div class="empty">读取中…</div></div>
+    <div class="acts-row" id="usb-acts"></div>
+    <h2 style="margin-top:24px">U 盘快照 <span class="mut" id="usb-snap-info"></span></h2>
+    <div class="mut">每小时整点自动打包日志与文件到 <kbd>/mnt/usb/backup</kbd>，最多保留 30 份。</div>
+    <table>
+      <thead><tr><th>时间</th><th>文件</th><th>大小</th><th style="width:110px"></th></tr></thead>
+      <tbody id="usb-snaps"></tbody>
+    </table>
+    <div class="empty" id="usb-snap-empty" style="display:none">还没有快照</div>
+    <div class="kv">提示：U 盘文件备份（📦 文件备份页）本身已存在 U 盘 <kbd>/mnt/usb/tfilebox</kbd>，快照则是把路由器上的日志/文件配置打包留档。</div>
+  </div>
+
+  <!-- VPN 客户端面板 -->
+  <div class="panel" id="p-vpn">
+    <div class="usb-head">
+      <h2 style="margin:0">VPN 客户端（PPTP / L2TP）</h2>
+      <button class="mini ghost" id="vpn-refresh" style="margin:0">刷新</button>
+    </div>
+    <div class="mut" style="margin-top:4px">让 G100 作为客户端拨号到 VPN 服务器；连接成功后路由器及局域网设备都能走这条隧道。</div>
+    <div id="vpn-sum" class="vpn-sum">当前连接方式：读取中…</div>
+    <div id="vpn-list"><div class="empty">读取中…</div></div>
+
+    <h2 style="margin-top:24px">添加 / 修改 VPN 连接</h2>
+    <div class="two">
+      <div>
+        <label>协议</label>
+        <select id="vpn-proto">
+          <option value="pptp">PPTP</option>
+          <option value="l2tp">L2TP</option>
+        </select>
+      </div>
+      <div>
+        <label>接口名（字母开头，小写字母/数字/下划线）</label>
+        <input type="text" id="vpn-name" value="vpnpptp" placeholder="vpnpptp">
+      </div>
+    </div>
+    <label>服务器地址（L2TP 可写 主机:端口）</label>
+    <input type="text" id="vpn-server" placeholder="例：1.2.3.4 或 vpn.example.com">
+    <div class="two">
+      <div>
+        <label>用户名</label>
+        <input type="text" id="vpn-user" autocomplete="off" placeholder="VPN 账号">
+      </div>
+      <div>
+        <label>密码（留空表示不修改已保存的密码）</label>
+        <input type="password" id="vpn-pass" autocomplete="new-password" placeholder="VPN 密码">
+      </div>
+    </div>
+    <div class="two">
+      <div>
+        <label>保活 keepalive（失联次数 间隔秒，默认 5 5）</label>
+        <input type="text" id="vpn-keepalive" placeholder="5 5">
+      </div>
+      <div>
+        <label>MTU（可选，默认 1400）</label>
+        <input type="text" id="vpn-mtu" placeholder="1400">
+      </div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:12px">
+      <input type="checkbox" id="vpn-defrt" style="width:auto"> 设为默认路由（勾选后全部流量走 VPN 出去）
+    </label>
+    <label style="margin-top:12px">只让这些网段走 VPN（自动加静态路由，不用自己去配；可留空）</label>
+    <input type="text" id="vpn-route" placeholder="例如 172.0.0.0/24，多个用逗号隔开；单个 IP 写 172.0.0.2">
+    <div class="mut" style="margin-top:4px">填了这里就不需要勾「默认路由」，其它流量仍走宽带；VPN 断开后该路由自动失效。</div>
+    <div class="acts-row">
+      <button id="vpn-save">保存并连接</button>
+    </div>
+    <div class="mut" style="margin-top:8px">密码只保存在路由器本机，页面不回显；保存时会自动把该接口加入 wan 防火墙区域。</div>
+
+    <h2 style="margin-top:24px">连接日志（最近 60 行）</h2>
+    <pre class="vpnlog" id="vpn-log">点上方「刷新」查看 </pre>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get k(){ return localStorage.getItem('toolbox_pc') || '本机'; },
+  set k(v){ localStorage.setItem('toolbox_pc', v); }
+};
+
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function fmtSize(n){
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n/1024).toFixed(1) + ' KB';
+  if (n < 1073741824) return (n/1048576).toFixed(1) + ' MB';
+  return (n/1073741824).toFixed(2) + ' GB';
+}
+function fmtTime(ts){
+  const d = new Date(ts*1000);
+  const p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+async function jget(url){ const r = await fetch(url); return r.json(); }
+async function jpost(url, obj){
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(obj)});
+  return r.json();
+}
+
+/* ---------- Tab ---------- */
+$('tab-cloud').href = location.protocol + '//' + location.hostname + ':5244';
+document.querySelectorAll('.tab[data-p]').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+  t.classList.add('active'); $(t.dataset.p).classList.add('active');
+  if (t.dataset.p === 'p-usb') loadUsb();
+  if (t.dataset.p === 'p-vpn') loadVpn();
+});
+
+/* ---------- 日志 ---------- */
+let logs = [], editingId = null;
+
+async function loadLogs(){
+  try{
+    const r = await fetch('/cgi-bin/tlog?op=list');
+    const text = await r.text();
+    logs = [];
+    text.split('\n').forEach(line => {
+      line = line.trim();
+      if (!line) return;
+      try { logs.push(JSON.parse(line)); } catch(e){}
+    });
+    logs.sort((a,b)=>(b.mts||b.ts)-(a.mts||a.ts));
+    renderLogs();
+  }catch(e){ toast('加载日志失败: ' + e); }
+}
+function matchLog(e, q){
+  if (!q) return true;
+  q = q.toLowerCase();
+  return (e.title||'').toLowerCase().includes(q)
+      || (e.content||'').toLowerCase().includes(q)
+      || (e.pc||'').toLowerCase().includes(q)
+      || (e.author||'').toLowerCase().includes(q)
+      || (e.tags||[]).join(',').toLowerCase().includes(q);
+}
+function renderLogs(){
+  const q = $('lg-search').value.trim();
+  const list = $('lg-list'); list.innerHTML = '';
+  const shown = logs.filter(e => matchLog(e, q));
+  if (!shown.length){
+    list.innerHTML = '<div class="empty">' + (q ? '没有匹配的记录' : '还没有记录，写下第一条吧') + '</div>';
+    return;
+  }
+  shown.forEach(e => {
+    const div = document.createElement('div');
+    div.className = 'entry';
+    const tags = (e.tags||[]).map(t=>`<span class="tag">${t.replace(/</g,'&lt;')}</span>`).join(' ');
+    div.innerHTML = `
+      <div class="meta">
+        <span>${fmtTime(e.mts || e.ts)}</span>
+        <span class="pc">${(e.pc||'未知电脑').replace(/</g,'&lt;')}</span>
+        ${e.author?`<span>${e.author.replace(/</g,'&lt;')}</span>`:''}
+        ${e.ts&&e.mts?`<span class="mut">(原 ${fmtTime(e.ts)})</span>`:''}
+        ${tags}
+      </div>
+      <h3>${(e.title||'(无标题)').replace(/</g,'&lt;')}</h3>
+      <div class="content">${(e.content||'').replace(/</g,'&lt;')}</div>
+      <div class="acts">
+        <button class="mini ghost" data-a="edit">编辑</button>
+        <button class="mini red" data-a="del">删除</button>
+      </div>`;
+    div.querySelector('[data-a=edit]').onclick = () => startEdit(e);
+    div.querySelector('[data-a=del]').onclick = async () => {
+      if (!confirm('确定删除这条记录？')) return;
+      const r = await jpost('/cgi-bin/tlog?op=del', {id:e.id});
+      r.ok ? (toast('已删除'), loadLogs()) : toast('删除失败: ' + (r.err||''));
+    };
+    list.appendChild(div);
+  });
+}
+function startEdit(e){
+  editingId = e.id;
+  $('lg-title').value = e.title||'';
+  $('lg-tags').value = (e.tags||[]).join(',');
+  $('lg-content').value = e.content||'';
+  $('lg-cancel').style.display = '';
+  $('lg-save').textContent = '保存修改';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function resetForm(){
+  editingId = null;
+  $('lg-title').value = ''; $('lg-tags').value = ''; $('lg-content').value = '';
+  $('lg-cancel').style.display = 'none';
+  $('lg-save').textContent = '保存记录';
+}
+async function saveLog(){
+  const title = $('lg-title').value.trim();
+  const content = $('lg-content').value.trim();
+  if (!title && !content){ toast('标题和内容至少填一个'); return; }
+  const tags = $('lg-tags').value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+  const body = {pc: store.k, author:'', title, content, tags};
+  let r;
+  if (editingId){
+    r = await jpost('/cgi-bin/tlog?op=edit', Object.assign({id: editingId}, body));
+  } else {
+    r = await jpost('/cgi-bin/tlog?op=add', body);
+  }
+  if (r.ok){ toast(editingId ? '已保存修改' : '已保存'); resetForm(); loadLogs(); }
+  else toast('保存失败: ' + (r.err||''));
+}
+$('lg-save').onclick = saveLog;
+$('lg-cancel').onclick = resetForm;
+$('lg-refresh').onclick = loadLogs;
+$('lg-search').oninput = renderLogs;
+$('lg-content').addEventListener('keydown', e => {
+  if ((e.ctrlKey||e.metaKey) && e.key == 'Enter') saveLog();
+});
+$('lg-export').onclick = () => {
+  const rows = [['时间','电脑','标签','标题','内容']];
+  logs.forEach(e => rows.push([fmtTime(e.mts||e.ts), e.pc||'', (e.tags||[]).join(' '), e.title||'', e.content||'']));
+  const csv = '\uFEFF' + rows.map(r => r.map(c => '"' + String(c).replace(/"/g,'""') + '"').join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+  a.download = '测试日志_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+};
+
+/* ---------- 文件 ---------- */
+let files = [], curDir = '';
+function fullPath(name){ return curDir ? curDir + '/' + name : name; }
+function renderCrumb(){
+  const segs = curDir ? curDir.split('/') : [];
+  const el = $('fl-crumb'); el.innerHTML = '';
+  const mk = (txt, path) => {
+    const a = document.createElement('a');
+    a.className = 'dl'; a.textContent = txt; a.style.margin = '0 4px';
+    a.onclick = () => loadFiles(path);
+    el.appendChild(a);
+  };
+  mk('📂 根目录', '');
+  let acc = '';
+  segs.forEach(s => { acc = acc ? acc + '/' + s : s; el.appendChild(document.createTextNode('›')); mk(s, acc); });
+  if (curDir){
+    const b = document.createElement('button');
+    b.className = 'mini ghost'; b.textContent = '↑ 上一级';
+    b.style.margin = '0 0 0 10px';
+    b.onclick = () => loadFiles(segs.slice(0, -1).join('/'));
+    el.appendChild(b);
+  }
+}
+async function loadFiles(dir){
+  if (typeof dir === 'string') curDir = dir;
+  try{
+    const r = await jget('/cgi-bin/filebox?op=list&d=' + encodeURIComponent(curDir));
+    files = r.files || [];
+    renderCrumb();
+    renderFiles();
+    const chip = $('chip-store');
+    if (r.usb){
+      chip.className = 'chip ok';
+      chip.textContent = '💾 U 盘已挂载 · 剩余 ' + (r.free_kb > 0 ? fmtSize(r.free_kb*1024) : '?');
+    } else {
+      chip.className = 'chip warn';
+      chip.textContent = '⚠ 未接 U 盘 · 存路由器闪存（剩余 ' + (r.free_kb > 0 ? fmtSize(r.free_kb*1024) : '?') + '）';
+    }
+    $('fl-info').textContent = '存储位置: ' + r.base + (curDir ? '/' + curDir : '') + ' · 当前目录 ' + files.length + ' 项';
+  }catch(e){ toast('加载文件列表失败: ' + e); }
+}
+function renderFiles(){
+  const q = $('fl-search').value.trim().toLowerCase();
+  const tb = $('fl-list'); tb.innerHTML = '';
+  const shown = files.filter(f => !q || f.name.toLowerCase().includes(q))
+    .slice().sort((a,b) => (b.is_dir - a.is_dir) || a.name.localeCompare(b.name, 'zh'));
+  $('fl-empty').style.display = shown.length ? 'none' : '';
+  shown.forEach(f => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${f.is_dir ? '📁 ' : '📄 '}${f.name.replace(/</g,'&lt;')}</td>
+      <td class="fsize">${f.is_dir ? '—' : fmtSize(f.size)}</td>
+      <td class="fsize">${fmtTime(f.mtime)}</td>
+      <td>${f.is_dir
+        ? '<a class="dl" data-a="open">打开</a> · <a class="dl" data-a="del" style="color:var(--danger)">删除</a>'
+        : '<a class="dl" data-a="dl">下载</a> · <a class="dl" data-a="del" style="color:var(--danger)">删除</a>'}</td>`;
+    if (f.is_dir){
+      tr.querySelector('[data-a=open]').onclick = () => loadFiles(fullPath(f.name));
+    } else {
+      tr.querySelector('[data-a=dl]').onclick = async () => {
+        const a = document.createElement('a');
+        a.href = '/cgi-bin/filebox?op=down&f=' + encodeURIComponent(fullPath(f.name));
+        a.download = f.name;
+        a.click();
+      };
+    }
+    tr.querySelector('[data-a=del]').onclick = async () => {
+      const p = fullPath(f.name);
+      if (!confirm('确定删除 ' + p + (f.is_dir ? '（整个文件夹）' : '') + '？')) return;
+      const r = await jget('/cgi-bin/filebox?op=del&f=' + encodeURIComponent(p));
+      r.ok ? (toast('已删除'), loadFiles()) : toast('删除失败: ' + (r.err||''));
+    };
+    tb.appendChild(tr);
+  });
+}
+function uploadOne(file, done){
+  const MAX_FLASH = 50 * 1048576;
+  if (!$('chip-store').textContent.includes('U 盘') && file.size > MAX_FLASH){
+    toast('未接 U 盘，' + file.name + ' 超过 50MB 限制'); done(); return;
+  }
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/cgi-bin/filebox?op=up&f=' + encodeURIComponent(fullPath(file.name)));
+  xhr.upload.onprogress = e => {
+    if (e.lengthComputable){
+      const p = Math.round(e.loaded / e.total * 100);
+      $('progress').style.display = 'block';
+      $('pbar').style.width = p + '%';
+    }
+  };
+  xhr.onload = () => {
+    $('progress').style.display = 'none'; $('pbar').style.width = '0%';
+    try{
+      const r = JSON.parse(xhr.responseText);
+      r.ok ? toast('✓ ' + file.name + ' (' + fmtSize(file.size) + ')') : toast('✗ ' + file.name + ': ' + (r.err||''));
+    }catch(e2){ toast('✗ ' + file.name + ': 响应异常'); }
+    done();
+  };
+  xhr.onerror = () => { $('progress').style.display='none'; toast('✗ ' + file.name + ': 网络错误'); done(); };
+  xhr.send(file);
+}
+function handleFiles(list){
+  const arr = Array.from(list);
+  if (!arr.length) return;
+  (function next(i){
+    if (i >= arr.length){ loadFiles(); return; }
+    uploadOne(arr[i], () => next(i+1));
+  })(0);
+}
+$('pick').onclick = () => $('file-in').click();
+$('file-in').onchange = e => { handleFiles(e.target.files); e.target.value = ''; };
+const drop = $('drop');
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('on'); };
+drop.ondragleave = () => drop.classList.remove('on');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('on'); handleFiles(e.dataTransfer.files); };
+$('fl-refresh').onclick = loadFiles;
+$('fl-search').oninput = renderFiles;
+$('fl-newdir').onclick = async () => {
+  const n = prompt('新文件夹名称：');
+  if (!n || !n.trim()) return;
+  const r = await jpost('/cgi-bin/filebox?op=mkdir&f=' + encodeURIComponent(fullPath(n.trim())), {});
+  r.ok ? (toast('已创建'), loadFiles()) : toast('创建失败: ' + (r.err||''));
+};
+
+/* ---------- U盘 ---------- */
+let usbData = null;
+function escHtml(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+async function loadUsb(){
+  try{
+    const r = await jget('/cgi-bin/usb?op=status');
+    if (!r.ok){ toast('读取U盘状态失败: ' + (r.err||'')); return; }
+    usbData = r; renderUsb();
+  }catch(e){ toast('读取U盘状态失败: ' + e); }
+}
+function renderUsb(){
+  const d = usbData; if (!d) return;
+  const disk = (d.disks || [])[0];
+  let h = '';
+  if (d.mounted){
+    const pct = Math.min(100, Math.max(0, d.use_pct || 0));
+    const lvl = pct >= 95 ? 'danger' : (pct >= 80 ? 'warn' : '');
+    h = `<div class="usb-card">
+      <div class="usb-badge"><span class="dot ok"></span>已挂载
+        <span class="mut" style="font-weight:400">${escHtml(d.device)} → ${escHtml(d.mountpoint)}（${escHtml(d.fstype)}）</span></div>
+      <div class="bar ${lvl}"><i style="width:${pct}%"></i></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--sub)">
+        <span>已用 ${fmtSize(d.used_kb*1024)} / 共 ${fmtSize(d.total_kb*1024)}（${pct}%）</span>
+        <span>剩余 ${fmtSize(d.free_kb*1024)}</span>
+      </div>
+      <div class="kv-grid">
+        <div><div class="k">U 盘设备</div>${disk ? escHtml(disk.label || disk.name) + (disk.size_gb != null ? ' · ' + disk.size_gb + ' GB' : '') : '—'}</div>
+        <div><div class="k">自动快照</div>${d.auto_snap ? '已开启（每小时整点）' : '未开启'}</div>
+        <div><div class="k">快照数量</div>${d.snap_count} 份 · ${fmtSize(d.snap_bytes || 0)}</div>
+      </div>
+    </div>`;
+  } else {
+    h = `<div class="usb-card">
+      <div class="usb-badge"><span class="dot bad"></span>未挂载</div>
+      <div class="mut" style="margin-top:8px">${disk
+        ? '检测到 U 盘：' + escHtml(disk.label || disk.name) + (disk.size_gb != null ? ' · ' + disk.size_gb + ' GB' : '') + '，点击下方「挂载」'
+        : '未检测到 U 盘，请插入 U 盘后点「刷新」或「挂载」'}</div>
+    </div>`;
+  }
+  $('usb-main').innerHTML = h;
+  $('usb-acts').innerHTML = `
+    <button id="usb-snap-btn" ${d.mounted ? '' : 'disabled'}>📸 立即快照</button>
+    ${d.mounted
+      ? '<button class="ghost" id="usb-umount-btn">⏏ 卸载</button>'
+      : '<button class="ghost" id="usb-mount-btn">⤵ 挂载</button>'}`;
+  $('usb-snap-btn').onclick = doSnap;
+  if (d.mounted) $('usb-umount-btn').onclick = () => doUsbOp('umount');
+  else $('usb-mount-btn').onclick = () => doUsbOp('mount');
+
+  const tb = $('usb-snaps'); tb.innerHTML = '';
+  const snaps = d.snapshots || [];
+  $('usb-snap-empty').style.display = snaps.length ? 'none' : '';
+  $('usb-snap-info').textContent = snaps.length ? `（${snaps.length} 份，共 ${fmtSize(d.snap_bytes || 0)}）` : '';
+  snaps.forEach(s => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="fsize">${fmtTime(s.mtime)}</td><td>${escHtml(s.name)}</td><td class="fsize">${fmtSize(s.size)}</td>
+      <td><a class="dl" data-a="dl">下载</a> · <a class="dl" data-a="del" style="color:var(--danger)">删除</a></td>`;
+    tr.querySelector('[data-a=dl]').onclick = () => {
+      const a = document.createElement('a');
+      a.href = '/cgi-bin/usb?op=down&name=' + encodeURIComponent(s.name);
+      a.download = s.name; a.click();
+    };
+    tr.querySelector('[data-a=del]').onclick = async () => {
+      if (!confirm('确定删除快照 ' + s.name + '？')) return;
+      const r = await jget('/cgi-bin/usb?op=del&name=' + encodeURIComponent(s.name));
+      r.ok ? (toast('已删除'), loadUsb()) : toast('删除失败: ' + (r.err || ''));
+    };
+    tb.appendChild(tr);
+  });
+}
+async function doSnap(){
+  const btn = $('usb-snap-btn');
+  if (btn){ btn.disabled = true; btn.textContent = '快照中…'; }
+  try{
+    const r = await jget('/cgi-bin/usb?op=snap');
+    r.ok ? toast('✓ 快照完成' + (r.latest ? '：' + r.latest : '')) : toast('快照失败: ' + (r.err || ''));
+  }catch(e){ toast('快照请求失败: ' + e); }
+  await loadUsb();
+}
+async function doUsbOp(op){
+  let r;
+  try{ r = await jget('/cgi-bin/usb?op=' + op); }
+  catch(e){ r = {ok:0, err:'网络错误'}; }
+  if (r.ok){ toast(r.msg || '完成'); loadFiles(); }
+  else toast('失败: ' + (r.err || ''));
+  await loadUsb();
+}
+$('usb-refresh').onclick = loadUsb;
+
+/* ---------- VPN 客户端 ---------- */
+let vpnList = [];
+function fmtDur(s){
+  s = parseInt(s||0,10);
+  if (!s) return '—';
+  const h = Math.floor(s/3600), m = Math.floor(s%3600/60), ss = s%60;
+  return (h?h+'时':'') + (m?m+'分':'') + ss + '秒';
+}
+async function loadVpn(){
+  try{
+    const r = await jget('/cgi-bin/vpncli?op=status');
+    if (!r.ok){ toast('读取 VPN 状态失败: ' + (r.err||'')); return; }
+    vpnList = r.list || [];
+    renderVpn();
+  }catch(e){ toast('读取 VPN 状态失败: ' + e); }
+  loadVpnLog();
+}
+function vpnErrText(e){
+  if (!e) return '';
+  const map = {
+    NEGOTIATION_FAILED: '协商失败：本机与服务器的认证/加密方式不一致（比如服务器只支持 CHAP，本机却强制 MPPE 加密）',
+    PEER_AUTH_FAILED: '服务器拒绝认证：账号或密码不正确',
+    CONNECT_FAILED: '连不上 VPN 服务器（地址/端口写错，或被防火墙拦）',
+    OPEN_FAILED: '打不开 PPTP/L2TP 隧道',
+    PTYCMD_FAILED: '隧道进程启动失败（缺少 pptp/xl2tpd）',
+    NO_KERNEL_SUPPORT: '路由器缺少 VPN 内核模块',
+    USER_REQUEST: '已被手动断开',
+    IDLE_TIMEOUT: '空闲超时断开',
+    AUTH_TOPEER_FAILED: '等待服务器认证超时'
+  };
+  const k = String(e).split(':').pop();
+  return map[k] ? (e + ' —— ' + map[k]) : e;
+}
+function renderVpnSum(){
+  const sum = $('vpn-sum');
+  if (!sum) return;
+  if (!vpnList.length){
+    sum.innerHTML = '当前连接方式：<b>未配置</b>（在下方选择 PPTP 或 L2TP，填服务器和账号后保存）';
+    return;
+  }
+  const v = vpnList.find(x => x.up) || vpnList[0];
+  const method = (v.proto === 'l2tp')
+    ? 'L2TP 客户端（路由器内置 xl2tpd + pppd 拨号）'
+    : 'PPTP 客户端（路由器内置 pptp 内核模块 + pppd 拨号，CHAP 认证）';
+  const state = v.up ? '<b style="color:#12864b">已连接</b>' : (v.pending ? '<b style="color:#b26a00">拨号中…</b>' : '<b style="color:#c0392b">未连接</b>');
+  let h = '当前连接方式：<b>' + escHtml(method) + '</b><br>' +
+    '接口 <b>' + escHtml(v.name) + '</b> · 服务器 <b>' + escHtml(v.server || '—') + '</b> · 状态 ' + state;
+  if (v.up) h += ' · 隧道本机 IP <b>' + escHtml(v.ip || '—') + '</b> · 已连 ' + escHtml(fmtDur(v.uptime));
+  if (v.defaultroute === '0' && v.routes) h += ' · 走 VPN 的网段 <b>' + escHtml(v.routes) + '</b>';
+  if (v.error) h += '<br>最近失败原因：' + escHtml(vpnErrText(v.error));
+  sum.innerHTML = h;
+}
+function renderVpn(){
+  const box = $('vpn-list');
+  renderVpnSum();
+  if (!vpnList.length){
+    box.innerHTML = '<div class="empty">还没有 VPN 客户端接口，在下面填写服务器和账号后点「保存并连接」</div>';
+    return;
+  }
+  box.innerHTML = '';
+  vpnList.forEach(v => {
+    const div = document.createElement('div');
+    div.className = 'vpn-item';
+    const upCls = v.up ? 'ok' : (v.pending ? 'warn' : 'bad');
+    const upTxt = v.up ? '已连接' : (v.pending ? '拨号中…' : '未连接');
+    div.innerHTML = `
+      <div class="top">
+        <span class="proto">${escHtml(String(v.proto||'').toUpperCase())}</span>
+        <b>${escHtml(v.name)}</b>
+        <span class="pill ${upCls}">${upTxt}</span>
+        ${v.ip ? `<span class="mut">IP ${escHtml(v.ip)}</span>` : ''}
+        ${v.up ? `<span class="mut">已连 ${fmtDur(v.uptime)}</span>` : ''}
+      </div>
+      <div class="rows">
+        <div><div class="k">服务器</div>${escHtml(v.server||'—')}</div>
+        <div><div class="k">用户名</div>${escHtml(v.username||'—')}${v.has_pass?' · 已存密码':''}</div>
+        <div><div class="k">设备</div>${escHtml(v.device||'—')}</div>
+        <div><div class="k">keepalive / MTU</div>${escHtml(v.keepalive||'默认')} / ${escHtml(v.mtu||'默认')}</div>
+        <div><div class="k">走 VPN 的网段</div>${v.routes ? escHtml(v.routes) : (v.defaultroute === '0' ? '未设置' : '默认路由（全网）')}</div>
+      </div>
+      ${v.error ? `<div class="err"><b>最近错误：</b>${escHtml(vpnErrText(v.error))}</div>` : ''}
+      <div class="btns">
+        <button class="mini ghost" data-a="edit">编辑</button>
+        ${(v.up || v.pending)
+          ? '<button class="mini ghost" data-a="down">断开</button>'
+          : '<button class="mini" data-a="up">连接</button>'}
+        <button class="mini red" data-a="del">删除</button>
+      </div>`;
+    div.querySelector('[data-a=edit]').onclick = () => {
+      $('vpn-proto').value = v.proto;
+      $('vpn-name').value = v.name;
+      $('vpn-server').value = v.server || '';
+      $('vpn-user').value = v.username || '';
+      $('vpn-pass').value = '';
+      $('vpn-keepalive').value = v.keepalive || '';
+      $('vpn-mtu').value = v.mtu || '';
+      $('vpn-defrt').checked = (v.defaultroute !== '0');
+      $('vpn-route').value = v.routes || '';
+      window.scrollTo({top:0, behavior:'smooth'});
+      toast('已填入 ' + v.name + '，改完点「保存并连接」');
+    };
+    const upb = div.querySelector('[data-a=up]');
+    if (upb) upb.onclick = () => vpnAct('up', v.name, '已发送连接请求，稍候自动刷新');
+    const downb = div.querySelector('[data-a=down]');
+    if (downb) downb.onclick = () => vpnAct('down', v.name, '已断开');
+    div.querySelector('[data-a=del]').onclick = () => {
+      if (!confirm('确定删除 VPN 连接 ' + v.name + '？')) return;
+      vpnAct('del', v.name, '已删除');
+    };
+    box.appendChild(div);
+  });
+}
+async function vpnAct(op, name, okMsg){
+  try{
+    const r = await jpost('/cgi-bin/vpncli?op=' + op, {name});
+    if (r.ok) toast(okMsg || r.message || '完成');
+    else toast('操作失败: ' + (r.error || ''));
+  }catch(e){ toast('请求失败: ' + e); }
+  setTimeout(loadVpn, 800);
+  setTimeout(loadVpn, 3500);
+}
+async function saveVpn(){
+  const body = {
+    proto: $('vpn-proto').value,
+    name: $('vpn-name').value.trim(),
+    server: $('vpn-server').value.trim(),
+    username: $('vpn-user').value.trim(),
+    password: $('vpn-pass').value,
+    keepalive: $('vpn-keepalive').value.trim(),
+    mtu: $('vpn-mtu').value.trim(),
+    defaultroute: $('vpn-defrt').checked ? '1' : '0',
+    route: $('vpn-route').value.trim()
+  };
+  if (!body.name){ toast('请填写接口名'); return; }
+  if (!body.server){ toast('请填写服务器地址'); return; }
+  if (!body.username){ toast('请填写用户名'); return; }
+  const btn = $('vpn-save'); btn.disabled = true; btn.textContent = '保存中…';
+  try{
+    const r = await jpost('/cgi-bin/vpncli?op=save', body);
+    if (r.ok){ toast(r.message || '已保存并开始拨号'); $('vpn-pass').value = ''; }
+    else toast('保存失败: ' + (r.error || ''));
+  }catch(e){ toast('保存请求失败: ' + e); }
+  btn.disabled = false; btn.textContent = '保存并连接';
+  setTimeout(loadVpn, 1000);
+  setTimeout(loadVpn, 4000);
+  setTimeout(loadVpn, 8000);
+}
+async function loadVpnLog(){
+  try{
+    const r = await jget('/cgi-bin/vpncli?op=log');
+    if (r.ok) $('vpn-log').textContent = r.log || '（暂无相关日志）';
+  }catch(e){}
+}
+$('vpn-refresh').onclick = loadVpn;
+$('vpn-save').onclick = saveVpn;
+$('vpn-proto').onchange = () => {
+  const n = $('vpn-name');
+  if ($('vpn-proto').value === 'pptp' && n.value === 'vpnl2tp') n.value = 'vpnpptp';
+  if ($('vpn-proto').value === 'l2tp' && n.value === 'vpnpptp') n.value = 'vpnl2tp';
+};
+
+
+/* ---------- 启动 ---------- */
+loadLogs();
+loadFiles();
+loadUsb();
+setInterval(loadFiles, 15000);  // 每15秒刷新存储状态(检测U盘插入)
+setInterval(() => { if ($('p-usb').classList.contains('active')) loadUsb(); }, 8000);
+setInterval(() => { if ($('p-vpn').classList.contains('active')) loadVpn(); }, 6000);
+</script>
+</body>
+</html>

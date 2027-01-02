@@ -1,6 +1,6 @@
 
 config speedtest 'speedtest'
-	option enabled '0'
+	option enabled '1'
 	option parallel '512'
 	option package_size '40960'
 	option package_count '256000'
@@ -9,5 +9,4 @@ config speedtest 'speedtest'
 	option remote_url 'http://121.207.224.9:16983/btss_ifc_auth/IAuthUnifyService.ws'
 	option version '1.0.1907.0311'
 	list ipv4_port '16039'
-	list ipv4_port '16045'
 

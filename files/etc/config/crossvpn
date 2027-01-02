@@ -1,0 +1,4 @@
+
+config crossvpn 'main'
+	option selected 'none'
+

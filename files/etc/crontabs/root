@@ -1,0 +1,6 @@
+* * * * * /usr/bin/apex-mwan3-fix.sh >/dev/null 2>&1
+* * * * * /usr/bin/apex-traffic-save.sh >/dev/null 2>&1
+0 * * * * /usr/bin/toolbox-snapshot.sh
+* * * * * /usr/bin/wget -q -T 25 -O /dev/null http://127.0.0.1/cgi-bin/oltui?op=autoscan
+*/5 * * * * /usr/libexec/lumen/lumen-ctl ddns-sync >/dev/null 2>&1
+18 3 */5 * * /usr/libexec/lumen/lumen-ctl acme-renew-all --cron >/dev/null 2>&1

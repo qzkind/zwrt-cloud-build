@@ -1,52 +1,45 @@
+
 config voice 'voice'
-	option enabled '0'
 	option transport 'udp'
 	option bind '0.0.0.0'
-	option remote_enabled '0'
-	option external_addr ''
-	option local_net ''
 
-# 运营商 IMS 全局设置（外线共享）
 config ims 'ims'
-	option enabled '0'
-	option vlan '43'
-	option realm 'fj.ctcims.cn'
-	option proxy '172.31.42.1'
 	option port '5060'
-	option digit_map '[*#][*#0-9][0-9*].#|#[09#]|[1-9]*|[0-9][0-9]*|100xx|11[049]|11887[12]|11888|118114|1118[35]|12[02]|12[13]xx|16[0-2]|163xx|168xxxxx|1180801[34578]xxxxxxxxx|1790901[34578]xxxxxxxxx|200|2010|201[89]8|2013[01]|2014[89]xxxxxxxxxxxxxx|[48]00xxxxxxx|955xx|96168xxxxx|[2-8][1-9]xxxxxx|01[34578]xxxxxxxxx|1[3458]xxxxxxxxx|17[05-8]xxxxxxxx|010xxxxxxxx|02xxxxxxxxx|0311xxxxxxxx|037[179]xxxxxxxx|04[15]1xxxxxxxx|043[12]xxxxxxxx|051xxxxxxxxx|052[37]xxxxxxxx|053[12]xxxxxxxx|0551xxxxxxxx|057[13-79]xxxxxxxx|0591xxxxxxxx|059[2346789]xxxxxxx|0[69]xxxxxxxxx|0731xxxxxxxx|075[457]xxxxxxxx|076[09]xxxxxxxx|0791xxxxxxxx|08[57]1xxxxxxxx|0898xxxxxxxx|x.T|xx.#'
+	option digit_map '[*#][*#0-9][0-9*].#|#[09#]|[1-9]*|[0-9][0-9]*|100xx|11[049]|11887[12]|11888|118114|1118[35]|12[02]|12[13]xx|16[0-2]|163xx|168xxxxx|1180801[34578]xxxxxxxxx|1790901[34578]xxxxxxxxx|200|2010|201[89]8|2013[01]|2014[89]xxxxxxxxxxxxxx|[48]00xxxxxxx|955xx|96168xxxxx|[2-8][1-9]xxxxxx|01[34578]xxxxxxxxx|1[3458]xxxxxxxxx|17[05-8]xxxxxxxx|010xxxxxxxx|02xxxxxxxxx|0311xxxxxxxx|037[179]xxxxxxxx|04[15]1xxxxxxxx|043[12]xxxxxxxx|051xxxxxxxxx|052[37]xxxxxxxx|0551xxxxxxxx|057[13-79]xxxxxxxx|0591xxxxxxxx|059[2346789]xxxxxxx|0[69]xxxxxxxxx|0731xxxxxxxx|075[457]xxxxxxxx|076[09]xxxxxxxx|0791xxxxxxxx|08[57]1xxxxxxxx|0898xxxxxxxx|x.T|xx.#'
+	option vlan '461'
+	option realm 'ims.fj.chinamobile.com'
+	option proxy '172.31.22.55'
+	option op 'mobile'
 
-# ===== 外线（默认 1 路，可在页面手动增加）=====
-# 每条外线：固话号 + IMS 鉴权账号密码 + 呼入分机
-config trunk 'trunk1'
-	option enabled '0'
-	option port '1'
-	option phone '+8659528975588'
-	option auth_user '+8659528975588@fj.ctcims.cn'
-	option password ''
-	option ring_ext '601'
-
-# ===== 内部分机（数量不限，可增删改）=====
-# 每个内线：分机号 + 名称 + 分机密码（话机/软电话注册用）
 config extension 'ext601'
-	option enabled '0'
 	option extension '601'
-	option name '话机1'
-	option secret 'pass601'
+	option name '601'
+	option secret 'ENC:U2FsdGVkX1/sVonY+fSz8B2GKIztQnpYV8IZb0CK654='
+	option enabled '1'
 
 config extension 'ext602'
-	option enabled '0'
 	option extension '602'
-	option name '话机2'
-	option secret 'pass602'
+	option name '602'
+	option secret 'ENC:U2FsdGVkX1/r4eNSbGLIPmI91gw/KGWegKDG7hoKwVQ='
+	option enabled '1'
 
 config extension 'ext603'
-	option enabled '0'
 	option extension '603'
-	option name '话机3'
-	option secret 'pass603'
+	option name '603'
+	option secret 'ENC:U2FsdGVkX19F1TXPRZL8Bul3KfYpLOBA2e6ajWTB73w='
+	option enabled '1'
 
 config extension 'ext604'
-	option enabled '0'
 	option extension '604'
-	option name '话机4'
-	option secret 'pass604'
+	option name '604'
+	option secret 'ENC:U2FsdGVkX1+lY5WT7/FFaJO32FDcvmnj6WFmjCe33gA='
+	option enabled '1'
+
+config trunk
+	option port '1'
+	option phone '8659162040507'
+	option auth_user '8659162040507@ims.fj.chinamobile.com'
+	option ring_ext '601'
+	option enabled '1'
+	option password 'ENC:U2FsdGVkX18cKqqXN3/YnfC++4fzJdTYY8KMQHEAvfI='
+

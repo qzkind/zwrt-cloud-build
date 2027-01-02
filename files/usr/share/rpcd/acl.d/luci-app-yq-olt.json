@@ -1,0 +1,11 @@
+{
+	"luci-app-yqolt": {
+		"description": "Grant access to OLT management web UI",
+		"read": {
+			"file": {
+				"/www/toolbox/olt.html": [ "read" ],
+				"/www/cgi-bin/oltui": [ "exec" ]
+			}
+		}
+	}
+}

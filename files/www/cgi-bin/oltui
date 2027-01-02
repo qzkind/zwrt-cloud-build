@@ -1,0 +1,858 @@
+#!/usr/bin/ucode
+// 永强工具箱 - 多 OLT 管理页面后端 (CGI)
+// op: list | summary | test | board | ports | pons | uncfg | detail | cmd | net | acs | add | edit | del | auto
+import { popen, open } from 'fs';
+
+const MGR = '/usr/bin/olt-mgr';
+
+function esc(s) {
+	s = (s == null) ? '' : '' + s;
+	s = replace(s, /\\/g, '\\\\');
+	s = replace(s, /"/g, '\\"');
+	s = replace(s, /\n/g, '\\n');
+	s = replace(s, /\r/g, '');
+	s = replace(s, /\t/g, '\\t');
+	return s;
+}
+function shq(s) {
+	s = (s == null) ? '' : '' + s;
+	s = replace(s, /'/g, "'\\''");
+	return "'" + s + "'";
+}
+function out(body) {
+	print('Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\n\r\n' + body);
+}
+function err(msg) {
+	out('{"ok":0,"error":"' + esc(msg) + '"}');
+}
+function okj(obj) {
+	out(sprintf('%.J', obj));
+}
+function run(cmd) {
+	const p = popen('{ ' + cmd + ' ; } 2>&1; echo "__RC__=$?"', 'r');
+	if (!p) return { code: -1, out: '' };
+	const raw = p.read('all');
+	p.close();
+	if (raw == null) return { code: -1, out: '' };
+	const lines = split(raw, '\n');
+	let keep = [];
+	let n = 0;
+	let code = -1;
+	for (let line in lines) {
+		if (substr(line, 0, 7) == '__RC__=') code = int(substr(line, 7));
+		else { keep[n] = line; n++; }
+	}
+	let s = '';
+	for (let i = 0; i < n; i++) {
+		if (i) s += '\n';
+		s += keep[i];
+	}
+	return { code: code, out: trim(s) };
+}
+function qs(key) {
+	const pairs = split(getenv('QUERY_STRING') || '', '&');
+	for (let pair in pairs) {
+		const kv = split(pair, '=');
+		if (kv[0] == key) return length(kv) > 1 ? kv[1] : '';
+	}
+	return null;
+}
+function read_body() {
+	let raw = '';
+	const f = open('/dev/stdin', 'r');
+	if (f) {
+		while (true) {
+			const c = f.read(4096);
+			if (!c || length(c) == 0) break;
+			raw += c;
+		}
+		f.close();
+	}
+	if (!raw) return null;
+	try { return json(raw); } catch (e) { return null; }
+}
+function digits(s, maxlen) {
+	if (s == null || length(s) == 0 || length(s) > maxlen) return false;
+	for (let i = 0; i < length(s); i++) {
+		if (index('0123456789', substr(s, i, 1)) < 0) return false;
+	}
+	return true;
+}
+function digits_only(s) {
+	return digits(s, 10);
+}
+function valid_ipv4(ip) {
+	const parts = split(ip, '.');
+	if (length(parts) != 4)
+		return false;
+	for (let p in parts) {
+		if (p == '' || length(p) > 3 || digits_only(p) == false)
+			return false;
+		if (int(p) > 255)
+			return false;
+	}
+	return true;
+}
+function safe_cli(s) {
+	if (s == null || length(s) == 0 || length(s) > 3000) return false;
+	const ok = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 /:_.,;-|';
+	for (let i = 0; i < length(s); i++) {
+		if (index(ok, substr(s, i, 1)) < 0) return false;
+	}
+	return true;
+}
+function safe_text(s, maxlen) {
+	if (s == null || length(s) > maxlen) return false;
+	const ok = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_. @';
+	for (let i = 0; i < length(s); i++) {
+		if (index(ok, substr(s, i, 1)) < 0) return false;
+	}
+	return true;
+}
+function get_id(b) {
+	let v = (b && b.id != null) ? '' + b.id : qs('id');
+	if (v == null || v == '') v = '0';
+	if (digits(v, 3) == false) return null;
+	return v;
+}
+// 直接透传 olt-mgr 的 JSON 输出
+function emit(cmd) {
+	const r = run(MGR + ' ' + cmd);
+	if (r.code != 0) return err('命令执行失败: ' + substr(r.out, 0, 200));
+	let j = null;
+	try { j = json(r.out); } catch (e) { j = null; }
+	if (j == null) return err('返回内容不是合法 JSON: ' + substr(r.out, 0, 200));
+	if (j.ok != 1) return err(j.error || 'OLT 返回失败');
+	out(r.out);
+}
+function mgr_json(cmd) {
+	const r = run(MGR + ' ' + cmd);
+	try { return json(r.out); } catch (e) { return null; }
+}
+
+function extract_ping_ms(s) {
+	const p = index(s || '', 'time=');
+	if (p < 0) return '';
+	let v = '';
+	const t = substr(s, p + 5);
+	for (let i = 0; i < length(t); i++) {
+		const c = substr(t, i, 1);
+		if (digits_only(c) || c == '.') v += c;
+		else if (v != '') break;
+	}
+	return v;
+}
+function extract_version(s) {
+	const t = s || '';
+	// 优先取主版本 MVR 行(ZTE show version-running)
+	const lines = split(t, '\n');
+	for (let l in lines) {
+		if (index(l, 'MVR') < 0) continue;
+		for (let i = 0; i < length(l) - 4; i++) {
+			if (substr(l, i, 1) == 'V' && digits_only(substr(l, i + 1, 1)) == true) {
+				let mv = 'V';
+				for (let j = i + 1; j < length(l); j++) {
+					const c = substr(l, j, 1);
+					if (digits_only(c) || c == '.') mv += c;
+					else break;
+				}
+				if (index(mv, '.') >= 0) return mv;
+			}
+		}
+	}
+	for (let i = 0; i < length(t) - 4; i++) {
+		if (substr(t, i, 1) == 'V' && digits_only(substr(t, i + 1, 1)) == true) {
+			let v = 'V';
+			for (let j = i + 1; j < length(t); j++) {
+				const c = substr(t, j, 1);
+				if (digits_only(c) || c == '.') v += c;
+				else break;
+			}
+			if (index(v, '.') >= 0) return v;
+		}
+	}
+	return '';
+}
+function extract_model(s) {
+	const t = s || '';
+	const keys = ['C320', 'C300', 'C600', 'MA5683T', 'MA5680T', 'MA5800'];
+	for (let k in keys) {
+		if (index(t, keys[k]) >= 0) return keys[k];
+	}
+	return '';
+}
+function words(s) {
+	let out = [], cur = '';
+	s = (s == null) ? '' : '' + s;
+	for (let i = 0; i < length(s); i++) {
+		const c = substr(s, i, 1);
+		if (c == ' ' || c == '\t' || c == '\r') {
+			if (cur != '') { out[length(out)] = cur; cur = ''; }
+		} else cur += c;
+	}
+	if (cur != '') out[length(out)] = cur;
+	return out;
+}
+function safe_ident(s) {
+	if (s == null || length(s) == 0 || length(s) > 80) return false;
+	const ok = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:-_';
+	for (let i = 0; i < length(s); i++) {
+		if (index(ok, substr(s, i, 1)) < 0) return false;
+	}
+	return true;
+}
+function kv_find(lines, key) {
+	for (let l in lines) {
+		const p = index(l, key);
+		if (p >= 0) {
+			const q = index(l, ':', p);
+			if (q >= 0) return trim(substr(l, q + 1));
+		}
+	}
+	return '';
+}
+// ---------- 板卡结构化解析 (show card + show card-temperature) ----------
+function parse_cards(raw) {
+	const seg = split((raw || ''), 'ZXAN#');
+	const tempmap = {};
+	for (let l in split(seg[1] || '', '\n')) {
+		const w = words(l);
+		if (length(w) >= 7 && digits(w[0], 2) && digits(w[1], 2) && digits(w[2], 2))
+			tempmap[w[0] + '/' + w[1] + '/' + w[2]] = { cur: w[3], m5: w[4], m1: w[5], opt: w[6] };
+	}
+	let cards = [];
+	for (let l in split(seg[0] || '', '\n')) {
+		const w = words(l);
+		if (length(w) < 9 || digits(w[0], 2) == false || digits(w[1], 2) == false || digits(w[2], 2) == false) continue;
+		const key = w[0] + '/' + w[1] + '/' + w[2];
+		const c = substr(w[3], 0, 1);
+		let pon = 'other';
+		if (c == 'E') pon = 'epon';
+		else if (c == 'G') pon = 'gpon';
+		const t = tempmap[key] || {};
+		cards[length(cards)] = {
+			id: key, rack: w[0], shelf: w[1], slot: w[2], cfgtype: w[3], realtype: w[4],
+			ports: int(w[5]), hardver: w[6], softver: w[7], status: w[8], pon: pon,
+			business: (pon != 'other'), standby: (index(w[8], 'STANDBY') >= 0),
+			temp: t.cur || '—', m5: t.m5 || '—', m1: t.m1 || '—', opt: t.opt || '—'
+		};
+	}
+	return cards;
+}
+// ---------- EPON 未认证 ONU 解析 (show onu unauthentication) ----------
+function parse_epon_uncfg(t) {
+	let out = [], cur = null;
+	const ls = split((t || ''), '\n');
+	for (let l in ls) {
+		if (index(l, 'Onu interface') >= 0) {
+			if (cur != null) out[length(out)] = cur;
+			const iface = trim(substr(l, index(l, ':', index(l, 'Onu interface')) + 1));
+			cur = { pon: 'epon', iface: iface, port: '', slot: '', onu: '', sn: '', mac: '', loid: '',
+				model: '', sw: '', state: '', regtime: '' };
+		} else if (cur != null) {
+			const ll = trim(l);
+			if (index(ll, 'MAC address') >= 0) cur.mac = kv_find([ll], 'MAC address');
+			else if (index(ll, 'Onu Model') >= 0) cur.model = kv_find([ll], 'Onu Model');
+			else if (index(ll, 'Software Version') >= 0) cur.sw = kv_find([ll], 'Software Version');
+			else if (index(ll, 'Online State') >= 0) cur.state = kv_find([ll], 'Online State');
+			else if (index(ll, 'RegTime') >= 0) cur.regtime = kv_find([ll], 'RegTime');
+			else if (index(ll, 'LOID_PSW') < 0 && index(ll, 'LOID') >= 0) cur.loid = kv_find([ll], 'LOID');
+			else if (index(ll, 'SN') >= 0) cur.sn = kv_find([ll], 'SN');
+		}
+	}
+	if (cur != null) out[length(out)] = cur;
+	for (let u in out) {
+		const p = split(replace(u.iface, /epon-onu_/, ''), ':');
+		if (length(p) >= 2) {
+			const q = split(p[0], '/');
+			u.port = p[0];
+			u.slot = length(q) >= 3 ? q[1] : '';
+			u.onu = p[1];
+		}
+	}
+	return out;
+}
+// ---------- GPON 未注册 ONU 解析 (show gpon onu uncfg) ----------
+function parse_gpon_uncfg(t) {
+	let out = [];
+	for (let l in split((t || ''), '\n')) {
+		const w = words(l);
+		let idx = '', sn = '';
+		if (length(w) >= 2 && index(w[0], 'gpon-onu_') >= 0 && index(w[0], ':') >= 0) {
+			idx = replace(w[0], /gpon-onu_/, ''); sn = w[1];
+		} else if (length(w) >= 2 && index(w[0], ':') >= 0 && index(w[0], '/') >= 0 && safe_ident(w[1])) {
+			idx = w[0]; sn = w[1];
+		}
+		if (idx == '' || sn == '') continue;
+		const p = split(idx, ':');
+		const q = split(p[0], '/');
+		out[length(out)] = {
+			pon: 'gpon', iface: 'gpon-onu_' + idx, port: p[0],
+			slot: length(q) >= 3 ? q[1] : '', onu: p[1], sn: sn,
+			mac: '', loid: '', model: '', sw: '', state: 'unconfigured', regtime: ''
+		};
+	}
+	return out;
+}
+function parse_hw_uncfg(t) {
+	let out = [];
+	for (let l in split((t || ''), '\n')) {
+		if (index(l, 'Ont SN') >= 0 || index(l, 'SN') >= 0) {
+			const w = words(l);
+			const sn = w[length(w) - 1];
+			if (sn && sn != ':') out[length(out)] = { pon: 'gpon', sn: sn, port: '', onu: '', mac: '', loid: '', model: '', sw: '', state: 'autofind', regtime: '' };
+		}
+	}
+	return out;
+}
+// ---------- 统一未注册 ONT 扫描 (EPON + GPON) ----------
+function scan_uncfg(id, o) {
+	let cmds = [], raw = '', onus = [];
+	if (o.vendor == 'huawei') {
+		cmds[0] = 'display ont autofind all';
+		const r = mgr_json('cmd ' + id + ' ' + shq(cmds[0]));
+		if (r && r.ok == 1) raw = r.raw || '';
+		onus = parse_hw_uncfg(raw);
+	} else {
+		cmds[0] = 'show onu unauthentication';
+		cmds[1] = 'show gpon onu uncfg';
+		const r = mgr_json('cmd ' + id + ' ' + shq(join(';', cmds)));
+		if (r && r.ok == 1) raw = r.raw || '';
+		const seg = split(raw, 'ZXAN#');
+		const a = parse_epon_uncfg(seg[0] || '');
+		const b = parse_gpon_uncfg(seg[1] || '');
+		for (let u in a) onus[length(onus)] = u;
+		for (let u in b) onus[length(onus)] = u;
+	}
+	return { ok: 1, onus: onus, cmds: cmds, raw: raw };
+}
+
+function get_cfg(id) {
+	if (digits(id, 3) == false) return null;
+	const r = run("uci -q get olt.@olt[" + id + "].host");
+	if (r.out == '') return null;
+	return {
+		name: trim(run("uci -q get olt.@olt[" + id + "].name").out),
+		vendor: trim(run("uci -q get olt.@olt[" + id + "].vendor").out),
+		variant: trim(run("uci -q get olt.@olt[" + id + "].variant").out),
+		host: r.out,
+		port: trim(run("uci -q get olt.@olt[" + id + "].port").out),
+		slots: trim(run("uci -q get olt.@olt[" + id + "].slots").out),
+		ports: trim(run("uci -q get olt.@olt[" + id + "].ports").out)
+	};
+}
+// ---------- 清单 + 在线状态 ----------
+function op_summary() {
+	const lj = mgr_json('list');
+	if (lj == null || lj.ok != 1) return err('读取 OLT 配置失败');
+	let items = [];
+	for (let o in (lj.olts || [])) {
+		let ping = run('ping -c 1 -W 1 ' + shq(o.host) + " | grep -o 'time=[0-9.]*' | head -1");
+		let ms = extract_ping_ms(ping.out);
+		let item = {
+			id: o.id, name: o.name, vendor: o.vendor, variant: o.variant,
+			host: o.host, port: o.port, user: o.user, slots: o.slots, ports: o.ports,
+			auto: (run("uci -q get olt.@olt[" + o.id + "].auto").out == '1'),
+			cycle: trim(run("uci -q get olt.@olt[" + o.id + "].cycle").out) || '20',
+			online: (ms != ''), latency: ms, version: '', verType: '', patch: '', uptime: ''
+		};
+		if (item.online) {
+			const t = mgr_json('test ' + o.id);
+			if (t && t.ok == 1) {
+				const info = t.info || '';
+				item.version = extract_version(info);
+				item.verType = extract_model(info);
+				if (item.vendor == 'zte' && item.variant && item.variant != 'c300' && item.variant != 'c600')
+					item.verType = item.variant;
+			}
+		}
+		items[length(items)] = item;
+	}
+	okj({ ok: 1, items: items });
+}
+
+// ---------- 板卡信息 ----------
+function op_board(id) {
+	const o = get_cfg(id);
+	if (o == null) return err('OLT 序号不存在');
+	if (o.vendor == 'huawei')
+		return emit('cmd ' + id + " 'display board 0'");
+	return emit('cmd ' + id + " 'show card;show card-temperature;show alarm active'");
+}
+
+// ---------- 板卡列表 (结构化) ----------
+function op_cards(b) {
+	const id = get_id(b);
+	if (id == null) return err('OLT 序号不合法');
+	const o = get_cfg(id);
+	if (o == null) return err('OLT 序号不存在');
+	if (o.vendor == 'huawei') return emit('cmd ' + id + " 'display board 0'");
+	const r = mgr_json('cmd ' + id + ' ' + shq('show card;show card-temperature'));
+	if (!r || r.ok != 1) return err('读取板卡失败');
+	okj({ ok: 1, cards: parse_cards(r.raw), raw: r.raw });
+}
+function pon_prefix(o, pon) {
+	if (o.variant == 'c600') return (pon == 'epon') ? 'epon_olt-1' : 'gpon_olt-1';
+	return (pon == 'epon') ? 'epon-olt_1' : 'gpon-olt_1';
+}
+function state_cmd(o, pon, iface) {
+	if (pon == 'epon') return 'show epon onu state ' + iface;
+	if (o.variant == 'c600') return 'show gpon onu state ' + iface;
+	return 'show gpon onu state ' + iface;
+}
+// ---------- 单板端口管理(支持 EPON / GPON) ----------
+function op_ports(b) {
+	const id = get_id(b);
+	if (id == null) return err('OLT 序号不合法');
+	const o = get_cfg(id);
+	if (o == null) return err('OLT 序号不存在');
+	const slot = (b && b.slot) || o.slots || '2';
+	const n = int((b && b.ports) || o.ports || '8');
+	const pon = (b && b.pon) || 'gpon';
+	if (digits(slot, 2) == false) return err('槽位不合法');
+	if (n < 1 || n > 16) return err('端口数不合法');
+	if (o.vendor == 'huawei')
+		return emit('cmd ' + id + " 'interface gpon 0/" + slot + ";display ont info summary " + slot + "'");
+	let cmds = [];
+	const pfx = pon_prefix(o, pon);
+	for (let p = 1; p <= n; p++) {
+		cmds[length(cmds)] = state_cmd(o, pon, pfx + '/' + slot + '/' + p);
+		cmds[length(cmds)] = 'show pon power olt-tx ' + pfx + '/' + slot + '/' + p;
+	}
+	return emit('cmd ' + id + ' ' + shq(join(';', cmds)));
+}
+function op_pons(b) {
+	const id = get_id(b);
+	if (id == null) return err('OLT 序号不合法');
+	const o = get_cfg(id);
+	if (o == null) return err('OLT 序号不存在');
+	const slot = (b && b.slot) || o.slots || '2';
+	const ports = (b && b.ports) || o.ports || '8';
+	const pon = (b && b.pon) || 'gpon';
+	if (digits(slot, 2) == false) return err('槽位参数不合法');
+	if (digits(ports, 2) == false) return err('端口数参数不合法');
+	const n = int(ports);
+	if (n < 1 || n > 16) return err('端口数需在 1~16');
+	const pfx = pon_prefix(o, pon);
+	let cmds = [];
+	for (let p = 1; p <= n; p++) {
+		cmds[length(cmds)] = state_cmd(o, pon, pfx + '/' + slot + '/' + p);
+		cmds[length(cmds)] = 'show pon power onu-rx ' + pfx + '/' + slot + '/' + p;
+	}
+	return emit('cmd ' + id + ' ' + shq(join(';', cmds)));
+}
+function op_detail(b) {
+	const id = get_id(b);
+	if (id == null) return err('OLT 序号不合法');
+	const onu = (b && b.onu) || '';
+	const pon = (b && b.pon) || 'gpon';
+	if (length(onu) < 3 || length(onu) > 60 || safe_cli(onu) == false)
+		return err('ONU 编号不合法');
+	const iface = (index(onu, 'onu_') >= 0) ? onu : ((pon == 'epon') ? 'epon-onu_' : 'gpon-onu_') + onu;
+	const cmd = (pon == 'epon') ? ('show onu detail-info ' + iface) : ('show gpon onu detail-info ' + iface);
+	return emit('cmd ' + id + ' ' + shq(cmd));
+}
+function op_detailbatch(b) {
+	const id = get_id(b);
+	if (id == null) return err('OLT 序号不合法');
+	const o = get_cfg(id);
+	if (o == null) return err('OLT 序号不存在');
+	const list = (b && b.onus) || [];
+	const pon = (b && b.pon) || 'gpon';
+	const n = length(list);
+	if (n < 1 || n > 32) return err('ONU 数量需在 1~32');
+	let cmds = [];
+	for (let idx in list) {
+		if (safe_cli(idx) == false || index(idx, ':') < 0) return err('ONU 编号不合法: ' + idx);
+		const iface = (index(idx, 'onu_') >= 0) ? idx : ((pon == 'epon') ? 'epon-onu_' : 'gpon-onu_') + idx;
+		cmds[length(cmds)] = ((pon == 'epon') ? 'show onu detail-info ' : 'show gpon onu detail-info ') + iface;
+	}
+	return emit('cmd ' + id + ' ' + shq(join(';', cmds)));
+}
+function op_cmd(b) {
+	const id = get_id(b);
+	if (id == null) return err('OLT 序号不合法');
+	const cmd = (b && b.cmd) || '';
+	if (safe_cli(cmd) == false) return err('命令含非法字符或过长');
+	return emit('cmd ' + id + ' ' + shq(cmd));
+}
+function op_uncfg(b) {
+	const id = get_id(b);
+	if (id == null) return err('OLT 序号不合法');
+	const o = get_cfg(id);
+	if (o == null) return err('OLT 序号不存在');
+	okj(scan_uncfg(id, o));
+}
+// ---------- ONT 注册命令生成 / 执行 ----------
+function reg_cmds(o, b) {
+	const pon = b.pon || 'gpon';
+	const slot = '' + (b.slot || '');
+	const port = '' + (b.port || '');
+	const onu = '' + (b.onu || '');
+	const auth = b.auth || (pon == 'epon' ? 'mac' : 'sn');
+	const identity = '' + (b.identity || '');
+	const type = '' + (b.type || (pon == 'epon' ? 'SCTY-101U' : 'E8C1'));
+	if (pon != 'epon' && pon != 'gpon') return null;
+	if (digits(slot, 2) == false || digits(port, 2) == false || digits(onu, 3) == false) return null;
+	if (int(onu) < 1 || int(onu) > 128 || int(port) < 1 || int(port) > 16) return null;
+	if (auth != 'sn' && auth != 'mac' && auth != 'loid') return null;
+	if (safe_ident(identity) == false || safe_ident(type) == false) return null;
+	const pfx = pon_prefix(o, pon);
+	let cmds = ['configure terminal', 'interface ' + pfx + '/' + slot + '/' + port,
+		'onu ' + int(onu) + ' type ' + type + ' ' + auth + ' ' + identity, 'exit'];
+	if (b.desc && safe_text('' + b.desc, 60) && trim('' + b.desc) != '') {
+		cmds[length(cmds)] = 'interface ' + ((pon == 'epon') ? 'epon-onu_' : 'gpon-onu_') + slot + '/' + port + ':' + int(onu);
+		cmds[length(cmds)] = 'description ' + trim('' + b.desc);
+		cmds[length(cmds)] = 'exit';
+	}
+	cmds[length(cmds)] = 'exit';
+	return cmds;
+}
+function op_regcmd(b) {
+	const id = get_id(b);
+	if (id == null) return err('OLT 序号不合法');
+	const o = get_cfg(id);
+	if (o == null) return err('OLT 序号不存在');
+	if (o.vendor != 'zte') return err('注册命令预览目前仅支持中兴 OLT');
+	const cmds = reg_cmds(o, b);
+	if (cmds == null) return err('注册参数不合法（槽位/端口/ONU编号/认证标识/型号）');
+	okj({ ok: 1, pon: b.pon || 'gpon', cmds: cmds, text: join('\n', cmds) });
+}
+function op_register(b) {
+	const id = get_id(b);
+	if (id == null) return err('OLT 序号不合法');
+	const o = get_cfg(id);
+	if (o == null) return err('OLT 序号不存在');
+	if (o.vendor != 'zte') return err('自动注册目前仅支持中兴 OLT');
+	const cmds = reg_cmds(o, b);
+	if (cmds == null) return err('注册参数不合法（槽位/端口/ONU编号/认证标识/型号）');
+	return emit('cmd ' + id + ' ' + shq(join(';', cmds)));
+}
+// ---------- ONU 常用操作 (重启 / 禁用 / 启用 / 删除) ----------
+function op_ontaction(b) {
+	const id = get_id(b);
+	if (id == null) return err('OLT 序号不合法');
+	const o = get_cfg(id);
+	if (o == null) return err('OLT 序号不存在');
+	if (o.vendor != 'zte') return err('ONU 操作目前仅支持中兴 OLT');
+	const act = b.action || '';
+	const pon = b.pon || 'gpon';
+	const onu = '' + (b.onu || '');
+	if (index('reboot|disable|enable|delete', act) < 0) return err('不支持的操作');
+	if (safe_cli(onu) == false || index(onu, ':') < 0) return err('ONU 编号不合法');
+	const iface = (index(onu, 'onu_') >= 0) ? onu : ((pon == 'epon') ? 'epon-onu_' : 'gpon-onu_') + onu;
+	let cmds = ['configure terminal', 'interface ' + iface];
+	if (act == 'reboot') cmds[length(cmds)] = 'ont reboot';
+	else if (act == 'disable') cmds[length(cmds)] = 'ont disable';
+	else if (act == 'enable') cmds[length(cmds)] = 'ont enable';
+	else if (act == 'delete') cmds = ['configure terminal', 'interface ' + pon_prefix(o, pon) + '/' + onu, 'no onu ' + substr(onu, index(onu, ':') + 1)];
+	cmds[length(cmds)] = 'exit';
+	cmds[length(cmds)] = 'exit';
+	return emit('cmd ' + id + ' ' + shq(join(';', cmds)));
+}
+// ---------- 注册模板 (uci /etc/config/olt_tpl) ----------
+function op_tpl() {
+	const r = run("uci -q show olt_tpl | grep '=tpl$' | head -50");
+	const names = [];
+	for (let l in split(r.out, '\n')) {
+		const p = split(trim(l), '=');
+		if (length(p) >= 2 && p[1] == 'tpl') {
+			const q = split(p[0], '.');
+			names[length(names)] = q[length(q) - 1];
+		}
+	}
+	let tpls = [];
+	for (let n in names) {
+		const s = 'olt_tpl.' + n;
+		tpls[length(tpls)] = {
+			name: n, order: trim(run('uci -q get ' + s + '.order').out),
+			pon: trim(run('uci -q get ' + s + '.pon').out),
+			auth: trim(run('uci -q get ' + s + '.auth').out),
+			line: trim(run('uci -q get ' + s + '.line').out),
+			service: trim(run('uci -q get ' + s + '.service').out),
+			vlan: trim(run('uci -q get ' + s + '.vlan').out),
+			match_port: trim(run('uci -q get ' + s + '.match_port').out),
+			match_model: trim(run('uci -q get ' + s + '.match_model').out),
+			note: trim(run('uci -q get ' + s + '.note').out)
+		};
+	}
+	if (length(tpls) == 0) {
+		run("printf \"package 'olt_tpl'\\nconfig tpl 'DEFAULT'\\n\\toption name 'DEFAULT'\\n\\toption order '1'\\n\\toption pon 'gpon'\\n\\toption auth 'sn'\\n\\toption note '默认模板：仅授权注册，不下发业务'\\n\" > /etc/config/olt_tpl");
+		return op_tpl();
+	}
+	okj({ ok: 1, tpls: tpls });
+}
+function op_tplsave(b) {
+	if (b == null) return err('请求为空');
+	const name = trim('' + (b.name || ''));
+	if (safe_ident(name) == false || length(name) > 32) return err('模板名称不合法（字母数字下划线）');
+	const order = trim('' + (b.order || '1'));
+	if (digits(order, 5) == false || int(order) < 1 || int(order) > 65535) return err('序号需在 1~65535');
+	const pon = (b.pon == 'epon') ? 'epon' : 'gpon';
+	const auth = (b.auth == 'mac' || b.auth == 'loid') ? b.auth : 'sn';
+	const fields = [['order', order], ['name', name], ['pon', pon], ['auth', auth],
+		['line', trim('' + (b.line || ''))], ['service', trim('' + (b.service || ''))],
+		['vlan', trim('' + (b.vlan || ''))], ['match_port', trim('' + (b.match_port || ''))],
+		['match_model', trim('' + (b.match_model || ''))], ['note', trim('' + (b.note || ''))]];
+	for (let f in fields) {
+		if (safe_text(f[1], 80) == false) return err('字段含非法字符: ' + f[0]);
+	}
+	let s = '';
+	if (run("uci -q get olt_tpl." + name + " >/dev/null; echo $?").out != '0')
+		s += 'uci add olt_tpl tpl; uci rename olt_tpl.@tpl[-1]=' + name + '; ';
+	for (let f in fields) s += 'uci set olt_tpl.' + name + '.' + f[0] + '=' + shq(f[1]) + '; ';
+	s += 'uci commit olt_tpl';
+	const r = run(s);
+	if (r.code != 0) return err('保存失败: ' + substr(r.out, 0, 200));
+	okj({ ok: 1, message: '模板已保存', name: name });
+}
+function op_tpldel(b) {
+	const name = trim('' + ((b && b.name) || ''));
+	if (safe_ident(name) == false) return err('模板名称不合法');
+	if (name == 'DEFAULT') return err('DEFAULT 默认模板不可删除');
+	const r = run('uci -q delete olt_tpl.' + name + '; uci commit olt_tpl');
+	if (r.code != 0) return err('删除失败');
+	okj({ ok: 1, message: '已删除' });
+}
+function op_test(b) {
+	const id = get_id(b);
+	if (id == null) return err('OLT 序号不合法');
+	return emit('test ' + id);
+}
+
+// ---------- 增删改 ----------
+function op_add(b) {
+	if (b == null) return err('请求为空');
+	const name = trim('' + (b.name || ''));
+	const vendor = trim('' + (b.vendor || 'zte'));
+	const variant = trim('' + (b.variant || 'c320'));
+	const host = trim('' + (b.host || ''));
+	const port = trim('' + (b.port || '23'));
+	const user = trim('' + (b.user || ''));
+	const pass = '' + (b.password || '');
+	const slots = trim('' + (b.slots || '2'));
+	const ports = trim('' + (b.ports || '8'));
+	if (safe_text(name, 50) == false || name == '') return err('OLT 名称不合法');
+	if (valid_ipv4(host) == false) return err('IP 地址不合法');
+	if (digits(port, 5) == false || digits(ports, 2) == false) return err('端口参数不合法');
+	if (slots != '' && digits(slots, 2) == false) return err('槽位不合法');
+	if (safe_text(user, 40) == false || safe_text(pass, 60) == false) return err('账号密码含非法字符');
+	if (index('zte|huawei', vendor) < 0) return err('厂商仅支持 zte / huawei');
+	const r = run(MGR + ' add ' + shq(name) + ' ' + shq(vendor) + ' ' + shq(variant) + ' ' +
+		shq(host) + ' ' + shq(port) + ' ' + shq(user) + ' ' + shq(pass) + ' ' + shq(slots) + ' ' + shq(ports));
+	if (r.code != 0) return err('添加失败: ' + substr(r.out, 0, 200));
+	const j = mgr_json('list');
+	const maxid = j ? length(j.olts || []) - 1 : 0;
+	let cyc = trim('' + (b.cycle || '20'));
+	if (digits(cyc, 3) == false || int(cyc) < 1 || int(cyc) > 1440) cyc = '20';
+	run("uci set olt.@olt[" + maxid + "].auto=" + (b.auto ? '1' : '0') +
+		"; uci set olt.@olt[" + maxid + "].cycle=" + shq(cyc) + "; uci commit olt");
+	okj({ ok: 1, message: 'OLT 已添加', id: maxid });
+}
+function op_edit(b) {
+	if (b == null) return err('请求为空');
+	const id = get_id(b);
+	if (id == null || get_cfg(id) == null) return err('OLT 序号不存在');
+	const name = trim('' + (b.name || ''));
+	const vendor = trim('' + (b.vendor || 'zte'));
+	const variant = trim('' + (b.variant || 'c320'));
+	const host = trim('' + (b.host || ''));
+	const port = trim('' + (b.port || '23'));
+	const user = trim('' + (b.user || ''));
+	const pass = '' + (b.password || '');
+	const slots = trim('' + (b.slots || '2'));
+	const ports = trim('' + (b.ports || '8'));
+	if (safe_text(name, 50) == false || name == '') return err('OLT 名称不合法');
+	if (valid_ipv4(host) == false) return err('IP 地址不合法');
+	if (digits(port, 5) == false || digits(ports, 2) == false) return err('端口参数不合法');
+	if (slots != '' && digits(slots, 2) == false) return err('槽位不合法');
+	if (safe_text(user, 40) == false || safe_text(pass, 60) == false) return err('账号密码含非法字符');
+	if (index('zte|huawei', vendor) < 0) return err('厂商仅支持 zte / huawei');
+	const sec = 'olt.@olt[' + id + ']';
+	let s = 'uci set ' + sec + '.name=' + shq(name) + '; ';
+	s += 'uci set ' + sec + '.vendor=' + shq(vendor) + '; ';
+	s += 'uci set ' + sec + '.variant=' + shq(variant) + '; ';
+	s += 'uci set ' + sec + '.host=' + shq(host) + '; ';
+	s += 'uci set ' + sec + '.port=' + shq(port) + '; ';
+	s += 'uci set ' + sec + '.user=' + shq(user) + '; ';
+	if (pass != '') s += 'uci set ' + sec + '.password=' + shq(pass) + '; ';
+	s += 'uci set ' + sec + '.slots=' + shq(slots) + '; ';
+	s += 'uci set ' + sec + '.ports=' + shq(ports) + '; ';
+	let cyc = trim('' + (b.cycle || '20'));
+	if (digits(cyc, 3) == false || int(cyc) < 1 || int(cyc) > 1440) cyc = '20';
+	s += 'uci set ' + sec + '.cycle=' + shq(cyc) + '; ';
+	s += 'uci commit olt';
+	const r = run(s);
+	if (r.code != 0) return err('修改失败: ' + substr(r.out, 0, 200));
+	okj({ ok: 1, message: '已保存' });
+}
+function op_del(b) {
+	const id = get_id(b);
+	if (id == null || get_cfg(id) == null) return err('OLT 序号不存在');
+	const r = run(MGR + ' del ' + id);
+	if (r.code != 0) return err('删除失败: ' + substr(r.out, 0, 200));
+	okj({ ok: 1, message: '已删除' });
+}
+function op_auto(b) {
+	const id = get_id(b);
+	if (id == null || get_cfg(id) == null) return err('OLT 序号不存在');
+	const v = (b && b.auto) ? '1' : '0';
+	let s = 'uci set olt.@olt[' + id + '].auto=' + v + '; ';
+	if (b && b.cycle != null) {
+		const cyc = trim('' + b.cycle);
+		if (digits(cyc, 3) && int(cyc) >= 1 && int(cyc) <= 1440)
+			s += 'uci set olt.@olt[' + id + '].cycle=' + shq(cyc) + '; ';
+	}
+	s += 'uci commit olt';
+	run(s);
+	okj({ ok: 1, auto: (v == '1') });
+}
+
+// ---------- ONT 配置查询(仿 itms.plus 搜索ONT) ----------
+// 批量查询指定 ONU 的详细配置
+function now_stamp() {
+	return trim(run('date "+%Y-%m-%d %H:%M:%S"').out);
+}
+function now_stamp_ts() {
+	return trim(run('date +%s').out);
+}
+function op_autoscan(b) {
+	const force = (b && b.force == 1);
+	const now = int(now_stamp_ts());
+	const lj = mgr_json('list');
+	if (lj == null || lj.ok != 1) return err('读取 OLT 配置失败');
+	// 读取已有登记记录
+	let items = [];
+	try {
+		const f = open('/tmp/olt-autoreg.json', 'r');
+		if (f) {
+			const old = json(f.read('all'));
+			f.close();
+			if (old && old.items) items = old.items;
+		}
+	} catch (e) {}
+	let scanned = [];
+	for (let o in (lj.olts || [])) {
+		const auto = (run("uci -q get olt.@olt[" + o.id + "].auto").out == '1');
+		const cyc = trim(run("uci -q get olt.@olt[" + o.id + "].cycle").out);
+		const cycle = (cyc != '') ? int(cyc) : 20;
+		const tsf = '/tmp/olt-autoreg-ts-' + o.id;
+		let last = 0;
+		try {
+			const tf = open(tsf, 'r');
+			if (tf) { last = int(trim(tf.read('all'))); tf.close(); }
+		} catch (e) {}
+		const want = (b && b.id != null) ? ('' + b.id == '' + o.id) : (auto && (force || (now - last) >= cycle * 60));
+		if (want == false) continue;
+		if (run('ping -c 1 -W 1 ' + shq(o.host) + ' >/dev/null 2>&1; echo $?').out != '0') continue;
+		const r = scan_uncfg(o.id, o);
+		const tf2 = open(tsf, 'w'); if (tf2) { tf2.write('' + now); tf2.close(); }
+		const onus = (r && r.ok == 1) ? (r.onus || []) : [];
+		for (let u in onus) {
+			const sn = u.sn || u.mac || u.serial || '';
+			const port = u.port || '';
+			const onu = u.onu || '';
+			let dup = false;
+			for (let it in items) {
+				if ('' + it.olt_id == '' + o.id && it.port == port && it.sn == sn) { dup = true; break; }
+			}
+			if (dup == false) {
+				items[length(items)] = {
+					olt: o.name, olt_id: o.id, host: o.host, pon: u.pon || '', port: port, onu: onu,
+					sn: sn, mac: u.mac || '', model: u.model || '',
+					first: now_stamp(), last: now_stamp()
+				};
+			}
+		}
+		scanned[length(scanned)] = o.name + '(' + length(onus) + ')';
+	}
+	const doc = { ok: 1, time: now_stamp(), scanned: scanned, items: items };
+	try {
+		const f = open('/tmp/olt-autoreg.json', 'w');
+		if (f) { f.write(sprintf('%.J', doc)); f.close(); }
+	} catch (e) {}
+	okj(doc);
+}
+
+function op_autolog() {
+	try {
+		const f = open('/tmp/olt-autoreg.json', 'r');
+		if (!f) return okj({ ok: 1, time: '', items: [] });
+		const raw = f.read('all');
+		f.close();
+		const j = json(raw);
+		if (j == null) return okj({ ok: 1, time: '', items: [] });
+		okj(j);
+	} catch (e) {
+		okj({ ok: 1, time: '', items: [] });
+	}
+}
+
+function op_acs() {
+	const r = run('curl -s -m 6 http://172.0.0.2/ | head -c 200; echo');
+	out('{"ok":1,"acs":"' + esc(r.out) + '"}');
+}
+function op_net() {
+	const r = run("ip route show | grep -E 'pptp|172.0.0|default'");
+	const a = run("ip -br addr show dev pptp-vpnpptp");
+	out('{"ok":1,"routes":"' + esc(r.out) + '","vpnif":"' + esc(a.out) + '"}');
+}
+
+const op = qs('op') || 'summary';
+const isPost = (getenv('REQUEST_METHOD') == 'POST');
+const b = isPost ? read_body() : null;
+if (isPost && b == null && op != 'summary' && op != 'acs' && op != 'net' && op != 'list') {
+	err('请求内容不是合法 JSON');
+} else if (op == 'summary') {
+	op_summary();
+} else if (op == 'list') {
+	emit('list');
+} else if (op == 'net') {
+	op_net();
+} else if (op == 'acs') {
+	op_acs();
+} else if (op == 'detailbatch') {
+	op_detailbatch(b);
+} else if (op == 'autoscan') {
+	op_autoscan(b);
+} else if (op == 'autolog') {
+	op_autolog();
+} else if (op == 'add') {
+	op_add(b);
+} else if (op == 'edit') {
+	op_edit(b);
+} else if (op == 'del') {
+	op_del(b);
+} else if (op == 'auto') {
+	op_auto(b);
+} else if (op == 'test') {
+	op_test(b);
+} else if (op == 'cards') {
+	op_cards(b);
+} else if (op == 'board') {
+	op_board(get_id(b));
+} else if (op == 'ports') {
+	op_ports(b);
+} else if (op == 'pons') {
+	op_pons(b);
+} else if (op == 'detail') {
+	op_detail(b);
+} else if (op == 'cmd') {
+	op_cmd(b);
+} else if (op == 'uncfg') {
+	op_uncfg(b);
+} else if (op == 'regcmd') {
+	op_regcmd(b);
+} else if (op == 'register') {
+	op_register(b);
+} else if (op == 'ontaction') {
+	op_ontaction(b);
+} else if (op == 'tpl') {
+	op_tpl();
+} else if (op == 'tplsave') {
+	op_tplsave(b);
+} else if (op == 'tpldel') {
+	op_tpldel(b);
+} else {
+	err('未知操作: ' + op);
+}

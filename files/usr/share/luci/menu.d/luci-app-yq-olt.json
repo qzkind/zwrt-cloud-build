@@ -1,0 +1,13 @@
+{
+	"admin/services/yqolt": {
+		"title": "OLT 管理",
+		"order": 16,
+		"action": {
+			"type": "view",
+			"path": "yqolt"
+		},
+		"depends": {
+			"acl": [ "luci-app-yqolt" ]
+		}
+	}
+}

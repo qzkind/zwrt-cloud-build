@@ -24,3 +24,4 @@ config pptp 'pptp'
 	option localip '10.9.0.1'
 	option remoteip '10.9.0.10-100'
 	option dns '10.9.0.1'
+

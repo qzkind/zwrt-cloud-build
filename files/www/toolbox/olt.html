@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OLT 管理 · 永强工具箱</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.6 "Microsoft YaHei","PingFang SC",Arial,sans-serif;background:#f2f5f8;color:#333}
+/* 深色侧栏 —— 仿 itms.plus */
+.side{position:fixed;left:0;top:0;bottom:0;width:215px;background:#2f4054;color:#c9d6e2;z-index:20;display:flex;flex-direction:column}
+.logo{height:56px;line-height:56px;text-align:center;color:#fff;font-size:16px;font-weight:600;background:#243447;border-bottom:1px solid rgba(255,255,255,.06)}
+.logo i{color:#1E9FFF;font-style:normal;margin-right:6px}
+.menu{padding:8px 0;flex:1;overflow:auto}
+.menu dt{font-size:12px;color:#8093a6;padding:12px 20px 6px}
+.menu dd a{display:block;padding:0 20px;height:42px;line-height:42px;color:#c9d6e2;text-decoration:none;cursor:pointer;border-left:3px solid transparent;font-size:14px}
+.menu dd a:hover{background:#354b61;color:#fff}
+.menu dd a.on{background:#354b61;color:#fff;border-left-color:#1E9FFF}
+.menu .ico{display:inline-block;width:24px;color:#8fa4b8}
+.side .foot{padding:12px 20px;font-size:12px;color:#8093a6;border-top:1px solid rgba(255,255,255,.06)}
+.main{margin-left:215px;min-height:100vh}
+.head{height:56px;background:#fff;border-bottom:1px solid #e8eaee;display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:10}
+.head .welcome{font-size:14px;color:#666}
+.head .welcome b{color:#333;font-weight:600}
+.head .right{display:flex;align-items:center;gap:12px}
+.chip{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;background:#eef4ff;color:#1E9FFF}
+.chip.g{background:#eafaf1;color:#12864b}.chip.r{background:#fdeeee;color:#c0392b}.chip.gray{background:#f1f2f4;color:#777}
+.wrap{padding:18px 22px}
+.page{display:none}.page.on{display:block}
+/* 工具栏与按钮 */
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+input[type=text],select,textarea{border:1px solid #dfe3e8;border-radius:3px;padding:7px 10px;font-size:13px;font-family:inherit;outline:none;background:#fff;color:#333}
+input[type=text]:focus,select:focus,textarea:focus{border-color:#1E9FFF}
+input.search{width:280px}
+.btn{display:inline-block;border:0;border-radius:3px;padding:7px 15px;font-size:13px;cursor:pointer;background:#1E9FFF;color:#fff;white-space:nowrap}
+.btn:hover{opacity:.9}
+.btn.green{background:#16b777}.btn.orange{background:#ff9c2a}.btn.red{background:#e05454}
+.btn.ghost{background:#fff;color:#555;border:1px solid #dfe3e8}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.iconbtn{background:#fff;border:1px solid #dfe3e8;border-radius:3px;padding:6px 10px;cursor:pointer;color:#666;font-size:14px}
+.iconbtn:hover{color:#1E9FFF;border-color:#1E9FFF}
+/* OLT 卡片 —— 仿 itms.plus */
+.olt-card{background:#fff;border:1px solid #e8eaee;border-radius:3px;margin-bottom:14px;padding:16px 20px}
+.olt-card .row{display:flex;gap:18px;padding:4px 0;font-size:14px}
+.olt-card .k{width:96px;flex:none;color:#888}
+.olt-card .v{color:#333}
+.olt-card .ops{display:flex;gap:8px;margin-top:8px}
+.olt-card .sel{float:right;margin-top:2px}
+.switch{position:relative;display:inline-block;width:40px;height:20px;vertical-align:middle;cursor:pointer}
+.switch input{opacity:0;width:0;height:0}
+.switch .slider{position:absolute;inset:0;background:#d5dbe2;border-radius:20px;transition:.2s}
+.switch .slider:before{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+.slider{background:#1E9FFF}
+.switch input:checked+.slider:before{transform:translateX(20px)}
+/* 表格 */
+.card{background:#fff;border:1px solid #e8eaee;border-radius:3px;margin-bottom:14px;overflow:hidden}
+.card>h3{font-size:14px;font-weight:600;padding:12px 16px;border-bottom:1px solid #eee;color:#333}
+.card .body{overflow-x:auto}
+table.t{width:100%;min-width:720px;border-collapse:collapse;font-size:13px;background:#fff}
+table.t th,table.t td{border:1px solid #e8eaee;padding:9px 12px;text-align:left}
+table.t th{background:#f8f9fb;color:#555;font-weight:600;white-space:nowrap}
+table.t tr:hover td{background:#f6faff}
+table.t td.num{font-family:Consolas,Monaco,monospace}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;line-height:20px}
+.badge.g{background:#eafaf1;color:#12864b}.badge.r{background:#fdeeee;color:#c0392b}.badge.gray{background:#f1f2f4;color:#888}.badge.b{background:#eaf3ff;color:#1E9FFF}.badge.orange{background:#fff3e6;color:#d97706}
+.pager{background:#fff;border:1px solid #e8eaee;border-radius:3px;padding:10px 14px;color:#888;font-size:13px}
+.empty{color:#999;padding:24px;text-align:center;background:#fafbfc;border:1px dashed #e3e6ea;border-radius:3px}
+.loading{color:#1E9FFF;padding:16px;text-align:center}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 20px;font-size:13px}
+.kv .i{display:flex;border-bottom:1px dashed #eee;padding:6px 0}.kv .i b{width:110px;color:#888;font-weight:400;flex:none}
+pre.raw{background:#20222A;color:#c9e6c9;padding:14px;border-radius:3px;overflow:auto;max-height:440px;white-space:pre-wrap;word-break:break-all;font:12px/1.6 Consolas,Monaco,monospace}
+/* 弹层 */
+.mask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50;align-items:center;justify-content:center}
+.mask.on{display:flex}
+.modal{background:#fff;border-radius:3px;width:min(780px,94vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 4px 24px rgba(0,0,0,.22)}
+.modal h3{padding:13px 18px;border-bottom:1px solid #eee;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.modal h3 .x{cursor:pointer;color:#999;font-size:20px;font-weight:400;line-height:1}
+.modal .mbody{padding:16px 18px;overflow:auto;flex:1}
+.modal .mfoot{padding:10px 18px;border-top:1px solid #eee;text-align:right}
+.form-grid{display:grid;grid-template-columns:120px 1fr;gap:10px 12px;align-items:center}
+.form-grid label{color:#666;text-align:right}
+.form-grid input,.form-grid select{width:100%}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:9px 18px;border-radius:3px;z-index:99;display:none;font-size:13px}
+.toast.on{display:block}
+@media(max-width:900px){.side{width:58px}.logo{font-size:0}.menu dt,.menu dd a span.t,.side .foot{display:none}.menu dd a{text-align:center;padding:0}.main{margin-left:58px}.head{padding:0 12px}.wrap{padding:12px}}
+</style>
+</head>
+<body>
+<div class="side">
+  <div class="logo"><i>◈</i> 终端管理系统 V5.0</div>
+  <dl class="menu">
+    <dt>设备管理</dt>
+    <dd><a data-p="olt" class="on"><span class="ico">▣</span><span class="t">OLT管理</span></a></dd>
+    <dd><a data-p="boards"><span class="ico">▥</span><span class="t">业务板管理</span></a></dd>
+    <dd><a data-p="reg"><span class="ico">⊕</span><span class="t">ONT注册</span></a></dd>
+    <dd><a data-p="ontcfg"><span class="ico">◉</span><span class="t">光猫管理</span></a></dd>
+    <dd><a data-p="auto"><span class="ico">⚡</span><span class="t">自动注册</span></a></dd>
+    <dt>配置管理</dt>
+    <dd><a data-p="tpl"><span class="ico">▤</span><span class="t">注册模板</span></a></dd>
+    <dd><a data-p="cfgq"><span class="ico">▧</span><span class="t">配置查询</span></a></dd>
+    <dt>运维工具</dt>
+    <dd><a data-p="onu"><span class="ico">◈</span><span class="t">PON口与ONU</span></a></dd>
+    <dd><a data-p="uncfg"><span class="ico">◎</span><span class="t">未注册ONT</span></a></dd>
+    <dd><a data-p="net"><span class="ico">⇄</span><span class="t">VPN与路由</span></a></dd>
+    <dd><a data-p="term"><span class="ico">⌘</span><span class="t">命令终端</span></a></dd>
+    <dd><a data-p="cfg"><span class="ico">⚙</span><span class="t">设备配置</span></a></dd>
+  </dl>
+  <div class="foot">技术支持 · 永强工具箱</div>
+</div>
+
+<div class="main">
+  <div class="head">
+    <div class="welcome">欢迎使用！<b>永强工具箱</b> · OLT 集中管理</div>
+    <div class="right">
+      <span class="chip g" id="chip-vpn">VPN 检测中…</span>
+      <span class="chip gray" id="chip-olt">OLT 加载中…</span>
+      <button class="btn ghost sm" onclick="loadSummary()">刷新</button>
+    </div>
+  </div>
+  <div class="wrap">
+
+    <!-- OLT 管理（仿 itms.plus 首页） -->
+    <div class="page on" id="p-olt">
+      <div class="bar">
+        <input type="text" class="search" id="olt-q" placeholder="按 OLT 名称 / IP / 型号搜索" onkeydown="if(event.keyCode==13)renderOlts()">
+        <button class="btn" onclick="renderOlts()">搜索OLT</button>
+        <button class="btn" onclick="go('onu')">搜索ONT</button>
+        <button class="btn green" onclick="editOlt(null)">+ 添加OLT</button>
+      </div>
+      <div class="bar" style="justify-content:flex-end">
+        <button class="iconbtn" title="刷新" onclick="loadSummary()">↻</button>
+        <button class="iconbtn" title="卡片视图" onclick="setView('card')" id="v-card">▤</button>
+        <button class="iconbtn" title="表格视图" onclick="setView('table')" id="v-table">☰</button>
+      </div>
+      <div id="olt-list"><div class="loading">正在读取 OLT 列表并检测在线状态…</div></div>
+      <div class="pager" id="olt-pager" style="margin-top:12px">—</div>
+    </div>
+
+    <!-- 业务板管理（仿 itms.plus 2.1.5 / 3.3.2） -->
+    <div class="page" id="p-boards">
+      <div class="card"><h3>业务板 / 槽位管理（实时读取）</h3><div class="body" style="padding:14px">
+        <div class="bar">
+          <label>选择 OLT</label><select id="boards-olt" onchange="loadBoards()"></select>
+          <button class="btn sm" onclick="loadBoards()">刷新板卡</button>
+          <button class="btn ghost sm" onclick="showBoardRaw()">查看原始命令</button>
+          <span class="chip gray" id="boards-time">—</span>
+        </div>
+        <div class="hint" style="color:#888;font-size:12px;margin-bottom:10px">显示完整机架/机框/槽位编号（如 1/1/1、1/1/2），区分 EPON / GPON 业务板与主控板；点「端口管理」按板卡类型自动查询。</div>
+        <div id="boards-tbl"><div class="loading">读取中…</div></div>
+      </div></div>
+    </div>
+
+    <!-- ONT 注册（仿 itms.plus 自动发现-注册光猫） -->
+    <div class="page" id="p-reg">
+      <div class="card"><h3>自动发现未注册 / 未认证光猫</h3><div class="body" style="padding:14px">
+        <div class="bar">
+          <label>选择 OLT</label><select id="reg-olt" onchange="loadReg()"></select>
+          <button class="btn" onclick="loadReg()">扫描未认证光猫</button>
+          <button class="btn green" onclick="batchReg()">快速批量注册</button>
+          <button class="btn ghost" onclick="showRegRaw()">查看扫描命令</button>
+          <span class="chip gray" id="reg-time">—</span>
+        </div>
+        <div class="hint" style="color:#888;font-size:12px;margin-bottom:10px">中兴同时扫描 EPON（show onu unauthentication）与 GPON（show gpon onu uncfg）；注册前可预览将下发的命令，确认后再执行。</div>
+        <div id="reg-tbl"><div class="loading">点「扫描未认证光猫」读取…</div></div>
+      </div></div>
+    </div>
+
+    <!-- 注册模板（仿 itms.plus 2.2.4） -->
+    <div class="page" id="p-tpl">
+      <div class="card"><h3>ONT 注册模板</h3><div class="body" style="padding:14px">
+        <div class="bar">
+          <button class="btn green sm" onclick="editTpl(null)">+ 新增模板</button>
+          <button class="btn ghost sm" onclick="loadTpl()">刷新</button>
+          <span class="chip gray">DEFAULT 为默认模板，按序号从小到大匹配，未匹配时使用 DEFAULT</span>
+        </div>
+        <div id="tpl-tbl"><div class="loading">读取中…</div></div>
+      </div></div>
+    </div>
+
+    <!-- 光猫管理（仿 itms.plus 搜索ONT） -->
+    <div class="page" id="p-ontcfg">
+      <div class="bar">
+        <input type="text" class="search" id="ont-q" placeholder="按 SN / MAC / 逻辑ID / 1/1/1 过滤" oninput="renderOntCfg()">
+        <select id="ontcfg-olt"></select>
+        <button class="btn" onclick="loadOntCfg()">查询配置</button>
+        <button class="btn ghost" onclick="loadOntCfg(true)">刷新</button>
+        <span class="chip gray" id="ontcfg-time">—</span>
+      </div>
+      <div id="ontcfg-tbl"><div class="loading">点「查询配置」读取全部业务板 ONT 的 SN、认证方式、逻辑ID、模板等…</div></div>
+    </div>
+
+    <!-- 自动注册 -->
+    <div class="page" id="p-auto">
+      <div class="card"><h3>自动注册设置</h3><div class="body" style="padding:14px">
+        <div class="hint" style="color:#888;font-size:12px;margin-bottom:10px">开启后，路由器按每台 OLT 设置的周期自动扫描未注册 ONT 并登记到下方清单；无需手工逐口查询。</div>
+        <div id="auto-set"><div class="loading">读取中…</div></div>
+      </div></div>
+      <div class="card"><h3>已发现的未注册 ONT</h3><div class="body" style="padding:14px">
+        <div class="bar"><button class="btn sm" onclick="runAutoScan()">立即扫描全部</button><span class="chip gray" id="auto-time">—</span></div>
+        <div id="auto-tbl"><div class="loading">读取中…</div></div>
+      </div></div>
+    </div>
+
+    <!-- 配置查询 -->
+    <div class="page" id="p-cfgq">
+      <div class="card"><h3>OLT 运行配置查询</h3><div class="body" style="padding:14px">
+        <div class="bar">
+          <label>OLT</label><select id="cfgq-olt"></select>
+          <label>配置类型</label><select id="cfgq-kind">
+            <option value="show running-config">完整运行配置</option>
+            <option value="show running-config | include gpon">GPON 相关配置</option>
+            <option value="show card;show card-temperature">板卡与温度</option>
+            <option value="show version-running">版本信息</option>
+            <option value="show clock">系统时钟</option>
+          </select>
+          <button class="btn" onclick="runCfgQuery()">查询</button>
+          <button class="btn ghost" onclick="showPortState($('cfgq-olt').value||'0',$('cfgq-port').value)">查询端口详情</button>
+          <label>端口</label><input type="text" id="cfgq-port" value="1/2/1" style="width:90px">
+        </div>
+        <pre class="raw" id="cfgq-out">选择配置类型后点「查询」…</pre>
+      </div></div>
+    </div>
+
+    <!-- ONT 列表 -->
+    <div class="page" id="p-onu">
+      <div class="card"><h3>ONT 列表</h3><div class="body" style="padding:14px">
+        <div class="bar">
+          <label>选择 OLT</label><select id="onu-olt" onchange="loadPons()"></select>
+          <label>PON 口</label><select id="pon-sel" onchange="renderOnu()"><option value="">全部</option></select>
+          <label>状态</label><select id="st-sel" onchange="renderOnu()"><option value="">全部</option><option value="online">在线</option><option value="offline">离线</option></select>
+          <button class="btn sm" onclick="loadPons()">重新扫描</button>
+          <span class="chip gray" id="pon-time">—</span>
+        </div>
+        <div id="onu-tbl"><div class="loading">请先选择 OLT…</div></div>
+      </div></div>
+      <div class="card"><h3>PON 口汇总</h3><div class="body" id="pon-sum">—</div></div>
+    </div>
+
+    <!-- 未注册 ONT -->
+    <div class="page" id="p-uncfg">
+      <div class="card"><h3>未配置 / 自动发现 ONT</h3><div class="body" style="padding:14px">
+        <div class="bar">
+          <label>选择 OLT</label><select id="uncfg-olt" onchange="loadUncfg()"></select>
+          <button class="btn sm" onclick="loadUncfg()">重新扫描</button>
+          <span class="chip gray" id="uncfg-time">—</span>
+        </div>
+        <div id="uncfg-tbl"><div class="loading">读取中…</div></div>
+      </div><div class="hint" style="padding:0 16px 12px;color:#999;font-size:12px">扫描该 OLT 全部 PON 口上未注册的 ONU，耗时较长。</div></div>
+    </div>
+
+    <!-- VPN 与路由 -->
+    <div class="page" id="p-net">
+      <div class="card"><h3>VPN 接口与静态路由</h3><div class="body" style="padding:14px">
+        <div class="bar"><button class="btn sm" onclick="loadNet()">刷新路由</button></div>
+        <div class="kv" id="net-kv">读取中…</div>
+        <pre class="raw" id="net-routes" style="margin-top:12px">读取中…</pre>
+      </div></div>
+      <div class="card"><h3>对端 ACS 检测</h3><div class="body" style="padding:14px">
+        <div class="bar"><button class="btn sm" onclick="checkAcs()">检测 172.0.0.2:80</button><span id="acs-res" class="chip gray">未检测</span></div>
+      </div></div>
+    </div>
+
+    <!-- 命令终端 -->
+    <div class="page" id="p-term">
+      <div class="card"><h3>原始 CLI 命令</h3><div class="body" style="padding:14px">
+        <div class="bar">
+          <label>选择 OLT</label><select id="term-olt"></select>
+          <label>命令</label><input type="text" id="cli-in" style="flex:1;min-width:220px" placeholder="例：show card；多条用分号隔开" onkeydown="if(event.keyCode==13)runCmd()">
+          <button class="btn" onclick="runCmd()">执行</button>
+        </div>
+        <pre class="raw" id="cli-out">等待执行命令…</pre>
+      </div></div>
+    </div>
+
+    <!-- 设备配置 -->
+    <div class="page" id="p-cfg">
+      <div class="card"><h3>已配置的 OLT（/etc/config/olt）</h3><div class="body" style="padding:14px">
+        <div class="bar"><button class="btn green sm" onclick="editOlt(null)">+ 添加OLT</button><button class="btn ghost sm" onclick="loadCfg()">刷新</button></div>
+        <div id="cfg-tbl">读取中…</div>
+      </div></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="mask" id="mask"><div class="modal">
+  <h3><span id="m-title">详情</span><span class="x" onclick="closeModal()">×</span></h3>
+  <div class="mbody" id="m-body"></div>
+  <div class="mfoot" id="m-foot"><button class="btn ghost sm" onclick="closeModal()">关闭</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let ITEMS=[], VIEW='card', CUR=null, PONS=null, BOARD_RAW='', ONTCFG_ROWS=[], CARDS=[], REG_ROWS=[], TPLS=[];
+function toast(m){const t=$('toast');t.textContent=m;t.className='toast on';clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast',2400)}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function now(){return new Date().toLocaleTimeString('zh-CN',{hour12:false})}
+async function api(op,body){
+  const opt=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};
+  const r=await fetch('/cgi-bin/oltui?op='+op,opt);
+  const j=await r.json();
+  if(!j.ok) throw new Error(j.error||'请求失败');
+  return j;
+}
+function go(p){
+  document.querySelectorAll('.menu a').forEach(a=>a.classList.toggle('on',a.dataset.p===p));
+  document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));
+  if(p==='olt') loadSummary();
+  if(p==='boards') loadBoards();
+  if(p==='reg') loadReg();
+  if(p==='tpl') loadTpl();
+  if(p==='ontcfg'){fillOltSelects(); if(!ONTCFG_ROWS.length) loadOntCfg();}
+  if(p==='auto') loadAuto();
+  if(p==='cfgq') fillOltSelects();
+  if(p==='onu') loadPons();
+  if(p==='uncfg') loadUncfg();
+  if(p==='net') loadNet();
+  if(p==='cfg') loadCfg();
+}
+document.querySelectorAll('.menu a').forEach(a=>a.onclick=()=>go(a.dataset.p));
+function setView(v){VIEW=v;renderOlts()}
+function typeName(o){
+  const v=(o.variant||'').toLowerCase();
+  if(o.vendor==='huawei') return o.verType||'MA5683T';
+  if(v==='c600') return 'C600V1.3';
+  if(v==='c320') return 'C320V1.3';
+  return o.verType||'C300V1.3';
+}
+function badge(txt,cls){return '<span class="badge '+cls+'">'+esc(txt)+'</span>'}
+
+/* ---------- ONT 查询配置 ---------- */
+function parseOntCfg(raw,o){
+  const seg=(raw||'').split('ZXAN#');
+  const ports=parseInt(o.ports)||8, slot=o.slots||'2';
+  const rxmap={}, details={}, list=[];
+  for(let p=1;p<=ports;p++){
+    (seg[2*(p-1)+1]||'').split('\n').forEach(l=>{
+      const m=l.trim().match(/^(?:gpon|epon)-onu_(\S+):(\d+)\s+(\S+)/);
+      if(m) rxmap[m[1]+':'+m[2]]=m[3];
+    });
+    (seg[2*(p-1)]||'').split('\n').forEach(l=>{
+      const m=l.trim().match(/^(\d+\/\d+\/\d+:\d+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)/);
+      if(m) list.push({port:slot+'/'+p,index:m[1],admin:m[2],phase:m[4],rx:rxmap[m[1]]||'N/A'});
+    });
+  }
+  for(const s of seg){
+    const im=(s||'').match(/ONU\s+interface\s*:\s*(\S+)/i);
+    if(!im) continue;
+    const idx=im[1].replace(/^(?:gpon|epon)-onu_|^(?:gpon|epon)_olt-/i,''), kv={};
+    (s||'').split('\n').forEach(l=>{const m=l.match(/^\s*([^:]+):\s*(.*)$/);if(m)kv[m[1].trim()]=m[2].trim()});
+    details[idx]=kv;
+  }
+  return list.map(x=>{
+    const d=details[x.index]||{};
+    return {olt:o.name,host:o.host,port:x.port,index:x.index,
+      sn:d['Serial number']||d['MAC address']||'—',auth:d['Authentication mode']||'—',
+      logic:d['Description']||d['Name']||d['LOID']||'—',type:d['Type']||d['Onu Model']||'—',
+      state:x.phase,rx:x.rx,profile:d['Line Profile']||'—',
+      service:d['Service Profile']||'—',duration:d['Online Duration']||'—',
+      config:d['Config state']||'—'};
+  });
+}
+async function loadOntCfg(force){
+  const id=$('ontcfg-olt').value||'0', o=curOlt(id);
+  $('ontcfg-tbl').innerHTML='<div class="loading">正在读取 '+esc(o.name)+' 全部业务板 ONT 配置…</div>';
+  try{
+    const cj=await api('cards',{id:id});
+    const cards=(cj.cards||[]).filter(c=>c.business);
+    let all=[];
+    for(const c of cards){
+      const pj=await api('pons',{id:id,slot:c.slot,ports:c.ports,pon:c.pon});
+      const seg=(pj.raw||'').split('ZXAN#'), idxs=[];
+      for(let p=1;p<=c.ports;p++)
+        (seg[2*(p-1)]||'').split('\n').forEach(l=>{
+          const m=l.trim().match(/^(\d+\/\d+\/\d+:\d+)\s+/);
+          if(m && idxs.indexOf(m[1])<0) idxs.push(m[1]);
+        });
+      let raw=pj.raw;
+      if(idxs.length){
+        const dj=await api('detailbatch',{id:id,onus:idxs,pon:c.pon});
+        raw=raw+'ZXAN#'+dj.raw;
+      }
+      const rows=parseOntCfg(raw,Object.assign({},o,{slots:c.slot,ports:c.ports,pon:c.pon}));
+      for(const r of rows){r.port=c.id+'/'+String(r.port).split('/').pop();r.pon=c.pon;all.push(r)}
+    }
+    ONTCFG_ROWS=all;
+    $('ontcfg-time').textContent='更新 '+now()+' · '+ONTCFG_ROWS.length+' 个 ONT · '+cards.length+' 块业务板';
+    renderOntCfg();
+  }catch(e){$('ontcfg-tbl').innerHTML='<div class="empty">查询失败：'+esc(e.message)+'</div>'}
+}
+function renderOntCfg(){
+  const q=($('ont-q').value||'').trim().toLowerCase();
+  const rows=ONTCFG_ROWS.filter(x=>!q||(x.sn+' '+x.logic+' '+x.port+' '+x.index+' '+x.olt).toLowerCase().indexOf(q)>=0);
+  const h=['OLT名称','IP地址','端口','ONU序号','SN/MAC','认证方式','逻辑ID','状态','模板','操作'];
+  $('ontcfg-tbl').innerHTML=rows.length?'<table class="t"><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+
+    rows.map(x=>'<tr><td>'+esc(x.olt)+'</td><td class="num">'+esc(x.host)+'</td><td class="num">'+esc(x.port)+'</td><td class="num">'+esc(x.index)+'</td><td class="num">'+esc(x.sn)+'</td><td>'+esc(x.auth)+'</td><td>'+esc(x.logic)+'</td><td>'+badge(x.state,/working/i.test(x.state)?'g':'r')+'</td><td>'+esc(x.profile)+'</td><td><button class="btn sm ghost" onclick="showOntCfg(\''+esc(x.index)+'\')">详细配置</button></td></tr>').join('')+'</table>'
+    :'<div class="empty">暂无 ONT 配置数据</div>';
+}
+function showOntCfg(idx){
+  const x=ONTCFG_ROWS.find(r=>r.index===idx); if(!x)return;
+  $('m-title').textContent='ONT 配置 · '+idx;
+  $('m-body').innerHTML='<table class="t"><tr><th style="width:160px">项目</th><th>值</th></tr>'+
+    [['OLT',x.olt+' ('+x.host+')'],['PON 口',x.port],['ONU 序号',x.index],['SN/MAC',x.sn],['认证方式',x.auth],
+     ['逻辑ID/描述',x.logic],['ONT 型号',x.type],['阶段状态',x.state],['收光功率',x.rx],
+     ['Line Profile',x.profile],['Service Profile',x.service],['上线时长',x.duration],['配置状态',x.config]]
+    .map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')+'</table>';
+  $('m-foot').innerHTML='<button class="btn ghost sm" onclick="closeModal()">关闭</button>';
+  $('mask').classList.add('on');
+}
+/* ---------- 自动注册 ---------- */
+async function loadAuto(){
+  try{
+    const j=await api('autolog');
+    $('auto-time').textContent=j.time?('上次扫描 '+j.time):'尚未扫描';
+    const items=j.items||[];
+    $('auto-tbl').innerHTML=items.length?'<table class="t"><tr><th>OLT</th><th>管理IP</th><th>PON 口</th><th>ONU 序号</th><th>SN / 标识</th><th>首次发现</th></tr>'+
+      items.map(x=>'<tr><td>'+esc(x.olt)+'</td><td class="num">'+esc(x.host)+'</td><td class="num">'+esc(x.port||'—')+'</td><td class="num">'+esc(x.onu||'—')+'</td><td class="num">'+esc(x.sn)+'</td><td>'+esc(x.first||'—')+'</td></tr>').join('')+'</table>'
+      :'<div class="empty">当前没有登记的未注册 ONT（点「立即扫描全部」可马上发现）</div>';
+    const rows=ITEMS.map(o=>'<div class="row" style="padding:8px 0;border-bottom:1px dashed #eee">'+
+      '<div class="k" style="width:180px"><b>'+esc(o.name)+'</b> · '+esc(o.host)+'</div>'+
+      '<div class="v" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+
+      '<label class="switch"><input type="checkbox" data-acfg="'+o.id+'" '+(o.auto?'checked':'')+'><span class="slider"></span></label>'+
+      '自动注册　周期 <input type="text" data-acyc="'+o.id+'" value="'+esc(o.cycle||'20')+'" style="width:60px"> 分钟'+
+      '<button class="btn sm" onclick="scanOne(\''+o.id+'\')">扫描此台</button>'+
+      '<button class="btn ghost sm" onclick="saveAuto(\''+o.id+'\')">保存</button></div></div>').join('');
+    $('auto-set').innerHTML=rows||'<div class="empty">未配置 OLT</div>';
+    document.querySelectorAll('input[data-acfg]').forEach(inp=>inp.onchange=()=>saveAuto(inp.dataset.acfg));
+  }catch(e){$('auto-set').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
+async function saveAuto(id){
+  const chk=document.querySelector('input[data-acfg="'+id+'"]');
+  const cyc=document.querySelector('input[data-acyc="'+id+'"]');
+  try{
+    await api('auto',{id:id,auto:chk.checked?1:0,cycle:cyc.value.trim()});
+    toast('自动注册设置已保存');
+    ITEMS.find(x=>String(x.id)===String(id)).auto=chk.checked;
+    ITEMS.find(x=>String(x.id)===String(id)).cycle=cyc.value.trim();
+    renderOlts();
+  }catch(e){toast(e.message)}
+}
+async function runAutoScan(){
+  toast('正在扫描已开启自动注册的 OLT…');
+  try{const j=await api('autoscan',{force:1});toast('扫描完成：'+(j.scanned||[]).join('、')||'无在线 OLT');await loadAuto()}
+  catch(e){toast(e.message)}
+}
+async function scanOne(id){
+  toast('正在扫描 '+curOlt(id).name+'…');
+  try{const j=await api('autoscan',{id:id,force:1});toast('扫描完成，新增发现 '+(j.items||[]).length+' 条');await loadAuto()}
+  catch(e){toast(e.message)}
+}
+async function runCfgQuery(){
+  const id=$('cfgq-olt').value||'0';
+  $('cfgq-out').textContent='查询中…';
+  try{const j=await api('cmd',{id:id,cmd:$('cfgq-kind').value});$('cfgq-out').textContent=j.raw||'(空)'}
+  catch(e){$('cfgq-out').textContent='查询失败：'+e.message}
+}
+/* ---------- OLT 列表 ---------- */
+async function loadSummary(){
+  try{
+    const j=await api('summary');
+    ITEMS=j.items||[];
+    $('chip-olt').textContent='OLT 共 '+ITEMS.length+' 台 · 在线 '+ITEMS.filter(x=>x.online).length+' 台';
+    $('chip-olt').className='chip g';
+    fillOltSelects();
+    renderOlts();
+    loadCfg();
+    checkVpn();
+  }catch(e){
+    $('olt-list').innerHTML='<div class="empty">读取失败：'+esc(e.message)+'</div>';
+    $('chip-olt').className='chip r';
+  }
+}
+async function checkVpn(){
+  try{const j=await api('net');
+    const ok=j.routes&&j.routes.indexOf('pptp-vpnpptp')>=0;
+    $('chip-vpn').textContent=ok?'VPN 已连接':'VPN 未连接';
+    $('chip-vpn').className=ok?'chip g':'chip r';
+  }catch(e){$('chip-vpn').textContent='VPN 检测失败';$('chip-vpn').className='chip r'}
+}
+function fillOltSelects(){
+  const opts=ITEMS.map(o=>'<option value="'+o.id+'">'+esc(o.name)+' ('+esc(o.host)+')</option>').join('');
+  ['onu-olt','uncfg-olt','term-olt','ontcfg-olt','cfgq-olt','boards-olt','reg-olt'].forEach(id=>{const s=$(id);if(!s)return;const old=s.value;s.innerHTML=opts||'<option value="0">未配置</option>';if(old)s.value=old});
+}
+function renderOlts(){
+  const q=($('olt-q').value||'').trim().toLowerCase();
+  const list=ITEMS.filter(o=>!q||(o.name+' '+o.host+' '+o.variant+' '+(o.vendor||'')).toLowerCase().indexOf(q)>=0);
+  $('v-card').style.color=VIEW==='card'?'#1E9FFF':'#666';
+  $('v-table').style.color=VIEW==='table'?'#1E9FFF':'#666';
+  $('olt-pager').textContent='显示第 1 到第 '+list.length+' 条记录，总共 '+list.length+' 条记录';
+  if(!list.length){$('olt-list').innerHTML='<div class="empty">没有匹配的 OLT，点「+ 添加OLT」新增一台</div>';return}
+  if(VIEW==='table'){
+    let h='<div class="card"><table class="t"><tr><th>OLT名称</th><th>IP地址</th><th>类型</th><th>版本</th><th>补丁</th><th>自动注册</th><th>运行状态</th><th>操作</th></tr>';
+    list.forEach(o=>{h+='<tr>'+oltCells(o,true)+'</tr>'});
+    $('olt-list').innerHTML=h+'</table></div>';
+  }else{
+    $('olt-list').innerHTML=list.map(o=>'<div class="olt-card">'+oltCells(o,false)+'</div>').join('');
+  }
+  // 绑定自动注册开关
+  document.querySelectorAll('input[data-auto]').forEach(inp=>{
+    inp.onchange=async()=>{
+      try{await api('auto',{id:inp.dataset.auto,auto:inp.checked?1:0});toast((inp.checked?'已开启':'已关闭')+'自动注册')}
+      catch(e){inp.checked=!inp.checked;toast(e.message)}
+    };
+  });
+}
+function oltCells(o,isTd){
+  const c=isTd?x=>'<td>'+x+'</td>':x=>'<div class="row"><div class="k">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>';
+  const st=o.online?badge('在线 · '+(o.latency||'')+'ms','g'):badge('离线','r');
+  const auto='<label class="switch"><input type="checkbox" data-auto="'+o.id+'" '+(o.auto?'checked':'')+'><span class="slider"></span></label>';
+  const ops='<button class="btn orange sm" onclick="editOlt('+o.id+')">修改</button>'+
+    '<button class="btn sm" onclick="go(\'boards\');$(\'boards-olt\').value=\''+o.id+'\';loadBoards()">业务板</button>'+
+    '<button class="btn sm" onclick="syncOlt('+o.id+')">同步</button>'+
+    '<button class="btn red sm" onclick="delOlt('+o.id+')">删除</button>';
+  let h='';
+  if(!isTd) h+='<label class="sel"><input type="checkbox" style="width:auto"></label>';
+  h+=c(['OLT名称','<b>'+esc(o.name)+'</b>']);
+  h+=c(['IP地址','<span style="font-family:Consolas,monospace">'+esc(o.host)+'</span>']);
+  h+=c(['类型',esc(typeName(o))]);
+  h+=c(['版本',esc(o.version||'—')]);
+  h+=c(['补丁',esc(o.patch||'—')]);
+  h+=c(['自动注册',auto+' <span style="color:#888;font-size:12px">周期 '+(o.cycle||'20')+' 分钟</span>']);
+  h+=c(['启动时间',st]);
+  h+=isTd?'<td><div class="ops" style="margin:0">'+ops+'</div></td>':'<div class="ops">'+ops+'</div>';
+  return h;
+}
+function curOlt(id){return ITEMS.find(x=>String(x.id)===String(id))||{id:id,name:'OLT-'+id,host:'—'}}
+async function syncOlt(id){
+  toast('正在同步 '+curOlt(id).name+'…');
+  await loadSummary();
+  toast('同步完成');
+}
+/* ---------- OLT 增删改 ---------- */
+function editOlt(id){
+  const o=id!=null?curOlt(id):{name:'',vendor:'zte',variant:'c320',host:'',port:'23',user:'zte',password:'',slots:'2',ports:'8'};
+  $('m-title').textContent=id!=null?('修改 OLT · '+o.name):'添加 OLT';
+  $('m-body').innerHTML='<div class="form-grid">'+
+    '<label>OLT 名称</label><input type="text" id="f-name" value="'+esc(o.name)+'" placeholder="例：中兴OLT">'+
+    '<label>厂商</label><select id="f-vendor"><option value="zte" '+(o.vendor==='zte'?'selected':'')+'>中兴 ZTE</option><option value="huawei" '+(o.vendor==='huawei'?'selected':'')+'>华为 Huawei</option></select>'+
+    '<label>型号</label><input type="text" id="f-variant" value="'+esc(o.variant||'c320')+'" placeholder="c300 / c320 / c600 / MA5683T">'+
+    '<label>IP 地址</label><input type="text" id="f-host" value="'+esc(o.host)+'" placeholder="例：18.18.18.249">'+
+    '<label>Telnet 端口</label><input type="text" id="f-port" value="'+esc(o.port||'23')+'">'+
+    '<label>登录账号</label><input type="text" id="f-user" value="'+esc(o.user||'')+'">'+
+    '<label>登录密码</label><input type="text" id="f-pass" value="'+esc(o.password||'')+'" placeholder="'+(id!=null?'留空表示不修改':'')+'">'+
+    '<label>业务槽位（已自动识别，可留旧值）</label><input type="text" id="f-slots" value="'+esc(o.slots||'2')+'" placeholder="中兴填 2，华为填 0；实际按 show card 自动识别">'+
+    '<label>每槽 PON 口（自动识别）</label><input type="text" id="f-ports" value="'+esc(o.ports||'8')+'">'+
+    '<label>自动注册周期</label><input type="text" id="f-cycle" value="'+esc(o.cycle||'20')+'" placeholder="分钟，默认 20">'+
+    '</div>';
+  $('m-foot').innerHTML='<button class="btn ghost sm" onclick="closeModal()">取消</button> <button class="btn sm" onclick="saveOlt('+(id==null?'null':id)+')">保存</button>';
+  $('mask').classList.add('on');
+}
+async function saveOlt(id){
+  const body={name:$('f-name').value.trim(),vendor:$('f-vendor').value,variant:$('f-variant').value.trim(),
+    host:$('f-host').value.trim(),port:$('f-port').value.trim(),user:$('f-user').value.trim(),
+    password:$('f-pass').value,slots:$('f-slots').value.trim(),ports:$('f-ports').value.trim(),cycle:$('f-cycle').value.trim()};
+  if(id!=null) body.id=id;
+  try{await api(id==null?'add':'edit',body);closeModal();toast('已保存');await loadSummary()}
+  catch(e){toast(e.message)}
+}
+async function delOlt(id){
+  const o=curOlt(id);
+  if(!confirm('确认删除 OLT「'+o.name+'」('+o.host+')？')) return;
+  try{await api('del',{id:id});toast('已删除');await loadSummary()}
+  catch(e){toast(e.message)}
+}
+/* ---------- 业务板管理（仿 itms.plus 2.1.5 / 3.3.2） ---------- */
+async function loadBoards(){
+  const id=$('boards-olt').value||'0', o=curOlt(id);
+  $('boards-tbl').innerHTML='<div class="loading">正在读取 '+esc(o.name)+' 的全部板卡…</div>';
+  try{
+    const j=await api('cards',{id:id});
+    CARDS=j.cards||[]; BOARD_RAW=j.raw||'';
+    $('boards-time').textContent='更新 '+now()+' · 共 '+CARDS.length+' 块（业务板 '+CARDS.filter(c=>c.business).length+'）';
+    renderBoards(id);
+  }catch(e){$('boards-tbl').innerHTML='<div class="empty">读取失败：'+esc(e.message)+'</div>'}
+}
+function renderBoards(id){
+  if(!CARDS.length){$('boards-tbl').innerHTML='<div class="empty">未读取到板卡，OLT 可能离线</div>';return}
+  const h=['板卡编号（机架/机框/槽位）','板卡类型','业务类型','状态','工作模式','端口数','温度(℃)','5分 / 1小时','光模块温度','操作'];
+  $('boards-tbl').innerHTML='<table class="t"><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+
+    CARDS.map(c=>{
+      const pt = c.pon==='epon'?badge('EPON / 10G-EPON','b') : (c.pon==='gpon'?badge('GPON','b') : badge('主控/系统板','gray'));
+      const ops = c.business
+        ? '<button class="btn sm" onclick="showCardPorts(\''+id+'\','+JSON.stringify(c).replace(/"/g,'&quot;')+')">端口管理</button> '+
+          '<button class="btn green sm" onclick="showCardOnus(\''+id+'\',\''+c.slot+'\',\''+c.pon+'\',\''+c.ports+'\')">ONU列表</button>'
+        : '<button class="btn ghost sm" onclick="showBoardRaw()">原始信息</button>';
+      return '<tr><td class="num"><b>'+esc(c.id)+'</b></td><td>'+esc(c.realtype)+' <span style="color:#999">('+esc(c.cfgtype)+')</span></td>'+
+        '<td>'+pt+'</td><td>'+badge(c.status,/INSERVICE/.test(c.status)?'g':'gray')+'</td><td>'+(c.standby?'备':'主')+'</td>'+
+        '<td class="num">'+c.ports+'</td><td class="num">'+esc(c.temp)+'</td><td class="num">'+esc(c.m5)+' / '+esc(c.m1)+'</td>'+
+        '<td class="num">'+esc(c.opt)+'</td><td>'+ops+'</td></tr>';
+    }).join('')+'</table>';
+}
+function showBoardRaw(){
+  $('m-title').textContent='板卡原始命令输出（show card;show card-temperature）';
+  $('m-body').innerHTML='<pre class="raw">'+esc(BOARD_RAW)+'</pre>';
+  $('m-foot').innerHTML='<button class="btn ghost sm" onclick="closeModal()">关闭</button>';
+  $('mask').classList.add('on');
+}
+function parsePorts(raw,slot,ports,optTemp,pon){
+  const seg=(raw||'').split('ZXAN#'), out=[];
+  for(let p=1;p<=ports;p++){
+    const st=seg[2*(p-1)]||'', tx=seg[2*(p-1)+1]||'';
+    const lines=st.split('\n').filter(l=>/^\s*(\d+\/\d+\/\d+:\d+|epon-onu_\S+|gpon-onu_\S+)\s/.test(l));
+    let power=[];
+    tx.split('\n').forEach(l=>{const m=l.match(/(\d+)\((EPON|10G-EPON|GPON)\)\s+([\d.-]+)\(dbm\)/);if(m)power.push(m[1]+'('+m[2]+') '+m[3]+'dBm')});
+    if(!power.length){const m=tx.match(/([\d.-]+)\(dbm\)/);if(m)power.push(m[1]+'dBm')}
+    const working=lines.filter(l=>/working/i.test(l)).length;
+    let status='无ONU';
+    if(lines.length) status=(working>0)?'在线':'离线';
+    out.push({port:slot+'/'+p,status:status,temp:optTemp,opt:power.join(' · ')||'—',onus:lines.length,online:working,pon:pon});
+  }
+  return out;
+}
+async function showCardPorts(id,c){
+  const o=curOlt(id);
+  $('m-title').textContent='端口管理 · '+o.name+' · '+c.id+'（'+(c.pon==='epon'?'EPON':'GPON')+'）';
+  $('m-body').innerHTML='<div class="loading">读取 '+c.ports+' 个 PON 口…</div>';
+  $('m-foot').innerHTML='<button class="btn ghost sm" onclick="closeModal();go(\'boards\')">返回板卡</button> <button class="btn ghost sm" onclick="closeModal()">关闭</button>';
+  $('mask').classList.add('on');
+  try{
+    const j=await api('ports',{id:id,slot:c.slot,ports:c.ports,pon:c.pon});
+    if(o.vendor==='huawei'){$('m-body').innerHTML='<pre class="raw">'+esc(j.raw||'')+'</pre>';return}
+    const ps=parsePorts(j.raw,c.slot,parseInt(c.ports),c.opt,c.pon);
+    const h=['端口编号','状态','板卡温度','发光功率','ONU数量','操作'];
+    $('m-body').innerHTML='<table class="t"><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+
+      ps.map(x=>'<tr><td class="num"><b>'+esc(c.rack+'/'+c.shelf+'/'+x.port)+'</b></td>'+
+        '<td>'+badge(x.status,x.status==='在线'?'g':(x.status==='离线'?'r':'gray'))+'</td>'+
+        '<td class="num">'+esc(x.temp)+' ℃</td><td class="num">'+esc(x.opt)+'</td>'+
+        '<td class="num">'+x.onus+'（在线 '+x.online+'）</td>'+
+        '<td><button class="btn sm" onclick="closeModal();showCardOnus(\''+id+'\',\''+c.slot+'\',\''+c.pon+'\',\''+c.ports+'\',\''+x.port.split('/').pop()+'\')">ONU列表</button> '+
+        '<button class="btn green sm" onclick="showPortState(\''+id+'\',\''+c.rack+'/'+c.shelf+'/'+x.port+'\',\''+c.pon+'\')">详情</button></td></tr>').join('')+'</table>';
+  }catch(e){$('m-body').innerHTML='<div class="empty">读取失败：'+esc(e.message)+'</div>'}
+}
+async function showPortState(id,port,pon){
+  const p=port.split('/');
+  const pfx=(pon==='epon')?'epon-olt_':'gpon-olt_';
+  const slot=p.length>=4?p[2]:p[0], pp=p.length>=4?p[3]:p[1];
+  const iface=pfx+slot+'/'+pp;
+  const cmds='show pon power olt-tx '+iface+';show pon power onu-rx '+iface;
+  $('m-title').textContent='端口详情 · '+port;
+  $('m-body').innerHTML='<div class="loading">读取中…</div>';
+  $('m-foot').innerHTML='<button class="btn ghost sm" onclick="closeModal()">关闭</button>';
+  $('mask').classList.add('on');
+  try{const j=await api('cmd',{id:id,cmd:cmds});$('m-body').innerHTML='<pre class="raw">'+esc(j.raw||'')+'</pre>'}
+  catch(e){$('m-body').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
+/* ---------- 未认证 / 未注册 ONT 与设备注册 ---------- */
+let REG_CMDS=[];
+async function loadReg(){
+  const id=$('reg-olt').value||'0';
+  $('reg-tbl').innerHTML='<div class="loading">扫描 EPON 未认证 + GPON 未配置光猫…</div>';
+  try{
+    const j=await api('uncfg',{id:id});
+    REG_ROWS=j.onus||[]; BOARD_RAW=j.raw||''; REG_CMDS=j.cmds||[];
+    $('reg-time').textContent='更新 '+now()+' · 发现 '+REG_ROWS.length+' 台 · 命令：'+REG_CMDS.join('；');
+    renderReg();
+  }catch(e){$('reg-tbl').innerHTML='<div class="empty">扫描失败：'+esc(e.message)+'</div>'}
+}
+function renderReg(){
+  if(!REG_ROWS.length){$('reg-tbl').innerHTML='<div class="empty">未发现未认证 / 未注册光猫</div>';return}
+  const h=['<input type="checkbox" id="reg-all" onchange="document.querySelectorAll(\'input[data-reg]\').forEach(x=>x.checked=this.checked)">','PON类型','所在端口','ONU编号','SN / MAC / LOID','型号','软件版本','状态','发现时间','操作'];
+  $('reg-tbl').innerHTML='<table class="t"><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+
+    REG_ROWS.map((u,i)=>{
+      const ident=u.sn||u.mac||u.loid||'—';
+      return '<tr><td><input type="checkbox" data-reg="'+i+'"></td>'+
+        '<td>'+badge(u.pon==='epon'?'EPON':'GPON','b')+'</td>'+
+        '<td class="num"><b>'+esc(u.port||'—')+'</b></td><td class="num">'+esc(u.onu||'—')+'</td>'+
+        '<td class="num">'+esc(ident)+'</td><td>'+esc(u.model||'—')+'</td><td class="num">'+esc(u.sw||'—')+'</td>'+
+        '<td>'+badge(u.state||'未注册','orange')+'</td><td class="num">'+esc(u.regtime||'—')+'</td>'+
+        '<td><button class="btn sm" onclick="openReg('+i+')">注册</button></td></tr>';
+    }).join('')+'</table>';
+}
+function showRegRaw(){
+  $('m-title').textContent='未认证扫描命令与原始输出';
+  $('m-body').innerHTML='<div style="margin-bottom:8px;color:#555">执行命令：'+esc(REG_CMDS.join('；')||'—')+'</div><pre class="raw">'+esc(BOARD_RAW)+'</pre>';
+  $('m-foot').innerHTML='<button class="btn ghost sm" onclick="closeModal()">关闭</button>';
+  $('mask').classList.add('on');
+}
+function openReg(i){
+  const u=REG_ROWS[i], id=$('reg-olt').value||'0', p=(u.port||'1/1/1').split('/');
+  const auth=u.mac?'mac':(u.sn?'sn':'loid');
+  const ident=u.mac||u.sn||u.loid||'';
+  const tplOpts='<option value="">不使用模板（手动参数）</option>'+TPLS.map(t=>'<option value="'+esc(t.name)+'">'+esc(t.name)+'（'+esc(t.pon||'gpon')+' / '+esc(t.auth||'sn')+'）</option>').join('');
+  $('m-title').textContent='注册光猫 · '+(u.pon==='epon'?'EPON':'GPON')+' · '+(u.port||'—');
+  $('m-body').innerHTML='<div class="form-grid">'+
+    '<label>注册模板</label><select id="r-tpl" onchange="applyRegTpl()">'+tplOpts+'</select>'+
+    '<label>PON 类型</label><select id="r-pon"><option value="epon" '+(u.pon==='epon'?'selected':'')+'>EPON / 10G-EPON</option><option value="gpon" '+(u.pon==='gpon'?'selected':'')+'>GPON</option></select>'+
+    '<label>机架/机框/槽位</label><input type="text" id="r-slot" value="'+esc((p[0]||'1')+'/'+(p[1]||'1')+'/'+(p[2]||p[0]))+'" placeholder="1/1/1">'+
+    '<label>PON 端口</label><input type="text" id="r-port" value="'+esc(p[p.length-1]||'1')+'">'+
+    '<label>ONU 编号</label><input type="text" id="r-onu" value="'+esc(u.onu||'1')+'">'+
+    '<label>认证方式</label><select id="r-auth"><option value="mac" '+(auth==='mac'?'selected':'')+'>MAC</option><option value="sn" '+(auth==='sn'?'selected':'')+'>SN</option><option value="loid" '+(auth==='loid'?'selected':'')+'>LOID</option></select>'+
+    '<label>认证标识</label><input type="text" id="r-id" value="'+esc(ident)+'">'+
+    '<label>ONT 型号</label><input type="text" id="r-type" value="'+esc(u.model||'')+'" placeholder="如 SCTY-101U / E8C1">'+
+    '<label>备注描述</label><input type="text" id="r-desc" value="" placeholder="可选，保存到 OLT">'+
+    '</div><div style="margin-top:12px;color:#888;font-size:12px">模板仅用于选择认证方式与业务参数记录；注册命令先预览确认后才会下发到 OLT。</div>'+
+    '<pre class="raw" id="r-prev" style="display:none;margin-top:10px"></pre>';
+  $('m-foot').innerHTML='<button class="btn ghost sm" onclick="closeModal()">取消</button> '+
+    '<button class="btn sm" onclick="previewReg(\''+id+'\')">预览命令</button> '+
+    '<button class="btn green sm" onclick="submitReg(\''+id+'\')">确认注册</button>';
+  $('mask').classList.add('on');
+}
+function applyRegTpl(){
+  const t=TPLS.find(x=>x.name===$('r-tpl').value); if(!t)return;
+  $('r-pon').value=t.pon||'gpon'; $('r-auth').value=t.auth||'sn';
+}
+function regBody(){
+  const sl=$('r-slot').value.split('/');
+  return {pon:$('r-pon').value,slot:sl.length>=3?sl[sl.length-1]:sl[0],port:$('r-port').value.trim(),
+    onu:$('r-onu').value.trim(),auth:$('r-auth').value,identity:$('r-id').value.trim(),
+    type:$('r-type').value.trim(),desc:$('r-desc').value.trim()};
+}
+async function previewReg(id){
+  try{
+    const j=await api('regcmd',Object.assign({id:id},regBody()));
+    const e=$('r-prev');e.style.display='block';e.textContent=j.text;
+  }catch(e){toast(e.message)}
+}
+async function submitReg(id){
+  if(!confirm('确认向 OLT 下发注册命令？请核对认证方式与标识。')) return;
+  try{
+    await api('register',Object.assign({id:id},regBody()));
+    closeModal();toast('注册命令已执行，请刷新确认状态');await loadReg();
+  }catch(e){toast(e.message)}
+}
+async function batchReg(){
+  if(!REG_ROWS.length){toast('请先扫描未认证光猫');return}
+  const checked=Array.from(document.querySelectorAll('input[data-reg]:checked')).map(x=>parseInt(x.dataset.reg));
+  const list=checked.length?checked.map(i=>REG_ROWS[i]):REG_ROWS;
+  const desc=list.map(u=>(u.pon||'gpon')+' '+(u.port||'?')+':'+((u.sn||u.mac||u.loid)||'?')).join('\n');
+  if(!confirm('将使用默认参数批量注册以下 '+list.length+' 台光猫（仅授权，不下发业务）：\n'+desc+'\n\n确认继续？')) return;
+  const id=$('reg-olt').value||'0';
+  let ok=0, fail=[];
+  for(const u of list){
+    const p=(u.port||'1/1/1').split('/');
+    const body={id:id,pon:u.pon||'gpon',slot:p.length>=3?p[p.length-1]:p[0],port:p[p.length-1],
+      onu:u.onu||'1',auth:u.mac?'mac':(u.sn?'sn':'loid'),identity:u.mac||u.sn||u.loid||'',
+      type:u.model||(u.pon==='epon'?'SCTY-101U':'E8C1')};
+    try{await api('register',body);ok++}catch(e){fail.push((u.mac||u.sn)+':'+e.message)}
+  }
+  toast('批量注册完成：成功 '+ok+' 台'+(fail.length?'，失败 '+fail.length+' 台':''));
+  await loadReg();
+}
+/* ---------- 注册模板 ---------- */
+async function loadTpl(){
+  try{const j=await api('tpl');TPLS=j.tpls||[];renderTpl()}
+  catch(e){$('tpl-tbl').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
+function renderTpl(){
+  if(!TPLS.length){$('tpl-tbl').innerHTML='<div class="empty">暂无模板</div>';return}
+  const h=['序号','模板名称','PON类型','认证方式','线路模板','业务模板','VLAN','匹配端口','匹配型号','备注','操作'];
+  $('tpl-tbl').innerHTML='<table class="t"><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+
+    TPLS.map(t=>'<tr><td class="num">'+esc(t.order||'—')+'</td><td><b>'+esc(t.name)+'</b></td><td>'+esc(t.pon||'—')+'</td>'+
+      '<td>'+esc(t.auth||'—')+'</td><td class="num">'+esc(t.line||'—')+'</td><td class="num">'+esc(t.service||'—')+'</td>'+
+      '<td class="num">'+esc(t.vlan||'—')+'</td><td class="num">'+esc(t.match_port||'—')+'</td><td>'+esc(t.match_model||'—')+'</td>'+
+      '<td>'+esc(t.note||'—')+'</td><td><button class="btn sm" onclick="editTpl(\''+esc(t.name)+'\')">修改</button> '+
+      (t.name==='DEFAULT'?'':'<button class="btn red sm" onclick="delTpl(\''+esc(t.name)+'\')">删除</button>')+'</td></tr>').join('')+'</table>';
+}
+function editTpl(name){
+  const t=name?TPLS.find(x=>x.name===name):{name:'',order:'2',pon:'gpon',auth:'sn',line:'',service:'',vlan:'',match_port:'',match_model:'',note:''};
+  if(!t)return;
+  $('m-title').textContent=name?('修改注册模板 · '+name):'新增注册模板';
+  $('m-body').innerHTML='<div class="form-grid">'+
+    '<label>模板名称</label><input type="text" id="t-name" value="'+esc(t.name)+'" '+(name?'readonly':'')+' placeholder="DEFAULT 为默认模板">'+
+    '<label>序号(1~65535)</label><input type="text" id="t-order" value="'+esc(t.order||'2')+'">'+
+    '<label>PON 类型</label><select id="t-pon"><option value="gpon" '+(t.pon==='gpon'?'selected':'')+'>GPON</option><option value="epon" '+(t.pon==='epon'?'selected':'')+'>EPON</option></select>'+
+    '<label>认证方式</label><select id="t-auth"><option value="sn" '+(t.auth==='sn'?'selected':'')+'>SN</option><option value="mac" '+(t.auth==='mac'?'selected':'')+'>MAC</option><option value="loid" '+(t.auth==='loid'?'selected':'')+'>LOID</option></select>'+
+    '<label>线路模板</label><input type="text" id="t-line" value="'+esc(t.line||'')+'" placeholder="如 line-profile_11">'+
+    '<label>服务模板</label><input type="text" id="t-service" value="'+esc(t.service||'')+'" placeholder="如 srv-profile_default_0">'+
+    '<label>业务 VLAN</label><input type="text" id="t-vlan" value="'+esc(t.vlan||'')+'" placeholder="如 46 / 2001,3000-4000">'+
+    '<label>匹配端口</label><input type="text" id="t-mp" value="'+esc(t.match_port||'')+'" placeholder="如 1/1/1 或 1/2/1-8">'+
+    '<label>匹配型号</label><input type="text" id="t-mm" value="'+esc(t.match_model||'')+'" placeholder="如 SCTY-101U">'+
+    '<label>备注</label><input type="text" id="t-note" value="'+esc(t.note||'')+'">'+
+    '</div>';
+  $('m-foot').innerHTML='<button class="btn ghost sm" onclick="closeModal()">取消</button> <button class="btn sm" onclick="saveTpl()">保存</button>';
+  $('mask').classList.add('on');
+}
+async function saveTpl(){
+  const body={name:$('t-name').value.trim(),order:$('t-order').value.trim(),pon:$('t-pon').value,auth:$('t-auth').value,
+    line:$('t-line').value.trim(),service:$('t-service').value.trim(),vlan:$('t-vlan').value.trim(),
+    match_port:$('t-mp').value.trim(),match_model:$('t-mm').value.trim(),note:$('t-note').value.trim()};
+  try{await api('tplsave',body);closeModal();toast('模板已保存');await loadTpl()}
+  catch(e){toast(e.message)}
+}
+async function delTpl(name){
+  if(!confirm('确认删除模板「'+name+'」？'))return;
+  try{await api('tpldel',{name:name});toast('已删除');await loadTpl()}
+  catch(e){toast(e.message)}
+}
+function showCardOnus(id,slot,pon,ports,onlyPort){
+  go('onu');
+  $('onu-olt').value=id;
+  const o=curOlt(id);
+  $('pon-sel').innerHTML='<option value="">全部</option>';
+  for(let p=1;p<=(parseInt(ports)||8);p++){
+    const op=document.createElement('option');op.value=slot+'/'+p;
+    op.textContent='PON '+(o.variant||'')+' '+slot+'/'+p+' ('+pon+')';$('pon-sel').appendChild(op);
+  }
+  if(onlyPort)$('pon-sel').value=slot+'/'+onlyPort;
+  loadCardOnus(id,slot,pon,ports);
+}
+async function loadCardOnus(id,slot,pon,ports){
+  $('onu-tbl').innerHTML='<div class="loading">读取槽位 '+slot+'（'+pon+'）全部 PON 口 ONU…</div>';
+  try{
+    const j=await api('pons',{id:id,slot:slot,ports:ports,pon:pon});
+    PONS={id:id,list:parsePons(j.raw,Object.assign({},curOlt(id),{slots:slot,ports:ports}),pon)};
+    $('pon-time').textContent='更新 '+now();
+    renderOnu();
+  }catch(e){$('onu-tbl').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
+/* ---------- ONU 列表 ---------- */
+function parsePons(raw,o,pon){
+  const seg=(raw||'').split('ZXAN#');
+  const ports=parseInt(o.ports)||8, slot=o.slots||'2';
+  const out=[];
+  for(let p=1;p<=ports;p++){
+    const st=seg[2*(p-1)]||'', rx=seg[2*(p-1)+1]||'';
+    const rxmap={};
+    rx.split('\n').forEach(l=>{const m=l.trim().match(/^(?:gpon|epon)-onu_(\S+):(\d+)\s+(\S+)/);if(m)rxmap[m[1]+':'+m[2]]=m[3]});
+    st.split('\n').forEach(l=>{
+      const m=l.trim().match(/^(\d+\/\d+\/\d+:\d+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)/);
+      if(m) out.push({port:p,slot:slot,key:slot+'/'+p,pon:pon||'gpon',index:m[1],admin:m[2],omcc:m[3],phase:m[4],channel:m[5],rx:rxmap[m[1]]||'N/A'});
+    });
+  }
+  return out;
+}
+async function loadPons(){
+  const id=$('onu-olt').value||'0', o=curOlt(id);
+  $('onu-tbl').innerHTML='<div class="loading">正在扫描 '+esc(o.name)+' 全部业务板 PON 口…</div>';
+  try{
+    const cj=await api('cards',{id:id});
+    const cards=(cj.cards||[]).filter(c=>c.business);
+    const list=[], sel=$('pon-sel');
+    sel.innerHTML='<option value="">全部</option>';
+    for(const c of cards){
+      const j=await api('pons',{id:id,slot:c.slot,ports:c.ports,pon:c.pon});
+      const rows=parsePons(j.raw,Object.assign({},o,{slots:c.slot,ports:c.ports}),c.pon);
+      for(const r of rows) list.push(r);
+      for(let p=1;p<=c.ports;p++){
+        const op=document.createElement('option');op.value=c.slot+'/'+p;
+        op.textContent=c.id+'/'+p+' ('+(c.pon==='epon'?'EPON':'GPON')+')';sel.appendChild(op);
+      }
+    }
+    PONS={id:id,list:list};
+    $('pon-time').textContent='更新 '+now()+' · '+cards.length+' 块业务板 · '+list.length+' 个 ONU';
+    renderOnu();
+  }catch(e){$('onu-tbl').innerHTML='<div class="empty">扫描失败：'+esc(e.message)+'</div>'}
+}
+function renderOnu(){
+  if(!PONS)return;
+  const pf=$('pon-sel').value, sf=$('st-sel').value;
+  const rows=PONS.list.filter(x=>(!pf||x.key==pf)&&(!sf||(sf==='online'?!/OffLine|disable/i.test(x.phase):/OffLine|disable/i.test(x.phase))));
+  const h=['PON 口','类型','ONU 编号','管理状态','OMCC','阶段状态','通道','收光功率','操作'];
+  $('onu-tbl').innerHTML=rows.length?'<table class="t"><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+
+    rows.map(x=>'<tr><td class="num"><b>'+esc(x.key)+'</b></td><td>'+badge(x.pon==='epon'?'EPON':'GPON','b')+'</td><td class="num">'+esc(x.index)+'</td><td>'+badge(x.admin,/enable/.test(x.admin)?'g':'gray')+'</td><td>'+badge(x.omcc,/enable/.test(x.omcc)?'g':'gray')+'</td><td>'+badge(x.phase,/working/i.test(x.phase)?'g':'r')+'</td><td>'+esc(x.channel)+'</td><td>'+esc(x.rx)+'</td><td><button class="btn sm ghost" onclick="showDetail(\''+PONS.id+'\',\''+esc(x.index)+'\',\''+x.pon+'\')">详情</button></td></tr>').join('')+'</table>'
+    :'<div class="empty">暂无 ONU 数据</div>';
+  const ports={};PONS.list.forEach(x=>{ports[x.key]=(ports[x.key]||0)+1});
+  $('pon-sum').innerHTML=Object.keys(ports).sort().map(p=>'PON '+p+'：共 '+ports[p]+' 个，在线 '+PONS.list.filter(x=>x.key==p&&/working/i.test(x.phase)).length+' 个').join('　·　')||'—';
+}
+async function showDetail(id,idx,pon){
+  $('m-title').textContent='ONU 详情 · '+idx;
+  $('m-body').innerHTML='<div class="loading">读取中…</div>';
+  $('m-foot').innerHTML='<button class="btn ghost sm" onclick="closeModal()">关闭</button>';
+  $('mask').classList.add('on');
+  try{
+    const j=await api('detail',{id:id,onu:idx,pon:pon||'gpon'});
+    const kv=[];
+    (j.raw||'').split('\n').forEach(l=>{const m=l.match(/^\s*([^:]+):\s*(.*)$/);if(m&&m[1].trim()&&!/^Authpass Time|^OfflineTime|^Cause|^\d+\s/.test(m[1]))kv.push([m[1].trim(), m[2].trim()]);
+    });
+    $('m-body').innerHTML='<table class="t"><tr><th style="width:180px">项目</th><th>值</th></tr>'+kv.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1]||'—')+'</td></tr>').join('')+'</table>';
+  }catch(e){$('m-body').innerHTML='<div class="empty">读取失败：'+esc(e.message)+'</div>'}
+}
+/* ---------- 未注册 ONT ---------- */
+async function loadUncfg(){
+  const id=$('uncfg-olt').value||'0';
+  $('uncfg-tbl').innerHTML='<div class="loading">正在扫描 EPON 未认证 + GPON 未配置光猫…</div>';
+  try{
+    const j=await api('uncfg',{id:id});
+    $('uncfg-time').textContent='更新 '+now()+' · '+(j.cmds||[]).join('；');
+    const l=j.onus||[];
+    $('uncfg-tbl').innerHTML=l.length?'<table class="t"><tr><th>PON类型</th><th>端口</th><th>ONU编号</th><th>SN / MAC / LOID</th><th>型号</th><th>状态</th><th>发现时间</th></tr>'+
+      l.map((x,i)=>'<tr><td>'+badge(x.pon==='epon'?'EPON':'GPON','b')+'</td><td class="num">'+esc(x.port||'—')+'</td><td class="num">'+esc(x.onu||'—')+'</td><td class="num">'+esc(x.sn||x.mac||x.loid||'—')+'</td><td>'+esc(x.model||'—')+'</td><td>'+badge(x.state||'未注册','orange')+'</td><td class="num">'+esc(x.regtime||'—')+'</td></tr>').join('')+'</table>'
+      :'<div class="empty">当前没有发现未注册的 ONU</div>';
+  }catch(e){$('uncfg-tbl').innerHTML='<div class="empty">扫描失败：'+esc(e.message)+'</div>'}
+}
+/* ---------- VPN / 终端 / 配置 ---------- */
+async function loadNet(){
+  try{
+    const j=await api('net');
+    const ipm=(j.vpnif||'').match(/(\d+\.\d+\.\d+\.\d+)\s+peer\s+(\d+\.\d+\.\d+\.\d+)/);
+    const me=ipm?ipm[1]:'—', peer=ipm?ipm[2]:'172.0.0.1';
+    const rm=(j.routes||'').match(/(\d+\.\d+\.\d+\.\d+\/\d+)\s+via\s+(\d+\.\d+\.\d+\.\d+)\s+dev\s+(\S+)/);
+    $('net-kv').innerHTML=[['VPN 接口','pptp-vpnpptp'],['本机 VPN 地址',me],['对端网关',peer],
+      ['静态路由',rm?rm[1]:'172.0.0.0/24'],['路由网关',rm?rm[2]:me],['出接口',rm?rm[3]:'pptp-vpnpptp'],['对端 ACS','172.0.0.2:80']]
+      .map(x=>'<div class="i"><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>').join('');
+    $('net-routes').textContent=j.routes||'(空)';
+  }catch(e){$('net-kv').innerHTML='<div class="empty">读取失败：'+esc(e.message)+'</div>'}
+}
+async function checkAcs(){
+  $('acs-res').textContent='检测中…';$('acs-res').className='chip gray';
+  try{const j=await api('acs');$('acs-res').textContent=j.acs?('可达：'+j.acs.slice(0,60)):'未收到响应';$('acs-res').className=j.acs?'chip g':'chip r'}
+  catch(e){$('acs-res').textContent='检测失败：'+e.message;$('acs-res').className='chip r'}
+}
+async function runCmd(){
+  const c=$('cli-in').value.trim();if(!c)return;
+  $('cli-out').textContent='执行中…';
+  try{const j=await api('cmd',{id:$('term-olt').value||'0',cmd:c});$('cli-out').textContent=j.raw||'(空)'}
+  catch(e){$('cli-out').textContent='执行失败：'+e.message}
+}
+async function loadCfg(){
+  try{
+    const j=await api('list');
+    const l=j.olts||[];
+    $('cfg-tbl').innerHTML=l.length?'<table class="t"><tr><th>序号</th><th>名称</th><th>厂商</th><th>型号</th><th>地址</th><th>端口</th><th>账号</th><th>槽位</th><th>PON口数</th></tr>'+
+      l.map((o,i)=>'<tr><td>'+i+'</td><td>'+esc(o.name)+'</td><td>'+esc(o.vendor)+'</td><td>'+esc(o.variant)+'</td><td class="num">'+esc(o.host)+'</td><td class="num">'+esc(o.port)+'</td><td>'+esc(o.user)+'</td><td class="num">'+esc(o.slots)+'</td><td class="num">'+esc(o.ports)+'</td></tr>').join('')+'</table>'
+      :'<div class="empty">尚未配置 OLT</div>';
+  }catch(e){$('cfg-tbl').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
+function closeModal(){$('mask').classList.remove('on')}
+$('mask').onclick=e=>{if(e.target===$('mask'))closeModal()};
+loadSummary();
+</script>
+</body>
+</html>

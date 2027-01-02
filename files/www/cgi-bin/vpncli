@@ -1,0 +1,512 @@
+#!/usr/bin/ucode
+// 永强工具箱 - VPN 客户端 CGI (PPTP / L2TP)
+// op: status | save | up | down | del | log
+import { popen, open } from 'fs';
+
+function esc(s) {
+	s = (s == null) ? '' : '' + s;
+	s = replace(s, /\\/g, '\\\\');
+	s = replace(s, /"/g, '\\"');
+	s = replace(s, /\n/g, '\\n');
+	s = replace(s, /\r/g, '');
+	s = replace(s, /\t/g, '\\t');
+	return s;
+}
+
+function shq(s) {
+	s = (s == null) ? '' : '' + s;
+	s = replace(s, /'/g, "'\\''");
+	return "'" + s + "'";
+}
+
+function out(body) {
+	print('Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\n\r\n' + body);
+}
+
+function err(msg) {
+	out('{"ok":0,"error":"' + esc(msg) + '"}');
+}
+
+function read_body() {
+	let raw = '';
+	const f = open('/dev/stdin', 'r');
+	if (f) {
+		while (true) {
+			const c = f.read(4096);
+			if (!c || length(c) == 0)
+				break;
+			raw += c;
+		}
+		f.close();
+	}
+	if (!raw)
+		return null;
+	try {
+		return json(raw);
+	} catch (e) {
+		return null;
+	}
+}
+
+function run(cmd) {
+	const p = popen('{ ' + cmd + ' ; } 2>&1; echo "__RC__=$?"', 'r');
+	if (!p)
+		return { code: -1, out: '' };
+	const raw = p.read('all');
+	p.close();
+	if (raw == null)
+		return { code: -1, out: '' };
+	const lines = split(raw, '\n');
+	let keep = [];
+	let n = 0;
+	let code = -1;
+	for (let line in lines) {
+		if (substr(line, 0, 7) == '__RC__=') {
+			code = int(substr(line, 7));
+		} else {
+			keep[n] = line;
+			n++;
+		}
+	}
+	let s = '';
+	for (let i = 0; i < n; i++) {
+		if (i)
+			s += '\n';
+		s += keep[i];
+	}
+	return { code: code, out: trim(s) };
+}
+
+function unquote(v) {
+	v = trim(v || '');
+	if (length(v) >= 2 && substr(v, 0, 1) == "'" && substr(v, length(v) - 1, 1) == "'")
+		return replace(substr(v, 1, length(v) - 2), /'\\''/g, "'");
+	return v;
+}
+
+function digits_only(s) {
+	if (!length(s))
+		return false;
+	for (let i = 0; i < length(s); i++) {
+		if (index('0123456789', substr(s, i, 1)) < 0)
+			return false;
+	}
+	return true;
+}
+
+function mask_to_pfx(m) {
+	const tbl = {
+		'0.0.0.0': 0, '128.0.0.0': 1, '192.0.0.0': 2, '224.0.0.0': 3, '240.0.0.0': 4,
+		'248.0.0.0': 5, '252.0.0.0': 6, '254.0.0.0': 7, '255.0.0.0': 8,
+		'255.128.0.0': 9, '255.192.0.0': 10, '255.224.0.0': 11, '255.240.0.0': 12,
+		'255.248.0.0': 13, '255.252.0.0': 14, '255.254.0.0': 15, '255.255.0.0': 16,
+		'255.255.128.0': 17, '255.255.192.0': 18, '255.255.224.0': 19, '255.255.240.0': 20,
+		'255.255.248.0': 21, '255.255.252.0': 22, '255.255.254.0': 23, '255.255.255.0': 24,
+		'255.255.255.128': 25, '255.255.255.192': 26, '255.255.255.224': 27, '255.255.255.240': 28,
+		'255.255.255.248': 29, '255.255.255.252': 30, '255.255.255.254': 31, '255.255.255.255': 32
+	};
+	const v = tbl[m];
+	return (v == null) ? '' : '' + v;
+}
+
+function pfx_to_mask(p) {
+	let n = int(p);
+	let m = '';
+	for (let i = 0; i < 4; i++) {
+		let bits = n - i * 8;
+		if (bits >= 8) m += '255';
+		else if (bits <= 0) m += '0';
+		else m += '' + (256 - (1 << (8 - bits)));
+		if (i < 3) m += '.';
+	}
+	return m;
+}
+
+function valid_ipv4(ip) {
+	const parts = split(ip, '.');
+	if (length(parts) != 4)
+		return false;
+	for (let p in parts) {
+		if (p == '' || length(p) > 3 || !digits_only(p))
+			return false;
+		if (int(p) > 255)
+			return false;
+	}
+	return true;
+}
+
+function parse_cidr(c) {
+	let ip = c;
+	let pfx = '32';
+	const sl = index(c, '/');
+	if (sl >= 0) {
+		ip = substr(c, 0, sl);
+		pfx = substr(c, sl + 1);
+		if (pfx == '' || digits_only(pfx) == false)
+			return null;
+		const n = int(pfx);
+		if (n < 1 || n > 32)
+			return null;
+	}
+	if (valid_ipv4(ip) == false)
+		return null;
+	return { target: ip, netmask: pfx_to_mask(pfx) };
+}
+
+// ---------- 解析 network 配置中的接口 ----------
+function parse_net() {
+	const r = run('uci show network');
+	const lines = split(r.out || '', '\n');
+	let ifaces = {};
+	let order = [];
+	let routes = {};
+	let rorder = [];
+	for (let line in lines) {
+		if (substr(line, 0, 8) != 'network.')
+			continue;
+		const eq = index(line, '=');
+		if (eq < 0)
+			continue;
+		const key = substr(line, 8, eq - 8);
+		const val = unquote(substr(line, eq + 1));
+		const dot = index(key, '.');
+		if (dot < 0) {
+			if (val == 'interface') {
+				if (ifaces[key] == null) {
+					order[length(order)] = key;
+					ifaces[key] = { proto: '', server: '', username: '', password: '', keepalive: '', mtu: '', defaultroute: '', routes: '' };
+				}
+			} else if (val == 'route') {
+				if (routes[key] == null) {
+					rorder[length(rorder)] = key;
+					routes[key] = { target: '', netmask: '', interface: '' };
+				}
+			}
+		} else {
+			const nm = substr(key, 0, dot);
+			const op = substr(key, dot + 1);
+			if (ifaces[nm] != null)
+				ifaces[nm][op] = val;
+			else if (routes[nm] != null)
+				routes[nm][op] = val;
+		}
+	}
+	for (let sec in rorder) {
+		const rt = routes[sec];
+		if (rt == null || rt.interface == '' || ifaces[rt.interface] == null)
+			continue;
+		const ifa = ifaces[rt.interface];
+		let cidr = rt.target || '';
+		if (rt.netmask != null && rt.netmask != '')
+			cidr += '/' + mask_to_pfx(rt.netmask);
+		if (cidr != '')
+			ifa.routes = (ifa.routes == '') ? cidr : (ifa.routes + ',' + cidr);
+	}
+	return { ifaces: ifaces, order: order };
+}
+
+// ---------- 运行时状态 (ubus) ----------
+function parse_runtime() {
+	const r = run('ubus call network.interface dump');
+	let j = null;
+	try {
+		j = json(r.out || '{}');
+	} catch (e) {
+		j = null;
+	}
+	let rt = {};
+	if (j != null && j.interface != null) {
+		for (let it in j.interface) {
+			let ip = '';
+			let a4 = it['ipv4-address'];
+			if (a4 != null && length(a4) > 0)
+				ip = (a4[0].address || '') + (a4[0].mask ? '/' + a4[0].mask : '');
+			let errs = '';
+			let eo = it.errors;
+			if (eo != null && length(eo) > 0)
+				errs = (eo[0].subsystem || '') + ':' + (eo[0].code || '');
+			rt[it.interface] = {
+				up: it.up ? 1 : 0,
+				pending: it.pending ? 1 : 0,
+				device: it.l3_device || it.device || '',
+				ip: ip,
+				uptime: it.uptime || 0,
+				error: errs
+			};
+		}
+	}
+	return rt;
+}
+
+function find_wan_zone() {
+	const r = run('uci show firewall');
+	const lines = split(r.out || '', '\n');
+	let idx = '-1';
+	for (let line in lines) {
+		if (substr(line, 0, 9) != 'firewall.')
+			continue;
+		const rest = substr(line, 9);
+		if (substr(rest, 0, 5) != '@zone')
+			continue;
+		const rb = index(rest, ']');
+		if (rb < 6 || substr(rest, 5, 1) != '[')
+			continue;
+		const eq = index(rest, '=');
+		if (eq < 0)
+			continue;
+		const prop = substr(rest, rb + 2, eq - rb - 2);
+		const val = unquote(substr(rest, eq + 1));
+		if (prop == 'name' && val == 'wan')
+			idx = substr(rest, 6, rb - 6);
+	}
+	return idx;
+}
+
+// ---------- 校验 ----------
+function valid_name(s) {
+	if (s == null)
+		return false;
+	if (length(s) < 2 || length(s) > 15)
+		return false;
+	if (index('abcdefghijklmnopqrstuvwxyz', substr(s, 0, 1)) < 0)
+		return false;
+	const ok = 'abcdefghijklmnopqrstuvwxyz0123456789_';
+	for (let i = 0; i < length(s); i++) {
+		if (index(ok, substr(s, i, 1)) < 0)
+			return false;
+	}
+	return true;
+}
+
+function valid_val(s, maxlen) {
+	if (s == null)
+		return true;
+	if (length(s) > maxlen)
+		return false;
+	const bad = '\'"`$;|&<>\\ \t\r\n';
+	for (let i = 0; i < length(s); i++) {
+		if (index(bad, substr(s, i, 1)) >= 0)
+			return false;
+	}
+	return true;
+}
+
+function valid_keepalive(s) {
+	if (s == '')
+		return true;
+	const parts = split(replace(s, /,/, ' '), ' ');
+	let ok = 0;
+	for (let p in parts) {
+		if (length(p) == 0)
+			continue;
+		if (!digits_only(p))
+			return false;
+		ok++;
+	}
+	return ok >= 1 && ok <= 2;
+}
+
+function qs_get(key) {
+	const qs = getenv('QUERY_STRING') || '';
+	const pairs = split(qs, '&');
+	for (let pair in pairs) {
+		const kv = split(pair, '=');
+		if (kv[0] == key)
+			return length(kv) > 1 ? kv[1] : '';
+	}
+	return null;
+}
+
+// ---------- 操作 ----------
+function do_status() {
+	const net = parse_net();
+	const rt = parse_runtime();
+	let arr = '';
+	let cnt = 0;
+	for (let nm in net.order) {
+		const o = net.ifaces[nm];
+		if (o == null)
+			continue;
+		if (o.proto != 'pptp' && o.proto != 'l2tp')
+			continue;
+		const r = rt[nm] || { up: 0, pending: 0, device: '', ip: '', uptime: 0, error: '' };
+		if (cnt)
+			arr += ',';
+		cnt++;
+		arr += '{"name":"' + esc(nm) + '","proto":"' + esc(o.proto) + '","server":"' + esc(o.server) +
+			'","username":"' + esc(o.username) + '","has_pass":' + (o.password ? 1 : 0) +
+			',"keepalive":"' + esc(o.keepalive) + '","mtu":"' + esc(o.mtu) +
+			'","routes":"' + esc(o.routes) + '","defaultroute":"' + esc(o.defaultroute) + '","up":' + r.up + ',"pending":' + r.pending +
+			',"device":"' + esc(r.device) + '","ip":"' + esc(r.ip) + '","uptime":' + (r.uptime || 0) +
+			',"error":"' + esc(r.error) + '"}';
+	}
+	out('{"ok":1,"list":[' + arr + ']}');
+}
+
+function do_save(b) {
+	const name = b.name || '';
+	const proto = b.proto || '';
+	const server = trim(b.server || '');
+	const username = trim(b.username || '');
+	const password = (b.password == null) ? '' : ('' + b.password);
+	const keepalive = trim(b.keepalive == null ? '' : '' + b.keepalive);
+	const mtu = trim(b.mtu == null ? '' : '' + b.mtu);
+	const defrt = (b.defaultroute == null) ? '1' : ('' + b.defaultroute);
+
+	if (!valid_name(name))
+		return err('接口名只能用 2~15 位小写字母/数字/下划线，且以字母开头');
+	if (proto != 'pptp' && proto != 'l2tp')
+		return err('协议必须是 PPTP 或 L2TP');
+	if (length(server) < 1 || !valid_val(server, 128))
+		return err('服务器地址不能为空，且不能含空格或引号');
+	if (!valid_val(username, 64))
+		return err('用户名不能含空格或引号');
+	if (!valid_val(password, 64))
+		return err('密码不能含空格或引号');
+	if (keepalive != '' && !valid_keepalive(keepalive))
+		return err('keepalive 格式不合法（应为 失联次数 间隔秒，例 5 5）');
+	if (mtu != '' && !digits_only(mtu))
+		return err('MTU 必须是数字');
+	if (mtu != '' && (int(mtu) < 576 || int(mtu) > 9000))
+		return err('MTU 需在 576~9000 之间');
+
+	const routeRaw = trim(b.route == null ? '' : '' + b.route);
+	let cidrs = [];
+	if (routeRaw != '') {
+		const rr = split(replace(replace(routeRaw, /,/g, ' '), / +/g, ' '), ' ');
+		for (let x in rr) {
+			const item = trim(x);
+			if (item == '')
+				continue;
+			const pc = parse_cidr(item);
+			if (pc == null)
+				return err('走 VPN 的网段格式不对: ' + item + '（应形如 172.0.0.0/24 或 172.0.0.2）');
+			cidrs[length(cidrs)] = pc;
+		}
+		if (length(cidrs) > 8)
+			return err('最多支持 8 个网段');
+	}
+
+	const cur = run('uci -q get network.' + name + '.proto').out;
+	if (cur != '' && cur != 'pptp' && cur != 'l2tp')
+		return err('接口 ' + name + ' 已被其它用途占用，请换一个接口名');
+
+	let s = '';
+	s += 'uci set network.' + name + '=interface; ';
+	s += 'uci set network.' + name + '.proto=' + shq(proto) + '; ';
+	s += 'uci set network.' + name + '.server=' + shq(server) + '; ';
+	if (username != '')
+		s += 'uci set network.' + name + '.username=' + shq(username) + '; ';
+	else
+		s += 'uci -q delete network.' + name + '.username; ';
+	// 密码留空 = 保留原有密码
+	if (password != '')
+		s += 'uci set network.' + name + '.password=' + shq(password) + '; ';
+	if (keepalive != '')
+		s += 'uci set network.' + name + '.keepalive=' + shq(keepalive) + '; ';
+	if (mtu != '')
+		s += 'uci set network.' + name + '.mtu=' + shq(mtu) + '; ';
+	else
+		s += 'uci -q delete network.' + name + '.mtu; ';
+	s += 'uci set network.' + name + '.defaultroute=' + shq(defrt == '0' ? '0' : '1') + '; ';
+	s += 'uci set network.' + name + '.auto=1; ';
+	for (let i = 1; i <= 8; i++)
+		s += 'uci -q delete network.' + name + '_rt' + i + '; ';
+	let ri = 0;
+	for (let pc in cidrs) {
+		ri++;
+		const sec = 'network.' + name + '_rt' + ri;
+		s += 'uci set ' + sec + '=route; ';
+		s += 'uci set ' + sec + '.interface=' + shq(name) + '; ';
+		s += 'uci set ' + sec + '.target=' + shq(pc.target) + '; ';
+		s += 'uci set ' + sec + '.netmask=' + shq(pc.netmask) + '; ';
+	}
+	s += 'uci commit network';
+	const r = run(s);
+	if (r.code != 0)
+		return err('保存配置失败: ' + r.out);
+
+	// 加入 wan 防火墙区域，局域网设备也能走这条 VPN
+	const zidx = find_wan_zone();
+	let fwmsg = '';
+	if (zidx != '-1') {
+		const lst = ' ' + run('uci -q get firewall.@zone[' + zidx + '].network').out + ' ';
+		if (index(lst, ' ' + name + ' ') < 0) {
+			run('uci add_list firewall.@zone[' + zidx + '].network=' + shq(name) + '; uci commit firewall');
+			run('/etc/init.d/firewall reload');
+			fwmsg = '，已加入 wan 防火墙区域';
+		}
+	}
+
+	run('ifup ' + name);
+	out('{"ok":1,"message":"已保存并开始拨号' + esc(fwmsg) + '","name":"' + esc(name) + '"}');
+}
+
+function do_up(name) {
+	if (!valid_name(name))
+		return err('接口名不合法');
+	run('ifup ' + name);
+	out('{"ok":1,"message":"已发送连接请求","name":"' + esc(name) + '"}');
+}
+
+function do_down(name) {
+	if (!valid_name(name))
+		return err('接口名不合法');
+	run('ifdown ' + name);
+	out('{"ok":1,"message":"已断开","name":"' + esc(name) + '"}');
+}
+
+function do_del(name) {
+	if (!valid_name(name))
+		return err('接口名不合法');
+	const cur = run('uci -q get network.' + name + '.proto').out;
+	if (cur != 'pptp' && cur != 'l2tp')
+		return err('只能删除 VPN 客户端接口');
+	let delcmd = 'ifdown ' + name + '; uci -q delete network.' + name + '; ';
+	for (let i = 1; i <= 8; i++)
+		delcmd += 'uci -q delete network.' + name + '_rt' + i + '; ';
+	delcmd += 'uci commit network';
+	run(delcmd);
+	const zidx = find_wan_zone();
+	if (zidx != '-1') {
+		const lst = ' ' + run('uci -q get firewall.@zone[' + zidx + '].network').out + ' ';
+		if (index(lst, ' ' + name + ' ') >= 0) {
+			run('uci -q del_list firewall.@zone[' + zidx + '].network=' + shq(name) + '; uci commit firewall');
+			run('/etc/init.d/firewall reload');
+		}
+	}
+	out('{"ok":1,"message":"已删除","name":"' + esc(name) + '"}');
+}
+
+function do_log(name) {
+	let pat = 'pptp|pppd|l2tp|xl2tpd';
+	if (valid_name(name))
+		pat = pat + '|' + name;
+	const r = run("logread | grep -iE '" + pat + "' | tail -n 60");
+	out('{"ok":1,"log":"' + esc(r.out) + '"}');
+}
+
+// ---------- 入口 ----------
+const op = qs_get('op') || 'status';
+if (op == 'status') {
+	do_status();
+} else if (op == 'log') {
+	do_log(qs_get('name') || '');
+} else if (getenv('REQUEST_METHOD') == 'POST') {
+	const b = read_body();
+	if (!b) {
+		err('请求内容不是合法 JSON');
+	} else if (op == 'save') {
+		do_save(b);
+	} else if (op == 'up') {
+		do_up(b.name || '');
+	} else if (op == 'down') {
+		do_down(b.name || '');
+	} else if (op == 'del') {
+		do_del(b.name || '');
+	} else {
+		err('未知操作: ' + op);
+	}
+} else {
+	err('未知操作: ' + op);
+}

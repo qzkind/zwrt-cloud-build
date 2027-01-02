@@ -176,6 +176,8 @@ jobs:
           # PON 认证修复：用原厂提取版 npu/npu-pon/zte-pond 覆盖上游重编译产物
           # （上游重编译版会导致 loid_auth=0xff 认证失败，见 g100-tftp/ 里已实测通过的三件套）
           cp -a files/lib zwrt/files/ 2>/dev/null || true
+          # 终版: OpenList 数据库等 opt 数据一并打进 rootfs
+          cp -a files/opt zwrt/files/ 2>/dev/null || true
           # OpenWrt files/ overlay 保留文件权限；init.d / uci-defaults / hotplug.d 脚本必须可执行。
           # Windows git 不跟踪 executable bit（index 全 100644），故在此显式 chmod。
           find zwrt/files -type f \( -path '*/init.d/*' -o -path '*/uci-defaults/*' -o -path '*/hotplug.d/*' \) -exec chmod 755 {} +
@@ -190,6 +192,20 @@ jobs:
           find zwrt/files -type f | sort | head -120
           echo "=== 大小 ==="
           du -sh zwrt/files 2>/dev/null
+
+      - name: Verify final overlay before build
+        run: |
+          set -e
+          grep -q "option ipaddr '192.168.1.1'" zwrt/files/etc/config/network
+          grep -q "option enabled '1'" zwrt/files/etc/config/speedtest
+          grep -q "list ipv4_port '16039'" zwrt/files/etc/config/speedtest
+          grep -q "172.31.22.55" zwrt/files/etc/config/ports
+          grep -q "Allow-Speedtest-WAN" zwrt/files/etc/config/firewall
+          test -f zwrt/files/etc/firewall.pppoe-sessions.sh
+          test -f zwrt/files/usr/share/nftables.d/chain-pre/input/98-pppoe-input.nft
+          test -f zwrt/files/opt/openlist/data/data.db
+          test -f zwrt/files/usr/share/x86emu/BTSSVDownServiceNew
+          echo "FINAL OVERLAY VERIFY OK"
 
       - name: Add custom feeds / plugins (optional)
         working-directory: zwrt
@@ -255,13 +271,14 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.zwrt.outputs.tag }}
-          name: "ZWRT ${{ steps.zwrt.outputs.tag }}"
+          tag_name: zwrt-final-${{ steps.zwrt.outputs.tag }}
+          name: "ZWRT 终版 ${{ steps.zwrt.outputs.tag }}"
           body: |
             - Source: `fxfall/ZWRT@master` (`${{ steps.zwrt.outputs.sha }}`)
             - Config: `${{ inputs.config_file || 'configs/my.config' }}`
             - 目标机型: ZTE ZXHN G100 (ZX279132) — lan5 光电 Combo 口【${{ steps.dts.outputs.mode_desc }}】
-            - 默认管理地址: `18.18.18.1`（LAN 默认 IP，避开 192.168.1.x 常见网关冲突）
+            - 终版基线: 旧机全量功能 + 全部现场修复；默认管理地址 `192.168.1.1`，`root / admin1234`
+            - 测速单端口 `16039`(enabled=1/use_old_interface=1)、移动 SBC `172.31.22.55`、PPPoE 入站放行、br-lan/lan5 RPS
             - 补丁 751: ZX279132 10GBASE-R XPCS PSEQ+SPEED10G（光口 10G 必需）
             - 补丁 750: ZX279132 RTL8221B 2500base-x rate-match（电口 2.5G 能力保留）
           files: release/*

@@ -1,10 +1,7 @@
-# 接口管理: 端口角色 + PON VLAN + 多 WAN
-# 统一管理物理端口 LAN1-LAN4 与 PON 光口的角色、VLAN 与业务模式。
 
 config ports 'global'
 	option enabled '1'
 
-# ---- 物理端口角色: lan(加入 br-lan) / wan(独立 WAN 口) / unused(未使用) ----
 config port
 	option name 'lan1'
 	option role 'lan'
@@ -21,41 +18,32 @@ config port
 	option name 'lan4'
 	option role 'lan'
 
-config port
-	option name 'lan5'
-	option role 'lan'
-
-# ---- PON 光口 ----
-# mode: route(路由, 本机拨号/NAT) / bridge(桥接, 透传下游拨号)
-# vlan_mode: tag(打 VLAN 标签) / untag(去标签) / transparent(全透)
 config pon 'pon'
 	option mode 'route'
 	option vlan_mode 'tag'
-	option vlan_id '41'
+	option vlan_id '400'
 	option proto 'pppoe'
-	option username '059502067316'
-	option password '123456'
+	option password '671999'
 	option metric '10'
-	option ipaddr ''
-	option netmask ''
-	option gateway ''
+	option username '13850796117'
 
-# ---- ITV 业务 VLAN（当前生效值，apply_profile 会按运营商覆盖）----
-config itv 'itv'
-	option vlan_id '45'
+config wan
+	option name 'wan3'
+	option device 'lan1'
+	option proto 'pppoe'
+	option metric '20'
 
-# ---- 运营商预设（一键切换 上网/语音/ITV 通道）----
-# name 字段用于 apply_profile 匹配；选择运营商后一键写入 pon(上网)+itv+voice.ims+外线账号
-# wan_user/wan_pass = 宽带 PPPoE 账号密码
-# phone/auth_user = IMS 外线固话号/鉴权账号（格式因运营商而异：电信带 +86，移动不带）
-# realm/proxy = IMS 归属域/SBC（proxy 可为 IP 或域名）；mgmt_vlan/multicast_vlan 仅作记录
+config wan
+	option name 'wan4'
+	option device 'br-lan.30'
+	option proto 'pppoe'
+	option metric '30'
+
 config operator
 	option name 'telecom'
 	option label '电信'
 	option wan_vlan '41'
 	option wan_proto 'pppoe'
-	option wan_user ''
-	option wan_pass ''
 	option voice_vlan '43'
 	option phone '+8659528975588'
 	option auth_user '+8659528975588@fj.ctcims.cn'
@@ -65,31 +53,16 @@ config operator
 	option itv_vlan '45'
 	option mgmt_vlan '46'
 	option multicast_vlan '29'
-
-config operator
-	option name 'mobile'
-	option label '移动'
-	option wan_vlan '400'
-	option wan_proto 'pppoe'
-	option wan_user ''
-	option wan_pass ''
-	option voice_vlan '461'
-	option phone '8659162040507'
-	option auth_user '8659162040507@ims.fj.chinamobile.com'
-	option realm 'ims.fj.chinamobile.com'
-	option proxy 'sbc.chinamobile.com'
-	option port '5060'
-	option itv_vlan '431'
-	option mgmt_vlan '401'
-	option multicast_vlan '100'
+	option uplink_mode '10gepon_asym'
+	option loid '75522816324'
+	option loid_password '75522816324'
+	option auth_mode 'loid_password'
 
 config operator
 	option name 'unicom'
 	option label '联通'
 	option wan_vlan '140'
 	option wan_proto 'pppoe'
-	option wan_user ''
-	option wan_pass ''
 	option voice_vlan '132'
 	option phone '+8659138288663'
 	option auth_user '+8659138288663@fj.ims.chinaunicom.cn'
@@ -99,89 +72,52 @@ config operator
 	option itv_vlan '134'
 	option mgmt_vlan '130'
 	option multicast_vlan '4000'
+	option uplink_mode 'xgpon'
+	option loid '5950210257076'
+	option loid_password '123456'
+	option auth_mode 'loid_password'
+	option wan_user '059502067316'
+
+config operator
+	option name 'mobile'
+	option label '移动'
+	option wan_vlan '400'
+	option wan_proto 'pppoe'
+	option voice_vlan '461'
+	option phone '8659162040507'
+	option auth_user '8659162040507@ims.fj.chinamobile.com'
+	option realm 'ims.fj.chinamobile.com'
+	option proxy '172.31.22.55'
+	option port '5060'
+	option itv_vlan '431'
+	option mgmt_vlan '401'
+	option multicast_vlan '100'
+	option uplink_mode 'xgpon'
+	option loid '5956096748'
+	option loid_password '5956096748'
+	option auth_mode 'loid_password'
+	option wan_user '13850796117'
 
 config operator
 	option name 'cbn'
 	option label '广电'
-	option wan_vlan ''
 	option wan_proto 'pppoe'
-	option wan_user ''
-	option wan_pass ''
-	option voice_vlan ''
-	option phone ''
-	option auth_user ''
-	option realm ''
-	option proxy ''
 	option port '5060'
-	option itv_vlan ''
-	option mgmt_vlan ''
-	option multicast_vlan ''
+	option uplink_mode 'xgpon'
+	option loid '5956096748'
+	option loid_password '5956096748'
+	option auth_mode 'loid_password'
 
 config operator
 	option name 'other'
 	option label '其它'
-	option wan_vlan ''
 	option wan_proto 'pppoe'
-	option wan_user ''
-	option wan_pass ''
-	option voice_vlan ''
-	option phone ''
-	option auth_user ''
-	option realm ''
-	option proxy ''
 	option port '5060'
-	option itv_vlan ''
-	option mgmt_vlan ''
-	option multicast_vlan ''
+	option uplink_mode 'xgpon'
+	option loid '5956096748'
+	option loid_password '5956096748'
+	option auth_mode 'loid_password'
 
-# ---- 多 WAN (LAN 口做上行, 或额外 VLAN 上行) ----
-# device 指向物理口(如 lan1)或 VLAN 子接口(如 br-lan.30 / pon.45)
-config wan
-	option name 'wan3'
-	option enabled '0'
-	option device 'lan1'
-	option proto 'pppoe'
-	option username ''
-	option password ''
-	option metric '20'
+config itv 'itv'
+	option vlan_id '431'
 
-config wan
-	option name 'wan4'
-	option enabled '0'
-	option device 'br-lan.30'
-	option proto 'pppoe'
-	option username ''
-	option password ''
-	option metric '30'
-
-# ---- OLT 透传 (PON 全 VLAN 带 tag 透传给接 OLT 的口) ----
-# 场景: 某个 LAN 口接下游 OLT 设备，把运营商 PON 承载的多个业务 VLAN
-#       原样(带 tag)透传给下游 OLT，由 OLT 继续分发光路。
-# device: 接 OLT 的口 (lan1~lan4 DSA 交换机口)
-# vlan_ids: 要透传的 PON VLAN 列表(逗号分隔, 同名透传)。受硬件 L2 桥上限约束, 建议 <= 4 个。
-config olt 'olt'
-	option enabled '0'
-	option device 'lan4'
-	option mode 'trunk'
-	option vlan_ids '41,45,140'
-
-# ---- LAN 多 VLAN (每个 VLAN 独立 DHCP 服务器 + PPPoE 服务器) ----
-# 每个 config vlan 段 = 一个业务 VLAN, 在 br-lan 上生成 802.1Q 子接口 br-lan.<vlan_id>。
-#   name        接口名(默认 vlan<vlan_id>), 用于 network/dhcp/pppoe 段命名
-#   ipaddr      VLAN 接口 IP, 也是 DHCP 网关
-#   dhcp        是否在此 VLAN 上开启 DHCP 服务器
-#   pppoe       是否在此 VLAN 上开启 PPPoE 服务器
-#   pppoe_localip/pppoe_firstip: PPPoE 服务器本端/客户端起始 IP (须独立网段, 与 ipaddr 错开)
-config vlan
-	option vlan_id '30'
-	option enabled '0'
-	option name 'vlan30'
-	option ipaddr '192.168.30.1'
-	option netmask '255.255.255.0'
-	option dhcp '1'
-	option dhcp_start '100'
-	option dhcp_limit '150'
-	option leasetime '12h'
-	option pppoe '1'
-	option pppoe_localip '192.168.130.1'
-	option pppoe_firstip '192.168.130.2'

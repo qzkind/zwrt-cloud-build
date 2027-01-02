@@ -99,7 +99,7 @@ do_del() { # idx
 
 do_test() {
 	_load_cfg "$1" || return 0
-	local cmd='show version'
+	local cmd='show version-running'
 	[ "$S_VENDOR" = huawei ] && cmd='display version'
 	: > "$OLT_DIR/cmds"
 	printf '%s\n' "$cmd" >> "$OLT_DIR/cmds"

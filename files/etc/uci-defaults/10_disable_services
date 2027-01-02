@@ -1,0 +1,4 @@
+/etc/init.d/openclash disable
+/etc/init.d/softethervpnserver disable
+
+exit 0

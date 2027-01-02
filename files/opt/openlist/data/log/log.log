@@ -1,0 +1,344 @@
+[33mWARN[0m[2027-01-02 00:13:17] not enable search                            
+[36mINFO[0m[2027-01-02 00:13:17] init offline download tool 115 Cloud success: ok 
+[36mINFO[0m[2027-01-02 00:13:17] init offline download tool 123Pan success: ok 
+[33mWARN[0m[2027-01-02 00:13:17] init offline download tool aria2 failed: failed get aria2 version: Post "http://localhost:6800/jsonrpc": dial tcp [::1]:6800: connect: connection refused 
+[36mINFO[0m[2027-01-02 00:13:17] init offline download tool GuangYaPan success: ok 
+[33mWARN[0m[2027-01-02 00:13:17] init offline download tool Transmission failed: failed get transmission version: can't get session values: 'session-get' rpc method failed: failed to execute HTTP request: Post "http://localhost:9091/transmission/rpc": dial tcp [::1]:9091: connect: connection refused 
+[36mINFO[0m[2027-01-02 00:13:17] init offline download tool 115 Open success: ok 
+[36mINFO[0m[2027-01-02 00:13:17] init offline download tool 123 Open success: ok 
+[36mINFO[0m[2027-01-02 00:13:17] init offline download tool SimpleHttp success: ok 
+[36mINFO[0m[2027-01-02 00:13:17] init offline download tool PikPak success: ok 
+[33mWARN[0m[2027-01-02 00:13:17] init offline download tool qBittorrent failed: Post "http://localhost:8080/api/v2/auth/login": dial tcp [::1]:8080: connect: connection refused 
+[36mINFO[0m[2027-01-02 00:13:17] init offline download tool Thunder success: ok 
+[36mINFO[0m[2027-01-02 00:13:17] init offline download tool ThunderBrowser success: ok 
+[36mINFO[0m[2027-01-02 00:13:17] init offline download tool ThunderX success: ok 
+[36mINFO[0m[2027-01-02 00:13:17] start HTTP server @ 0.0.0.0:5244             
+[36mINFO[0m[2027-01-02 00:13:26] Shutdown server...                           
+[36mINFO[0m[2027-01-02 00:13:26] Server exit                                  
+[36mINFO[0m[2027-01-02 00:13:26] closing db                                   
+
+2027/01/02 00:13:27 [32m/home/runner/go/pkg/mod/github.com/glebarez/sqlite@v1.11.0/migrator.go:342
+[0m[33m[0.563ms] [34;1m[rows:1][0m SELECT * FROM PRAGMA_index_list("x_web_dav_properties")
+[33mWARN[0m[2027-01-02 00:13:27] not enable search                            
+[31mERRO[0m[2027-01-02 00:13:27] failed get admin user: record not found      
+[36mINFO[0m[2027-01-02 00:13:27] closing db                                   
+
+2027/01/02 00:13:27 [32m/home/runner/go/pkg/mod/github.com/glebarez/sqlite@v1.11.0/migrator.go:342
+[0m[33m[0.541ms] [34;1m[rows:1][0m SELECT * FROM PRAGMA_index_list("x_web_dav_properties")
+[33mWARN[0m[2027-01-02 00:13:27] not enable search                            
+[36mINFO[0m[2027-01-02 00:13:27] init offline download tool 115 Cloud success: ok 
+[36mINFO[0m[2027-01-02 00:13:27] init offline download tool 115 Open success: ok 
+[33mWARN[0m[2027-01-02 00:13:27] init offline download tool aria2 failed: failed get aria2 version: Post "http://localhost:6800/jsonrpc": dial tcp [::1]:6800: connect: connection refused 
+[36mINFO[0m[2027-01-02 00:13:27] init offline download tool GuangYaPan success: ok 
+[36mINFO[0m[2027-01-02 00:13:27] init offline download tool PikPak success: ok 
+[33mWARN[0m[2027-01-02 00:13:27] init offline download tool qBittorrent failed: Post "http://localhost:8080/api/v2/auth/login": dial tcp [::1]:8080: connect: connection refused 
+[36mINFO[0m[2027-01-02 00:13:27] init offline download tool ThunderX success: ok 
+[36mINFO[0m[2027-01-02 00:13:27] init offline download tool 123Pan success: ok 
+[36mINFO[0m[2027-01-02 00:13:27] init offline download tool 123 Open success: ok 
+[36mINFO[0m[2027-01-02 00:13:27] init offline download tool SimpleHttp success: ok 
+[36mINFO[0m[2027-01-02 00:13:27] init offline download tool Thunder success: ok 
+[36mINFO[0m[2027-01-02 00:13:27] init offline download tool ThunderBrowser success: ok 
+[33mWARN[0m[2027-01-02 00:13:27] init offline download tool Transmission failed: failed get transmission version: can't get session values: 'session-get' rpc method failed: failed to execute HTTP request: Post "http://localhost:9091/transmission/rpc": dial tcp [::1]:9091: connect: connection refused 
+[36mINFO[0m[2027-01-02 00:13:27] start HTTP server @ 0.0.0.0:5244             
+[36mINFO[0m[2027-01-02 00:13:45] Shutdown server...                           
+[36mINFO[0m[2027-01-02 00:13:45] Server exit                                  
+[36mINFO[0m[2027-01-02 00:13:45] closing db                                   
+
+2027/01/02 00:13:46 [32m/home/runner/go/pkg/mod/github.com/glebarez/sqlite@v1.11.0/migrator.go:342
+[0m[33m[0.531ms] [34;1m[rows:1][0m SELECT * FROM PRAGMA_index_list("x_web_dav_properties")
+[33mWARN[0m[2027-01-02 00:13:46] not enable search                            
+[31mERRO[0m[2027-01-02 00:13:46] failed get admin user: record not found      
+[36mINFO[0m[2027-01-02 00:13:46] closing db                                   
+
+2027/01/02 00:14:16 [32m/home/runner/go/pkg/mod/github.com/glebarez/sqlite@v1.11.0/migrator.go:342
+[0m[33m[0.537ms] [34;1m[rows:1][0m SELECT * FROM PRAGMA_index_list("x_web_dav_properties")
+[33mWARN[0m[2027-01-02 00:14:16] not enable search                            
+[31mERRO[0m[2027-01-02 00:14:16] failed get admin user: record not found      
+[36mINFO[0m[2027-01-02 00:14:16] closing db                                   
+
+2027/01/02 00:14:21 [32m/home/runner/go/pkg/mod/github.com/glebarez/sqlite@v1.11.0/migrator.go:342
+[0m[33m[0.542ms] [34;1m[rows:1][0m SELECT * FROM PRAGMA_index_list("x_web_dav_properties")
+[33mWARN[0m[2027-01-02 00:14:21] not enable search                            
+[36mINFO[0m[2027-01-02 00:14:21] init offline download tool PikPak success: ok 
+[33mWARN[0m[2027-01-02 00:14:21] init offline download tool qBittorrent failed: Post "http://localhost:8080/api/v2/auth/login": dial tcp [::1]:8080: connect: connection refused 
+[36mINFO[0m[2027-01-02 00:14:21] init offline download tool Thunder success: ok 
+[36mINFO[0m[2027-01-02 00:14:21] init offline download tool ThunderBrowser success: ok 
+[36mINFO[0m[2027-01-02 00:14:21] init offline download tool ThunderX success: ok 
+[33mWARN[0m[2027-01-02 00:14:21] init offline download tool Transmission failed: failed get transmission version: can't get session values: 'session-get' rpc method failed: failed to execute HTTP request: Post "http://localhost:9091/transmission/rpc": dial tcp [::1]:9091: connect: connection refused 
+[36mINFO[0m[2027-01-02 00:14:21] init offline download tool 115 Cloud success: ok 
+[36mINFO[0m[2027-01-02 00:14:21] init offline download tool 123Pan success: ok 
+[33mWARN[0m[2027-01-02 00:14:21] init offline download tool aria2 failed: failed get aria2 version: Post "http://localhost:6800/jsonrpc": dial tcp [::1]:6800: connect: connection refused 
+[36mINFO[0m[2027-01-02 00:14:21] init offline download tool GuangYaPan success: ok 
+[36mINFO[0m[2027-01-02 00:14:21] init offline download tool SimpleHttp success: ok 
+[36mINFO[0m[2027-01-02 00:14:21] init offline download tool 115 Open success: ok 
+[36mINFO[0m[2027-01-02 00:14:21] init offline download tool 123 Open success: ok 
+[36mINFO[0m[2027-01-02 00:14:21] start HTTP server @ 0.0.0.0:5244             
+[GIN] 2027/01/02 - 00:14:25 | 200 |   3.46ms |     18.18.18.25 | POST     "/api/auth/login"
+[36mINFO[0m[2027-01-02 00:14:31] Shutdown server...                           
+[36mINFO[0m[2027-01-02 00:14:31] Server exit                                  
+[36mINFO[0m[2027-01-02 00:14:31] closing db                                   
+
+2027/01/02 00:14:32 [32m/home/runner/go/pkg/mod/github.com/glebarez/sqlite@v1.11.0/migrator.go:342
+[0m[33m[0.534ms] [34;1m[rows:1][0m SELECT * FROM PRAGMA_index_list("x_web_dav_properties")
+[33mWARN[0m[2027-01-02 00:14:32] not enable search                            
+[31mERRO[0m[2027-01-02 00:14:32] failed get admin user: record not found      
+[36mINFO[0m[2027-01-02 00:14:32] closing db                                   
+
+2027/01/02 00:15:11 [32m/home/runner/go/pkg/mod/github.com/glebarez/sqlite@v1.11.0/migrator.go:342
+[0m[33m[0.563ms] [34;1m[rows:1][0m SELECT * FROM PRAGMA_index_list("x_web_dav_properties")
+[33mWARN[0m[2027-01-02 00:15:11] not enable search                            
+[36mINFO[0m[2027-01-02 00:15:11] init offline download tool PikPak success: ok 
+[33mWARN[0m[2027-01-02 00:15:11] init offline download tool qBittorrent failed: Post "http://localhost:8080/api/v2/auth/login": dial tcp [::1]:8080: connect: connection refused 
+[36mINFO[0m[2027-01-02 00:15:11] init offline download tool Thunder success: ok 
+[36mINFO[0m[2027-01-02 00:15:11] init offline download tool ThunderX success: ok 
+[33mWARN[0m[2027-01-02 00:15:11] init offline download tool Transmission failed: failed get transmission version: can't get session values: 'session-get' rpc method failed: failed to execute HTTP request: Post "http://localhost:9091/transmission/rpc": dial tcp [::1]:9091: connect: connection refused 
+[36mINFO[0m[2027-01-02 00:15:11] init offline download tool 115 Cloud success: ok 
+[36mINFO[0m[2027-01-02 00:15:11] init offline download tool 115 Open success: ok 
+[36mINFO[0m[2027-01-02 00:15:11] init offline download tool 123Pan success: ok 
+[33mWARN[0m[2027-01-02 00:15:11] init offline download tool aria2 failed: failed get aria2 version: Post "http://localhost:6800/jsonrpc": dial tcp [::1]:6800: connect: connection refused 
+[36mINFO[0m[2027-01-02 00:15:11] init offline download tool ThunderBrowser success: ok 
+[36mINFO[0m[2027-01-02 00:15:11] init offline download tool 123 Open success: ok 
+[36mINFO[0m[2027-01-02 00:15:11] init offline download tool GuangYaPan success: ok 
+[36mINFO[0m[2027-01-02 00:15:11] init offline download tool SimpleHttp success: ok 
+[36mINFO[0m[2027-01-02 00:15:11] start HTTP server @ 0.0.0.0:5244             
+[GIN] 2027/01/02 - 00:15:15 | 200 |  17.11ms |     18.18.18.25 | POST     "/api/public/init/setup"
+[GIN] 2027/01/02 - 00:15:15 | 200 |   3.03ms |     18.18.18.25 | POST     "/api/auth/login"
+[GIN] 2027/01/02 - 00:15:44 | 200 | 659.759µs |     18.18.18.25 | GET      "/"
+[GIN] 2027/01/02 - 00:15:54 | 200 | 561.959µs |     18.18.18.25 | GET      "/"
+[GIN] 2027/01/02 - 00:19:59 | 200 | 708.519µs |     18.18.18.25 | GET      "/"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 277.599µs |     18.18.18.25 | GET      "/assets/rolldown-runtime-COiEfhsA.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 |   1.67ms |     18.18.18.25 | GET      "/assets/index-C0c7hR9q.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 251.12µs |     18.18.18.25 | GET      "/assets/ar-SA-DqN8mogk.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 148.159µs |     18.18.18.25 | GET      "/assets/index-CEjh6L5N.css"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 130.959µs |     18.18.18.25 | GET      "/assets/bn-BD-DMyproVk.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 870.199µs |     18.18.18.25 | GET      "/assets/components-CvTlA6jk.css"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 131.92µs |     18.18.18.25 | GET      "/assets/da-DK-WxeVR26j.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 132.36µs |     18.18.18.25 | GET      "/assets/de-DE-CjaYW9K9.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 128.52µs |     18.18.18.25 | GET      "/assets/en-Cb1udzIe.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 134.16µs |     18.18.18.25 | GET      "/assets/es-ES-CYoaqizM.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 124.959µs |     18.18.18.25 | GET      "/assets/fr-FR-BZ82_NTj.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 115.56µs |     18.18.18.25 | GET      "/assets/hi-IN-7trvzeDT.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 124.52µs |     18.18.18.25 | GET      "/assets/id-ID-BSAWuO5o.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 230.28µs |     18.18.18.25 | GET      "/assets/it-IT-iloEuPR-.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 122.439µs |     18.18.18.25 | GET      "/assets/ja-JP-as8hZ_Qv.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 122.88µs |     18.18.18.25 | GET      "/assets/ko-KR-Bp3d7kcF.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 123.64µs |     18.18.18.25 | GET      "/assets/nl-NL-Cv7EKLEv.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 118.719µs |     18.18.18.25 | GET      "/assets/no-NO-CBUES-Bh.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 120.56µs |     18.18.18.25 | GET      "/assets/pt-PT-Bg3KTL8s.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 |  115.8µs |     18.18.18.25 | GET      "/assets/ru-RU-BlydlDlB.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 120.479µs |     18.18.18.25 | GET      "/assets/sv-SE-DmKopBjB.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 129.96µs |     18.18.18.25 | GET      "/assets/th-TH-DpYen5mu.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 129.48µs |     18.18.18.25 | GET      "/assets/tr-TR-CBg8rEyR.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 120.64µs |     18.18.18.25 | GET      "/assets/ur-PK-DsrlUl1R.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 131.72µs |     18.18.18.25 | GET      "/assets/vi-VN-BQmS80Fe.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 |  124.4µs |     18.18.18.25 | GET      "/assets/zh-TW-BKjAsqlH.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 115.52µs |     18.18.18.25 | GET      "/assets/zh-CN-D7L2on4W.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 161.44µs |     18.18.18.25 | GET      "/assets/lib-dRbAPDIo.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 150.12µs |     18.18.18.25 | GET      "/assets/preload-helper-BQHXVBWl.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 |  17.95ms |     18.18.18.25 | GET      "/assets/store-BFZZVF2T.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 472.479µs |     18.18.18.25 | GET      "/assets/fi-DlOPVCZw.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 586.519µs |     18.18.18.25 | GET      "/assets/media_api-CWvF4HdX.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 218.08µs |     18.18.18.25 | GET      "/assets/micromark-factory-space-C61DdfyV.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 751.439µs |     18.18.18.25 | GET      "/assets/tb-BOpT-CJr.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 669.039µs |     18.18.18.25 | GET      "/assets/lib-CWiDVcyh.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 513.839µs |     18.18.18.25 | GET      "/assets/fa-BbQengPI.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 452.079µs |     18.18.18.25 | GET      "/assets/OpenWithPlayer-0yKz-SxK.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 774.479µs |     18.18.18.25 | GET      "/assets/MediaPlayButton-C-g9O4WI.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 |  30.66ms |     18.18.18.25 | GET      "/assets/components-CrPn0r4b.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 |   2.56ms |     18.18.18.25 | GET      "/assets/entry-xG-ZHI-J.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 320.679µs |     18.18.18.25 | GET      "/api/public/plugins"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 206.959µs |     18.18.18.25 | GET      "/api/public/archive_extensions"
+[GIN] 2027/01/02 - 00:20:00 | 200 |   7.67ms |     18.18.18.25 | GET      "/api/public/media_status"
+[GIN] 2027/01/02 - 00:20:00 | 200 |  12.53ms |     18.18.18.25 | GET      "/api/public/init_status"
+[GIN] 2027/01/02 - 00:20:00 | 200 |  19.37ms |     18.18.18.25 | GET      "/api/public/settings"
+[GIN] 2027/01/02 - 00:20:00 | 200 |   1.61ms |     18.18.18.25 | GET      "/api/me"
+[GIN] 2027/01/02 - 00:20:00 | 200 |   2.07ms |     18.18.18.25 | GET      "/assets/entry-BMXQi4nj.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 |  439.6µs |     18.18.18.25 | GET      "/assets/login-CRvqbv3T.js"
+[GIN] 2027/01/02 - 00:20:00 | 200 | 273.44µs |     18.18.18.25 | GET      "/assets/LoginBg-D5u3bd4R.js"
+[GIN] 2027/01/02 - 00:21:46 | 200 | 648.559µs |     18.18.18.25 | POST     "/api/auth/login/hash"
+[GIN] 2027/01/02 - 00:21:46 | 200 |   2.31ms |     18.18.18.25 | GET      "/api/me"
+[GIN] 2027/01/02 - 00:21:46 | 200 | 889.278µs |     18.18.18.25 | GET      "/assets/Layout-Cx0u9Mxs.js"
+[GIN] 2027/01/02 - 00:21:46 | 200 | 136.84µs |     18.18.18.25 | GET      "/assets/ri-BGOGkVtw.js"
+[GIN] 2027/01/02 - 00:21:46 | 200 | 153.48µs |     18.18.18.25 | GET      "/assets/__vite-browser-external-wwA6K3d-.js"
+[GIN] 2027/01/02 - 00:21:46 | 200 | 145.56µs |     18.18.18.25 | GET      "/assets/im-CKptI83P.js"
+[GIN] 2027/01/02 - 00:21:46 | 200 |   1.15ms |     18.18.18.25 | GET      "/assets/crypto-js-BW6BuKCF.js"
+[GIN] 2027/01/02 - 00:21:46 | 200 | 408.36µs |     18.18.18.25 | GET      "/assets/cg-Clc4E-xH.js"
+[GIN] 2027/01/02 - 00:21:46 | 200 |   5.58ms |     18.18.18.25 | POST     "/api/fs/get"
+[GIN] 2027/01/02 - 00:21:46 | 200 |   6.24ms |     18.18.18.25 | GET      "/api/public/offline_download_tools?path=%2F"
+[31mERRO[0m[2027-01-02 00:21:46] failed list /: storage not found; please add a storage first
+failed get storage 
+[GIN] 2027/01/02 - 00:21:46 | 200 |   1.81ms |     18.18.18.25 | POST     "/api/fs/list"
+[GIN] 2027/01/02 - 00:21:50 | 200 | 579.999µs |     18.18.18.25 | GET      "/api/me"
+[GIN] 2027/01/02 - 00:21:50 | 200 | 323.84µs |     18.18.18.25 | GET      "/assets/si-6hyjHvIp.js"
+[GIN] 2027/01/02 - 00:21:50 | 200 | 669.119µs |     18.18.18.25 | GET      "/assets/manage-DjP0j4Iu.js"
+[GIN] 2027/01/02 - 00:21:50 | 200 | 141.12µs |     18.18.18.25 | GET      "/assets/storage-BJ3hd3EY.js"
+[GIN] 2027/01/02 - 00:21:50 | 200 | 369.439µs |     18.18.18.25 | GET      "/assets/Storages-C5iObMB0.js"
+[GIN] 2027/01/02 - 00:21:50 | 200 |  160.8µs |     18.18.18.25 | GET      "/assets/DeletePopover-BH-WTZ5o.js"
+[GIN] 2027/01/02 - 00:21:50 | 200 | 613.559µs |     18.18.18.25 | GET      "/api/admin/driver/names"
+[GIN] 2027/01/02 - 00:21:50 | 200 |   4.03ms |     18.18.18.25 | GET      "/api/admin/storage/list"
+[GIN] 2027/01/02 - 00:21:56 | 200 | 308.959µs |     18.18.18.25 | GET      "/assets/PublicKeys-DRDjJTUW.js"
+[GIN] 2027/01/02 - 00:21:56 | 200 | 590.799µs |     18.18.18.25 | GET      "/assets/Profile-BXMwt8zo.js"
+[GIN] 2027/01/02 - 00:22:07 | 200 |  16.38ms |     18.18.18.25 | POST     "/api/me/update"
+[GIN] 2027/01/02 - 00:22:11 | 200 |   2.02ms |     18.18.18.25 | POST     "/api/auth/login/hash"
+[GIN] 2027/01/02 - 00:22:11 | 200 | 443.319µs |     18.18.18.25 | GET      "/api/me"
+[GIN] 2027/01/02 - 00:22:17 | 200 | 538.679µs |     18.18.18.25 | GET      "/assets/backup-restore-rZ4sWryv.js"
+[GIN] 2027/01/02 - 00:22:20 | 200 | 143.68µs |     18.18.18.25 | GET      "/assets/ResponsiveGrid-Do8w5NkE.js"
+[GIN] 2027/01/02 - 00:22:20 | 200 |    390µs |     18.18.18.25 | GET      "/assets/SettingItem-hZRv41Ii.js"
+[GIN] 2027/01/02 - 00:22:20 | 200 | 493.119µs |     18.18.18.25 | GET      "/assets/MediaSettingsPage-C71TNj_1.js"
+[GIN] 2027/01/02 - 00:22:20 | 200 | 278.96µs |     18.18.18.25 | GET      "/assets/Common-DJztyPC3.js"
+[GIN] 2027/01/02 - 00:22:20 | 200 | 128.48µs |     18.18.18.25 | GET      "/assets/item_type-DTl7DGM_.js"
+[GIN] 2027/01/02 - 00:22:20 | 200 | 218.28µs |     18.18.18.25 | GET      "/api/public/media_status"
+[GIN] 2027/01/02 - 00:22:20 | 200 |   1.92ms |     18.18.18.25 | GET      "/api/admin/media/appkey/list"
+[GIN] 2027/01/02 - 00:22:20 | 200 |   6.31ms |     18.18.18.25 | GET      "/api/admin/setting/list?group=12"
+[GIN] 2027/01/02 - 00:22:28 | 200 | 588.639µs |     18.18.18.25 | GET      "/api/admin/driver/names"
+[GIN] 2027/01/02 - 00:22:28 | 200 |   2.78ms |     18.18.18.25 | GET      "/api/admin/storage/list"
+[GIN] 2027/01/02 - 00:22:32 | 200 |   1.93ms |     18.18.18.25 | POST     "/api/admin/storage/load_all"
+[GIN] 2027/01/02 - 00:38:10 | 200 | 699.279µs |     18.18.18.25 | GET      "/@manage/storages"
+[GIN] 2027/01/02 - 00:38:10 | 200 | 744.759µs |     18.18.18.25 | GET      "/api/public/plugins"
+[GIN] 2027/01/02 - 00:38:10 | 200 | 309.359µs |     18.18.18.25 | GET      "/api/public/archive_extensions"
+[GIN] 2027/01/02 - 00:38:10 | 200 | 209.72µs |     18.18.18.25 | GET      "/api/public/media_status"
+[GIN] 2027/01/02 - 00:38:10 | 200 |   2.01ms |     18.18.18.25 | GET      "/api/public/init_status"
+[GIN] 2027/01/02 - 00:38:10 | 200 |   6.38ms |     18.18.18.25 | GET      "/api/public/settings"
+[GIN] 2027/01/02 - 00:38:10 | 200 | 527.759µs |     18.18.18.25 | GET      "/api/me"
+[GIN] 2027/01/02 - 00:38:10 | 200 | 588.599µs |     18.18.18.25 | GET      "/api/admin/driver/names"
+[GIN] 2027/01/02 - 00:38:10 | 200 |   2.24ms |     18.18.18.25 | GET      "/api/admin/storage/list"
+[GIN] 2027/01/02 - 00:38:18 | 200 | 146.719µs |     18.18.18.25 | GET      "/api/public/media_status"
+[GIN] 2027/01/02 - 00:38:18 | 200 |   1.18ms |     18.18.18.25 | GET      "/api/admin/setting/list?group=12"
+[GIN] 2027/01/02 - 00:38:18 | 200 |   2.51ms |     18.18.18.25 | GET      "/api/admin/media/appkey/list"
+[GIN] 2027/01/02 - 01:01:42 | 200 |   3.28ms |     18.18.18.25 | GET      "/api/admin/setting/list?group=1"
+[GIN] 2027/01/02 - 01:01:48 | 200 |   3.99ms |     18.18.18.25 | GET      "/api/admin/setting/list?group=3"
+[36mINFO[0m[2027-01-02 01:15:11] Start cache GC                               
+[GIN] 2027/01/02 - 01:27:07 | 200 |   1.42ms |     18.18.18.25 | GET      "/"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 314.239µs |     18.18.18.25 | GET      "/assets/rolldown-runtime-COiEfhsA.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 |   2.13ms |     18.18.18.25 | GET      "/assets/index-C0c7hR9q.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 142.28µs |     18.18.18.25 | GET      "/assets/bn-BD-DMyproVk.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 126.319µs |     18.18.18.25 | GET      "/assets/de-DE-CjaYW9K9.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 141.32µs |     18.18.18.25 | GET      "/assets/da-DK-WxeVR26j.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 |  88.52µs |     18.18.18.25 | GET      "/assets/en-Cb1udzIe.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 380.959µs |     18.18.18.25 | GET      "/assets/ar-SA-DqN8mogk.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 105.96µs |     18.18.18.25 | GET      "/assets/es-ES-CYoaqizM.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 105.44µs |     18.18.18.25 | GET      "/assets/ja-JP-as8hZ_Qv.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 |  113.2µs |     18.18.18.25 | GET      "/assets/id-ID-BSAWuO5o.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 108.16µs |     18.18.18.25 | GET      "/assets/it-IT-iloEuPR-.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 125.999µs |     18.18.18.25 | GET      "/assets/fr-FR-BZ82_NTj.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 |  97.48µs |     18.18.18.25 | GET      "/assets/hi-IN-7trvzeDT.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 125.96µs |     18.18.18.25 | GET      "/assets/ko-KR-Bp3d7kcF.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 121.04µs |     18.18.18.25 | GET      "/assets/no-NO-CBUES-Bh.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 218.16µs |     18.18.18.25 | GET      "/assets/nl-NL-Cv7EKLEv.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 |  118.8µs |     18.18.18.25 | GET      "/assets/ru-RU-BlydlDlB.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 113.04µs |     18.18.18.25 | GET      "/assets/sv-SE-DmKopBjB.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 115.12µs |     18.18.18.25 | GET      "/assets/pt-PT-Bg3KTL8s.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 222.119µs |     18.18.18.25 | GET      "/assets/th-TH-DpYen5mu.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 127.88µs |     18.18.18.25 | GET      "/assets/tr-TR-CBg8rEyR.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 |    120µs |     18.18.18.25 | GET      "/assets/vi-VN-BQmS80Fe.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 115.88µs |     18.18.18.25 | GET      "/assets/zh-CN-D7L2on4W.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 |   1.11ms |     18.18.18.25 | GET      "/assets/components-CvTlA6jk.css"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 195.76µs |     18.18.18.25 | GET      "/assets/preload-helper-BQHXVBWl.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 115.679µs |     18.18.18.25 | GET      "/assets/zh-TW-BKjAsqlH.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 210.92µs |     18.18.18.25 | GET      "/assets/ur-PK-DsrlUl1R.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 148.759µs |     18.18.18.25 | GET      "/assets/index-CEjh6L5N.css"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 155.879µs |     18.18.18.25 | GET      "/assets/lib-dRbAPDIo.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 162.88µs |     18.18.18.25 | GET      "/assets/micromark-factory-space-C61DdfyV.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 378.239µs |     18.18.18.25 | GET      "/assets/fi-DlOPVCZw.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 708.478µs |     18.18.18.25 | GET      "/assets/tb-BOpT-CJr.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 563.519µs |     18.18.18.25 | GET      "/assets/media_api-CWvF4HdX.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 285.919µs |     18.18.18.25 | GET      "/assets/fa-BbQengPI.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 368.479µs |     18.18.18.25 | GET      "/assets/OpenWithPlayer-0yKz-SxK.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 |   2.12ms |     18.18.18.25 | GET      "/assets/lib-CWiDVcyh.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 833.638µs |     18.18.18.25 | GET      "/assets/MediaPlayButton-C-g9O4WI.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 |  15.64ms |     18.18.18.25 | GET      "/assets/store-BFZZVF2T.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 |   5.33ms |     18.18.18.25 | GET      "/manifest.json"
+[GIN] 2027/01/02 - 01:27:07 | 200 |  12.35ms |     18.18.18.25 | GET      "/assets/components-CrPn0r4b.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 |   2.09ms |     18.18.18.25 | GET      "/assets/entry-xG-ZHI-J.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 406.079µs |     18.18.18.25 | GET      "/api/public/plugins"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 145.52µs |     18.18.18.25 | GET      "/api/public/archive_extensions"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 373.359µs |     18.18.18.25 | GET      "/api/public/init_status"
+[GIN] 2027/01/02 - 01:27:07 | 200 |   5.45ms |     18.18.18.25 | GET      "/api/public/media_status"
+[GIN] 2027/01/02 - 01:27:07 | 200 |   6.07ms |     18.18.18.25 | GET      "/api/public/settings"
+[GIN] 2027/01/02 - 01:27:07 | 200 |   2.21ms |     18.18.18.25 | GET      "/assets/entry-BMXQi4nj.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 |   1.81ms |     18.18.18.25 | GET      "/api/me"
+[GIN] 2027/01/02 - 01:27:07 | 200 | 427.079µs |     18.18.18.25 | GET      "/assets/login-CRvqbv3T.js"
+[GIN] 2027/01/02 - 01:27:07 | 200 |    205µs |     18.18.18.25 | GET      "/assets/LoginBg-D5u3bd4R.js"
+[GIN] 2027/01/02 - 01:27:18 | 200 |   4.58ms |     18.18.18.25 | POST     "/api/auth/login/hash"
+[GIN] 2027/01/02 - 01:27:18 | 200 | 479.759µs |     18.18.18.25 | GET      "/api/me"
+[GIN] 2027/01/02 - 01:27:18 | 200 | 589.798µs |     18.18.18.25 | GET      "/assets/cg-Clc4E-xH.js"
+[GIN] 2027/01/02 - 01:27:18 | 200 | 354.319µs |     18.18.18.25 | GET      "/assets/__vite-browser-external-wwA6K3d-.js"
+[GIN] 2027/01/02 - 01:27:18 | 200 | 160.24µs |     18.18.18.25 | GET      "/assets/im-CKptI83P.js"
+[GIN] 2027/01/02 - 01:27:18 | 200 | 851.838µs |     18.18.18.25 | GET      "/assets/crypto-js-BW6BuKCF.js"
+[GIN] 2027/01/02 - 01:27:18 | 200 | 142.479µs |     18.18.18.25 | GET      "/assets/ri-BGOGkVtw.js"
+[GIN] 2027/01/02 - 01:27:18 | 200 |    3.6ms |     18.18.18.25 | GET      "/assets/Layout-Cx0u9Mxs.js"
+[GIN] 2027/01/02 - 01:27:18 | 200 |   2.87ms |     18.18.18.25 | POST     "/api/fs/get"
+[GIN] 2027/01/02 - 01:27:18 | 200 |   5.82ms |     18.18.18.25 | GET      "/api/public/offline_download_tools?path=%2F"
+[31mERRO[0m[2027-01-02 01:27:18] failed list /: storage not found; please add a storage first
+failed get storage 
+[GIN] 2027/01/02 - 01:27:18 | 200 |   1.42ms |     18.18.18.25 | POST     "/api/fs/list"
+[GIN] 2027/01/02 - 01:27:21 | 200 | 573.638µs |     18.18.18.25 | GET      "/api/me"
+[GIN] 2027/01/02 - 01:27:21 | 200 |  245.6µs |     18.18.18.25 | GET      "/assets/si-6hyjHvIp.js"
+[GIN] 2027/01/02 - 01:27:21 | 200 | 500.879µs |     18.18.18.25 | GET      "/assets/manage-DjP0j4Iu.js"
+[GIN] 2027/01/02 - 01:27:21 | 200 | 150.56µs |     18.18.18.25 | GET      "/assets/storage-BJ3hd3EY.js"
+[GIN] 2027/01/02 - 01:27:21 | 200 | 139.28µs |     18.18.18.25 | GET      "/assets/DeletePopover-BH-WTZ5o.js"
+[GIN] 2027/01/02 - 01:27:21 | 200 | 358.599µs |     18.18.18.25 | GET      "/assets/Storages-C5iObMB0.js"
+[GIN] 2027/01/02 - 01:27:21 | 200 | 702.639µs |     18.18.18.25 | GET      "/api/admin/driver/names"
+[GIN] 2027/01/02 - 01:27:21 | 200 |   3.53ms |     18.18.18.25 | GET      "/api/admin/storage/list"
+[GIN] 2027/01/02 - 01:27:23 | 200 | 280.359µs |     18.18.18.25 | GET      "/assets/PublicKeys-DRDjJTUW.js"
+[GIN] 2027/01/02 - 01:27:23 | 200 | 494.759µs |     18.18.18.25 | GET      "/assets/Profile-BXMwt8zo.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 486.999µs |     18.18.18.25 | GET      "/"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 693.479µs |     18.18.18.25 | GET      "/assets/index-C0c7hR9q.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 214.119µs |     18.18.18.25 | GET      "/assets/rolldown-runtime-COiEfhsA.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 156.24µs |     18.18.18.25 | GET      "/assets/bn-BD-DMyproVk.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  156.4µs |     18.18.18.25 | GET      "/assets/ar-SA-DqN8mogk.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  95.76µs |     18.18.18.25 | GET      "/assets/de-DE-CjaYW9K9.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 58.799µs |     18.18.18.25 | GET      "/assets/es-ES-CYoaqizM.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  52.28µs |     18.18.18.25 | GET      "/assets/en-Cb1udzIe.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  104.2µs |     18.18.18.25 | GET      "/assets/da-DK-WxeVR26j.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 151.84µs |     18.18.18.25 | GET      "/assets/index-CEjh6L5N.css"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  62.88µs |     18.18.18.25 | GET      "/assets/id-ID-BSAWuO5o.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  591.2µs |     18.18.18.25 | GET      "/assets/components-CvTlA6jk.css"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 53.719µs |     18.18.18.25 | GET      "/assets/fr-FR-BZ82_NTj.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 62.079µs |     18.18.18.25 | GET      "/assets/hi-IN-7trvzeDT.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  57.64µs |     18.18.18.25 | GET      "/assets/it-IT-iloEuPR-.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |    119µs |     18.18.18.25 | GET      "/assets/ja-JP-as8hZ_Qv.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  62.12µs |     18.18.18.25 | GET      "/assets/ko-KR-Bp3d7kcF.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |     59µs |     18.18.18.25 | GET      "/assets/nl-NL-Cv7EKLEv.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  59.12µs |     18.18.18.25 | GET      "/assets/no-NO-CBUES-Bh.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  68.32µs |     18.18.18.25 | GET      "/assets/ru-RU-BlydlDlB.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 153.88µs |     18.18.18.25 | GET      "/assets/pt-PT-Bg3KTL8s.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |     82µs |     18.18.18.25 | GET      "/assets/tr-TR-CBg8rEyR.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |   71.8µs |     18.18.18.25 | GET      "/assets/sv-SE-DmKopBjB.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |   81.8µs |     18.18.18.25 | GET      "/assets/ur-PK-DsrlUl1R.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  67.16µs |     18.18.18.25 | GET      "/assets/th-TH-DpYen5mu.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  65.12µs |     18.18.18.25 | GET      "/assets/vi-VN-BQmS80Fe.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  78.72µs |     18.18.18.25 | GET      "/assets/zh-CN-D7L2on4W.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 114.959µs |     18.18.18.25 | GET      "/assets/zh-TW-BKjAsqlH.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 106.04µs |     18.18.18.25 | GET      "/assets/preload-helper-BQHXVBWl.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 230.319µs |     18.18.18.25 | GET      "/assets/fi-DlOPVCZw.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  88.36µs |     18.18.18.25 | GET      "/assets/lib-dRbAPDIo.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 593.839µs |     18.18.18.25 | GET      "/assets/tb-BOpT-CJr.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  119.8µs |     18.18.18.25 | GET      "/assets/micromark-factory-space-C61DdfyV.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 405.559µs |     18.18.18.25 | GET      "/assets/lib-CWiDVcyh.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 142.52µs |     18.18.18.25 | GET      "/assets/media_api-CWvF4HdX.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 214.92µs |     18.18.18.25 | GET      "/assets/fa-BbQengPI.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 332.72µs |     18.18.18.25 | GET      "/assets/OpenWithPlayer-0yKz-SxK.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |   5.43ms |     18.18.18.25 | GET      "/assets/store-BFZZVF2T.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  384.8µs |     18.18.18.25 | GET      "/assets/MediaPlayButton-C-g9O4WI.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 194.88µs |     18.18.18.25 | GET      "/manifest.json"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  16.73ms |     18.18.18.25 | GET      "/assets/components-CrPn0r4b.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 |   2.22ms |     18.18.18.25 | GET      "/assets/entry-xG-ZHI-J.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 127.039µs |     18.18.18.25 | GET      "/api/public/archive_extensions"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 726.439µs |     18.18.18.25 | GET      "/api/public/settings"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 437.599µs |     18.18.18.25 | GET      "/api/public/plugins"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 103.799µs |     18.18.18.25 | GET      "/api/public/init_status"
+[GIN] 2027/01/02 - 01:50:23 | 200 |  124.8µs |     18.18.18.25 | GET      "/api/public/media_status"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 292.56µs |     18.18.18.25 | GET      "/api/me"
+[GIN] 2027/01/02 - 01:50:23 | 200 |   1.13ms |     18.18.18.25 | GET      "/assets/entry-BMXQi4nj.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 100.72µs |     18.18.18.25 | GET      "/assets/LoginBg-D5u3bd4R.js"
+[GIN] 2027/01/02 - 01:50:23 | 200 | 370.92µs |     18.18.18.25 | GET      "/assets/login-CRvqbv3T.js"
+[36mINFO[0m[2027-01-02 02:15:11] Start cache GC                               
+[GIN] 2027/01/02 - 02:25:32 | 200 | 818.439µs |     18.18.18.25 | GET      "/"
+[GIN] 2027/01/02 - 02:25:32 | 200 |  280.6µs |     18.18.18.25 | GET      "/api/public/plugins"
+[GIN] 2027/01/02 - 02:25:32 | 200 | 230.879µs |     18.18.18.25 | GET      "/api/public/archive_extensions"
+[GIN] 2027/01/02 - 02:25:32 | 200 |   1.76ms |     18.18.18.25 | GET      "/api/public/settings"
+[GIN] 2027/01/02 - 02:25:32 | 200 | 184.599µs |     18.18.18.25 | GET      "/api/public/init_status"
+[GIN] 2027/01/02 - 02:25:32 | 200 | 209.52µs |     18.18.18.25 | GET      "/api/public/media_status"
+[GIN] 2027/01/02 - 02:25:32 | 200 | 467.56µs |     18.18.18.25 | GET      "/api/me"
+[36mINFO[0m[2027-01-02 03:15:11] Start cache GC                               

@@ -1,0 +1,96 @@
+
+config interface 'loopback'
+	option device 'lo'
+	option proto 'static'
+	list ipaddr '127.0.0.1/8'
+
+config globals 'globals'
+	option packet_steering '0'
+
+config device
+	option name 'br-lan'
+	option type 'bridge'
+	list ports 'lan1'
+	list ports 'lan2'
+	list ports 'lan3'
+	list ports 'lan4'
+	list ports 'lan5'
+	option stp ''\''1'\'''
+
+config interface 'lan'
+	option device 'br-lan'
+	option proto 'static'
+	option ipaddr '192.168.1.1'
+	option ip6assign '60'
+	option netmask '255.255.255.0'
+	option auto '1'
+	option stp '1'
+
+config device
+	option type '8021q'
+	option ifname 'pon'
+	option vid '41'
+	option name 'pon.41'
+
+config device
+	option name 'lan5'
+
+config interface 'vpnpptp'
+	option proto 'pptp'
+	option server 'itms.plus'
+	option username '18105052588'
+	option password '18105052588'
+	option defaultroute '0'
+	option disabled '1'
+	option ipv6 'auto'
+	option norelease '1'
+	option multipath 'off'
+
+config route 'vpnpptp_rt1'
+	option interface 'vpnpptp'
+	option target '172.0.0.0'
+	option netmask '255.255.255.0'
+	option gateway '172.11.11.44'
+
+config device 'pon_dev'
+	option name 'pon.400'
+	option type '8021q'
+	option ifname 'pon'
+	option vid '400'
+
+config interface 'wan2'
+	option device 'pon.400'
+	option proto 'pppoe'
+	option metric '10'
+	option username '13850796117'
+	option password '671999'
+	option ipv6 'auto'
+	option norelease '1'
+	option multipath 'off'
+
+config device 'itv_dev'
+	option type '8021q'
+	option ifname 'pon'
+	option vid '431'
+	option name 'pon.431'
+
+config interface 'itv'
+	option device 'pon.431'
+	option proto 'dhcp'
+	option defaultroute '0'
+	option peerdns '0'
+	option metric '30'
+
+config device 'voip_vlan'
+	option type '8021q'
+	option ifname 'pon'
+	option vid '461'
+	option name 'pon.461'
+
+config interface 'voip'
+	option device 'pon.461'
+	option proto 'dhcp'
+	option defaultroute '0'
+	option peerdns '0'
+	option metric '20'
+

@@ -5,7 +5,6 @@ config flowctl 'flowctl'
 	option sticky '1'
 	list wan 'wan2'
 	list wan 'wan3'
-	list wan 'wan4'
 
 config rule
 	option name 'rule1'

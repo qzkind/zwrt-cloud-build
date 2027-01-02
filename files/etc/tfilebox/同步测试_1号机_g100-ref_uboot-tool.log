@@ -1,0 +1,801 @@
+
+=> 
+=> 
+=== CMD: printenv console ===
+printenv console
+console=ttyAMA0,115200n8; nand read 0x88000000 0x1700000 0x2b80000; bootm 0x88000000#conf@132SG
+=> 
+=> 
+=== CMD: printenv owrt ===
+printenv owrt
+owrt=setenv initrd_high 0x8f800000; nand read 0x88000000 0x1700000 0x2b80000; bootm 0x88000000#conf@132SG
+=> 
+=> 
+=> 
+=> 
+=> 
+=> 
+=== CMD: printenv console ===
+printenv console
+console=ttyAMA0,115200n8; nand read 0x88000000 0x1700000 0x2b80000; bootm 0x88000000#conf@132SG
+=> 
+=> 
+=== CMD: printenv owrt ===
+printenv owrt
+owrt=setenv initrd_high 0x8f800000; nand read 0x88000000 0x1700000 0x2b80000; bootm 0x88000000#conf@132SG
+=> 
+=> 
+=== CMD: printenv serverip ===
+printenv serverip
+serverip=192.168.1.100
+=> 
+=> 
+=== CMD: printenv initrd_high ===
+printenv initrd_high
+initrd_high=0x8f800000
+=> 
+=> 
+=> 
+=> 
+=== CMD: printenv ipaddr ===
+printenv ipaddr
+ipaddr=192.168.1.1
+=> 
+=> 
+=== CMD: printenv netmask ===
+printenv netmask
+netmask=255.255.255.0
+=> 
+=> 
+=== CMD: printenv gatewayip ===
+printenv gatewayip
+gatewayip=192.168.1.1
+=> 
+=> 
+=> 
+=> 
+=== CMD: setenv serverip 192.168.1.23 ===
+setenv serverip 192.168.1.23
+=> 
+=> 
+=== CMD: printenv serverip ===
+printenv serverip
+serverip=192.168.1.23
+=> 
+=> 
+=> 
+=> 
+=== CMD: tftp 0x88000000 test-g100-final4.itb ===
+tftp 0x88000000 test-g100-final4.itb
+val =0xffffffff, reg = 0x192c0004
+reset val =0xfffffffe
+restore val = 0xffffffff
+read SOPC_CLR_OVER_READY_SMAC = 0x1, mac = 0x0
+write SOPC_SEND_EN_CFG_SMAC,mac = 0x0
+val =0xffffffff, reg = 0x192c0004
+reset val =0xfffffffd
+restore val = 0xffffffff
+read SOPC_CLR_OVER_READY_SMAC = 0x1, mac = 0x1
+write SOPC_SEND_EN_CFG_SMAC,mac = 0x1
+val =0xffffffff, reg = 0x192c0004
+reset val =0xfffffffb
+restore val = 0xffffffff
+read SOPC_CLR_OVER_READY_SMAC = 0x1, mac = 0x2
+write SOPC_SEND_EN_CFG_SMAC,mac = 0x2
+val =0xffffffff, reg = 0x192c0004
+reset val =0xfffffff7
+restore val = 0xffffffff
+read SOPC_CLR_OVER_READY_SMAC = 0x1, mac = 0x3
+write SOPC_SEND_EN_CFG_SMAC,mac = 0x3
+idm_ddr_base is 0x00000000bf000000
+np init ok
+mac 0 link down
+mac 1 link down
+mac 2 phy status changed: 1000M full-duplex
+mac 3 link down
+Using eth0 device
+TFTP from server 192.168.1.23; our IP address is 192.168.1.1
+Filename 'test-g100-final4.itb'.
+Load address: 0x88000000
+Loading: *#################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #######################################################################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #################################################################
+	 #############
+	 1.1 MiB/s
+done
+Bytes transferred = 40276728 (26692f8 hex)
+=> 
+=> 
+=> 
+=== CMD: nand erase 0x1700000 0x2b80000 ===
+nand erase 0x1700000 0x2b80000
+
+NAND erase: device 0 offset 0x1700000, size 0x2b80000
+Erasing at 0x1700000 --   0% complete.Erasing at 0x1740000 --   1% complete.Erasing at 0x17c0000 --   2% complete.Erasing at 0x1840000 --   3% complete.Erasing at 0x1880000 --   4% complete.Erasing at 0x1900000 --   5% complete.Erasing at 0x1980000 --   6% complete.Erasing at 0x1a00000 --   7% complete.Erasing at 0x1a40000 --   8% complete.Erasing at 0x1ac0000 --   9% complete.Erasing at 0x1b40000 --  10% complete.Erasing at 0x1bc0000 --  11% complete.Erasing at 0x1c00000 --  12% complete.Erasing at 0x1c80000 --  13% complete.Erasing at 0x1d00000 --  14% complete.Erasing at 0x1d80000 --  15% complete.Erasing at 0x1dc0000 --  16% complete.Erasing at 0x1e40000 --  17% complete.Erasing at 0x1ec0000 --  18% complete.Erasing at 0x1f40000 --  19% complete.Erasing at 0x1f80000 --  20% complete.Erasing at 0x2000000 --  21% complete.Erasing at 0x2080000 --  22% complete.Erasing at 0x2100000 --  23% complete.Erasing at 0x2140000 --  24% complete.Erasing at 0x21c0000 --  25% complete.Erasing at 0x2240000 --  26% complete.Erasing at 0x2280000 --  27% complete.Erasing at 0x2300000 --  28% complete.Erasing at 0x2380000 --  29% complete.Erasing at 0x2400000 --  30% complete.Erasing at 0x2440000 --  31% complete.Erasing at 0x24c0000 --  32% complete.Erasing at 0x2540000 --  33% complete.Erasing at 0x25c0000 --  34% complete.Erasing at 0x2600000 --  35% complete.Erasing at 0x2680000 --  36% complete.Erasing at 0x2700000 --  37% complete.Erasing at 0x2780000 --  38% complete.Erasing at 0x27c0000 --  39% complete.Erasing at 0x2840000 --  40% complete.Erasing at 0x28c0000 --  41% complete.Erasing at 0x2940000 --  42% complete.Erasing at 0x2980000 --  43% complete.Erasing at 0x2a00000 --  44% complete.Erasing at 0x2a80000 --  45% complete.Erasing at 0x2b00000 --  46% complete.Erasing at 0x2b40000 --  47% complete.Erasing at 0x2bc0000 --  48% complete.Erasing at 0x2c40000 --  49% complete.Erasing at 0x2c80000 --  50% complete.Erasing at 0x2d00000 --  51% complete.Erasing at 0x2d80000 --  52% complete.Erasing at 0x2e00000 --  53% complete.Erasing at 0x2e40000 --  54% complete.Erasing at 0x2ec0000 --  55% complete.Erasing at 0x2f40000 --  56% complete.Erasing at 0x2fc0000 --  57% complete.Erasing at 0x3000000 --  58% complete.Erasing at 0x3080000 --  59% complete.Erasing at 0x3100000 --  60% complete.Erasing at 0x3180000 --  61% complete.Erasing at 0x31c0000 --  62% complete.Erasing at 0x3240000 --  63% complete.Erasing at 0x32c0000 --  64% complete.Erasing at 0x3340000 --  65% complete.Erasing at 0x3380000 --  66% complete.Erasing at 0x3400000 --  67% complete.Erasing at 0x3480000 --  68% complete.Erasing at 0x3500000 --  69% complete.Erasing at 0x3540000 --  70% complete.Erasing at 0x35c0000 --  71% complete.Erasing at 0x3640000 --  72% complete.Erasing at 0x36c0000 --  73% complete.Erasing at 0x3700000 --  74% complete.Erasing at 0x3780000 --  75% complete.Erasing at 0x3800000 --  76% complete.Erasing at 0x3840000 --  77% complete.Erasing at 0x38c0000 --  78% complete.Erasing at 0x3940000 --  79% complete.Erasing at 0x39c0000 --  80% complete.Erasing at 0x3a00000 --  81% complete.Erasing at 0x3a80000 --  82% complete.Erasing at 0x3b00000 --  83% complete.Erasing at 0x3b80000 --  84% complete.Erasing at 0x3bc0000 --  85% complete.Erasing at 0x3c40000 --  86% complete.Erasing at 0x3cc0000 --  87% complete.Erasing at 0x3d40000 --  88% complete.Erasing at 0x3d80000 --  89% complete.Erasing at 0x3e00000 --  90% complete.Erasing at 0x3e80000 --  91% complete.Erasing at 0x3f00000 --  92% complete.Erasing at 0x3f40000 --  93% complete.Erasing at 0x3fc0000 --  94% complete.Erasing at 0x4040000 --  95% complete.Erasing at 0x40c0000 --  96% complete.Erasing at 0x4100000 --  97% complete.Erasing at 0x4180000 --  98% complete.Erasing at 0x4200000 --  99% complete.Erasing at 0x4240000 -- 100% complete.
+OK
+=> 
+=> 
+=> 
+=> 
+=== CMD: nand write 0x88000000 0x1700000 0x2b80000 ===
+nand write 0x88000000 0x1700000 0x2b80000
+
+NAND write: device 0 offset 0x1700000, size 0x2b80000
+read:0,off:1700000,rwsize:2b80000,maxsize:1e900000
+need_skip:0
+ 45613056 bytes written: OK
+=> 
+=> 
+=> 
+=> 
+=== CMD: saveenv ===
+saveenv
+Saving Environment to NAND...
+Erasing 0x280000 - 0x2c0000:<nand_erase_skip_bad_,1397>!mtdpart=0x1,start=0x0,mtdpartoffset=0x280000,mtdPartsize=0x80000,length=0x40000
+		[Done]
+Writing to Nand:<nand_write_skip_bad_,1292>!mtdpart=0x1,offset=0x0,mtdpartoffset=0x280000,mtdPartsize=0x80000,length=0x40000
+		[Done]
+=> 
+=> 
+=== CMD: run owrt ===
+run owrt
+
+NAND read: device 0 offset 0x1700000, size 0x2b80000
+read:1,off:1700000,rwsize:2b80000,maxsize:1e900000
+ 45613056 bytes read: OK
+kernel start step1..images->state:70f
+    ==BOOTM_STATE_START:1
+    ==BOOTM_STATE_FINDOS:2
+## Loading kernel from FIT Image at 88000000 ...
+   Using 'conf@132SG' configuration
+   Trying 'kernel-1' kernel subimage
+     Description:  ARM64 OpenWrt Linux-7.3.10
+     Type:         Kernel Image
+     Compression:  gzip compressed
+     Data Start:   0x880000e8
+     Data Size:    7552998 Bytes = 7.2 MiB
+     Architecture: AArch64
+     OS:           Linux
+     Load Address: 0x80200000
+     Entry Point:  0x80200000
+     Hash algo:    crc32
+     Hash value:   23be17fb
+     Hash algo:    sha1
+     Hash value:   cb0c8e37bd8a7417d2f06078e6cf766eb7d82084
+   Verifying Hash Integrity ... crc32+ sha1+ OK
+    ==BOOTM_STATE_FINDOTHER:4
+## Loading ramdisk from FIT Image at 88000000 ...
+   Using 'conf@132SG' configuration
+   Trying 'initrd-1' ramdisk subimage
+     Description:  ARM64 OpenWrt zte_g100-01 self-contained persistent initrd
+     Type:         RAMDisk Image
+     Compression:  Unknown Compression
+     Data Start:   0x88734228
+     Data Size:    32698368 Bytes = 31.2 MiB
+     Architecture: AArch64
+     OS:           Linux
+     Load Address: unavailable
+     Entry Point:  unavailable
+     Hash algo:    crc32
+     Hash value:   949730d1
+     Hash algo:    sha1
+     Hash value:   1d982a834899a9451fa1db50ed4a5a3d9201ff1d
+   Verifying Hash Integrity ... crc32+ sha1+ OK
+## Loading fdt from FIT Image at 88000000 ...
+   Using 'conf@132SG' configuration
+   Trying 'fdt-1' fdt subimage
+     Description:  ARM64 OpenWrt zte_g100-01 persistent DTB
+     Type:         Flat Device Tree
+     Compression:  uncompressed
+     Data Start:   0x8a66332c
+     Data Size:    23452 Bytes = 22.9 KiB
+     Architecture: AArch64
+     Hash algo:    crc32
+     Hash value:   7ff224bc
+     Hash algo:    sha1
+     Hash value:   549f58b7cfd720dd86ad8a8737ec0bd1fbc351a2
+   Verifying Hash Integrity ... crc32+ sha1+ OK
+   Booting using the fdt blob at 0x8a66332c
+    ==BOOTM_STATE_LOADOS:8
+   Uncompressing Kernel Image ... OK
+kernel start step6..
+   Loading Ramdisk to 8d8d1000, end 8f800000 ... OK
+   Loading Device Tree to 0000000083ff7000, end 0000000083fffb9b ... OK
+
+Starting kernel ...
+
+first spin
+first spin
+first spin
+first spin
+CPUID:0 cpunoline 1 nucpus 4 try wake up secondary cpu from rom.
+CPUID:1  wake up from rom.
+CPUID:2  wake up from rom.
+CPUID:3  wake up from rom.
+init psci ok!!
+[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x410fd034]
+[    0.000000] Linux version 7.3.10 (runner@runnervmqxpcs) (aarch64-openwrt-linux-musl-gcc (OpenWrt GCC 14.3.0 r39085-a73ee058fc) 14.3.0, GNU ld (GNU Binutils) 2.44) #0 SMP PREEMPT Wed Dec 23 14:34:34 2026
+[    0.000000] KASLR disabled due to lack of seed
+[    0.000000] Machine model: ZTE ZXHN G7615
+[    0.000000] earlycon: zteuart0 MMIO:0x0000000010d0d000 (options '115200n8')
+[    0.000000] printk: legacy bootconsole [zteuart0] enabled
+[    0.000000] OF: reserved mem: 0x00000000bdc80000..0x00000000bef7ffff (19456 KiB) nomap non-reusable bmu-reserved-memory
+[    0.000000] OF: reserved mem: 0x00000000bcc80000..0x00000000bdc7ffff (16384 KiB) nomap non-reusable se-hash-reserved-memory
+[    0.000000] OF: reserved mem: 0x00000000bc280000..0x00000000bcc7ffff (10240 KiB) nomap non-reusable idm-reserved-memory
+[    0.000000] OF: reserved mem: 0x000000008f800000..0x000000008f9fffff (2048 KiB) nomap non-reusable buffer@8f800000
+[    0.000000] OF: reserved mem: 0x00000000bef80000..0x00000000bfffffff (16896 KiB) nomap non-reusable buffer@9ef80000
+[    0.000000] OF: reserved mem: 0x0000000093000000..0x0000000094ffffff (32768 KiB) nomap non-reusable buffer@93000000
+[    0.000000] NUMA: Faking a node at [mem 0x0000000080000000-0x00000000bfffffff]
+[    0.000000] NODE_DATA(0) allocated [mem 0xbc08b300-0xbc08e03f]
+[    0.000000] cma: Reserved 32 MiB at 0x00000000ba000000
+[    0.000000] psci: probing for conduit method from DT.
+[    0.000000] psci: PSCIv1.0 detected in firmware.
+[    0.000000] psci: Using standard PSCI v0.2 function IDs
+[    0.000000] psci: MIGRATE_INFO_TYPE not supported.
+[    0.000000] psci: SMC Calling Convention v1.0
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000080000000-0x00000000bfffffff]
+[    0.000000]   DMA32    empty
+[    0.000000]   Normal   empty
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000080000000-0x000000008f7fffff]
+[    0.000000]   node   0: [mem 0x000000008f800000-0x000000008f9fffff]
+[    0.000000]   node   0: [mem 0x000000008fa00000-0x0000000092ffffff]
+[    0.000000]   node   0: [mem 0x0000000093000000-0x0000000094ffffff]
+[    0.000000]   node   0: [mem 0x0000000095000000-0x00000000bc27ffff]
+[    0.000000]   node   0: [mem 0x00000000bc280000-0x00000000bfffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000080000000-0x00000000bfffffff]
+[    0.000000] percpu: Embedded 20 pages/cpu s41816 r8192 d31912 u81920
+[    0.000000] Detected VIPT I-cache on CPU0
+[    0.000000] CPU features: detected: GICv3 CPU interface
+[    0.000000] CPU features: detected: ARM erratum 845719
+[    0.000000] alternatives: applying boot alternatives
+[    0.000000] Kernel command line: earlycon console=ttyAMA0,115200n8 rootfstype=squashfs ro rootwait pci=pcie_bus_safe
+[    0.000000] printk: log buffer data + meta data: 262144 + 917504 = 1179648 bytes
+[    0.000000] Dentry cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.000000] software IO TLB: SWIOTLB bounce buffer size adjusted to 1MB
+[    0.000000] software IO TLB: area num 4.
+[    0.000000] software IO TLB: mapped [mem 0x00000000b8d80000-0x00000000b8e80000] (1MB)
+[    0.000000] Fallback order for Node 0: 0 
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 262144
+[    0.000000] Policy zone: DMA
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=4, Nodes=1
+[    0.000000] rcu: Hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=256 to nr_cpu_ids=4.
+[    0.000000] 	Trampoline variant of Tasks RCU enabled.
+[    0.000000] 	Tracing variant of Tasks RCU enabled.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 10 jiffies.
+[    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=4
+[    0.000000] RCU Tasks: Setting shift to 2 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=4.
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] GICv3: GIC: Using split EOI/Deactivate mode
+[    0.000000] GICv3: 256 SPIs implemented
+[    0.000000] GICv3: 0 Extended SPIs implemented
+[    0.000000] Root IRQ handler: gic_handle_irq
+[    0.000000] GICv3: GICv3 features: 16 PPIs
+[    0.000000] GICv3: GICD_CTLR.DS=0, SCR_EL3.FIQ=0
+[    0.000000] GICv3: CPU0: found redistributor 0 region 0:0x0000000000580000
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[    0.000000] arch_timer: cp15 timer running at 25.00MHz (phys).
+[    0.000000] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x5c40939b5, max_idle_ns: 440795202646 ns
+[    0.000000] sched_clock: 56 bits at 25MHz, resolution 40ns, wraps every 4398046511100ns
+[    0.008892] Calibrating delay loop (skipped), value calculated using timer frequency.. 50.00 BogoMIPS (lpj=250000)
+[    0.018326] pid_max: default: 32768 minimum: 301
+[    0.027078] Mount-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.032998] Mountpoint-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.041933] VFS: Finished mounting rootfs on nullfs
+[    0.050033] rcu: Hierarchical SRCU implementation.
+[    0.053332] rcu: 	Max phase no-delay instances is 1000.
+[    0.059235] smp: Bringing up secondary CPUs ...
+cpu 1 power on
+cpu 1 has been powered on
+cpu 2 power on
+cpu 2 has been powered on
+cpu 3 power on
+cpu 3 has been powered on
+[    0.066827] Detected VIPT I-cache on CPU1
+[    0.066874] GICv3: CPU1: found redistributor 1 region 0:0x00000000005a0000
+[    0.066903] CPU1: Booted secondary processor 0x0000000001 [0x410fd034]
+[    0.073403] Detected VIPT I-cache on CPU2
+[    0.073465] GICv3: CPU2: found redistributor 2 region 0:0x00000000005c0000
+[    0.073495] CPU2: Booted secondary processor 0x0000000002 [0x410fd034]
+[    0.079917] Detected VIPT I-cache on CPU3
+[    0.079979] GICv3: CPU3: found redistributor 3 region 0:0x00000000005e0000
+[    0.080009] CPU3: Booted secondary processor 0x0000000003 [0x410fd034]
+[    0.083643] smp: Brought up 1 node, 4 CPUs
+[    0.138362] SMP: Total of 4 processors activated.
+[    0.143032] CPU: All CPU(s) started at EL2
+[    0.147123] CPU features: detected: 32-bit EL0 Support
+[    0.152235] CPU features: detected: CRC32 instructions
+[    0.157413] alternatives: applying system-wide alternatives
+[    0.163349] CPU features: emulated: Privileged Access Never (PAN) using TTBR0_EL1 switching
+[    0.172041] Memory: 843248K/1048576K available (11456K kernel code, 1382K rwdata, 3084K rodata, 1216K init, 493K bss, 168972K reserved, 32768K cma-reserved)
+[    0.186224] devtmpfs: initialized
+[    0.189704] Duplicate name in partitions, renamed to "label#1"
+[    0.194335] Duplicate name in partitions, renamed to "reg#1"
+[    0.199990] Duplicate name in partitions, renamed to "read-only#1"
+[    0.206158] Duplicate name in partitions, renamed to "label#2"
+[    0.211964] Duplicate name in partitions, renamed to "reg#2"
+[    0.217599] Duplicate name in partitions, renamed to "read-only#2"
+[    0.223773] Duplicate name in partitions, renamed to "label#3"
+[    0.229579] Duplicate name in partitions, renamed to "reg#3"
+[    0.235227] Duplicate name in partitions, renamed to "read-only#3"
+[    0.241385] Duplicate name in partitions, renamed to "label#4"
+[    0.247212] Duplicate name in partitions, renamed to "reg#4"
+[    0.252843] Duplicate name in partitions, renamed to "read-only#4"
+[    0.259014] Duplicate name in partitions, renamed to "label#5"
+[    0.264822] Duplicate name in partitions, renamed to "reg#5"
+[    0.270472] Duplicate name in partitions, renamed to "label#6"
+[    0.276281] Duplicate name in partitions, renamed to "reg#6"
+[    0.281930] Duplicate name in partitions, renamed to "read-only#5"
+[    0.288080] Duplicate name in partitions, renamed to "compatible#1"
+[    0.294344] Duplicate name in partitions, renamed to "label#7"
+[    0.300153] Duplicate name in partitions, renamed to "reg#7"
+[    0.305803] Duplicate name in partitions, renamed to "label#8"
+[    0.311612] Duplicate name in partitions, renamed to "reg#8"
+[    0.317262] Duplicate name in partitions, renamed to "label#9"
+[    0.323073] Duplicate name in partitions, renamed to "reg#9"
+[    0.328716] Duplicate name in partitions, renamed to "read-only#6"
+[    0.338042] posixtimers hash table entries: 2048 (order: 3, 32768 bytes, linear)
+[    0.344027] futex hash table entries: 1024 (65536 bytes on 1 NUMA nodes, total 64 KiB, linear).
+[    0.353211] 28304 pages in range for non-PLT usage
+[    0.353217] 519824 pages in range for PLT usage
+[    0.363363] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.373032] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    0.380337] thermal_sys: Registered thermal governor 'step_wise'
+[    0.380372] cpuidle: using governor ladder
+[    0.390203] ASID allocator initialised with 65536 entries
+[    0.395938] Serial: AMBA PL011 UART driver
+[    0.414184] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[    0.419484] HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
+[    0.425747] HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
+[    0.432504] HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
+[    0.438761] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    0.445524] HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
+[    0.451782] HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
+[    0.458544] HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
+[    0.475216] SCSI subsystem initialized
+[    0.477704] usbcore: registered new interface driver usbfs
+[    0.482971] usbcore: registered new interface driver hub
+[    0.488276] usbcore: registered new device driver usb
+[    0.493528] pps_core: LinuxPPS API ver. 1 registered
+[    0.498218] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.507370] PTP clock support registered
+[    0.512704] clocksource: Switched to clocksource arch_sys_counter
+[    0.520832] NET: Registered PF_INET protocol family
+[    0.524374] IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    0.533359] tcp_listen_portaddr_hash hash table entries: 512 (order: 1, 8192 bytes, linear)
+[    0.540243] TCP established hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    0.548015] TCP bind hash table entries: 8192 (order: 6, 262144 bytes, linear)
+[    0.555386] TCP: Hash tables configured (established 8192 bind 8192)
+[    0.561749] MPTCP token hash table entries: 1024 (order: 3, 24576 bytes, linear)
+[    0.569000] UDP hash table entries: 512 (order: 3, 32768 bytes, linear)
+[    0.575874] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.581140] PCI: CLS 0 bytes, default 64
+[    0.585353] Unpacking initramfs...
+[    0.594140] workingset: timestamp_bits=42 (anon: 37) max_order=18 bucket_order=0 (anon: 0)
+[    0.607310] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.611658] jffs2: version 2.2. (NAND) © 2001-2006 Red Hat, Inc.
+[    0.623669] cryptd: max_cpu_qlen set to 1000
+[    0.632806] atomic64_test: passed
+[    0.635727] zx279133-pinctrl 10e20000.pinctrl: registered 72 pins
+[    0.642070] zx279133-gpio 10d10000.gpio: registered 16 GPIO lines
+[    0.647264] zx279133-gpio 10d10040.gpio: registered 16 GPIO lines
+[    0.653306] zx279133-gpio 10d10080.gpio: registered 16 GPIO lines
+[    0.659524] zx279133-gpio 10d100c0.gpio: registered 16 GPIO lines
+[    0.665489] zx279133-gpio 10d10100.gpio: registered 8 GPIO lines
+[    5.694556] Freeing initrd memory: 31932K
+[    5.702444] zx279133-lsp-clk 14f00000.clock-controller: registered 18 LSP1 clocks
+[    5.711317] Serial: 8250/16550 driver, 2 ports, IRQ sharing enabled
+[    5.723246] loop: module loaded
+[    5.738536] spi-nand spi0.0: Micron SPI NAND was found.
+[    5.742283] spi-nand spi0.0: 512 MiB, block size: 256 KiB, page size: 4096, OOB size: 256
+[    5.750715] 11 fixed-partitions partitions found on MTD device spi0.0
+[    5.756879] Creating 11 MTD partitions on "spi0.0":
+[    5.761729] 0x000000000000-0x000000300000 : "u-boot"
+[    5.768933] 0x000000300000-0x000000500000 : "others"
+[    5.774153] 0x000000500000-0x000000700000 : "parameter tags"
+[    5.779970] 0x000000700000-0x000000900000 : "wlan"
+[    5.785104] 0x000000900000-0x000001100000 : "usercfg"
+[    5.792828] 0x000001100000-0x000001700000 : "preplugin"
+[    5.799825] 0x000001700000-0x000005700000 : "kernel1"
+[    5.829515] 0x000005700000-0x000009700000 : "rootfs_data"
+[    5.859663] 0x000009700000-0x00000e700000 : "framework"
+[    5.895881] 0x00000e700000-0x000013700000 : "framework1"
+[    5.932119] 0x000013700000-0x000020000000 : "plugin_data"
+[    6.012717] random: crng init done
+[    6.018350] zx279133-sfc 10d0f000.spi: SPI flash controller at 100000000 Hz (PIO)
+[    6.128638] zx279133-mdio 14f01000.mdio: PHY addr=0 ID=001c:c849
+[    6.133311] zx279133-mdio 14f01000.mdio: PHY addr=1 ID=001c:c849
+[    6.140188] zx279133-mdio 14f01000.mdio: PHY addr=10 ID=84b9:5041
+[    6.145361] zx279133-mdio 14f01000.mdio: PHY addr=11 ID=84b9:5041
+[    6.151427] zx279133-mdio 14f01000.mdio: PHY addr=12 ID=84b9:5041
+[    6.157526] zx279133-mdio 14f01000.mdio: PHY addr=13 ID=84b9:5041
+[    6.167273] xhci-hcd 15008000.usb: USB0 configured non-coherent AXI DMA (0x20022002 -> 0x20002)
+[    6.174605] xhci-hcd 15008000.usb: xHCI Host Controller
+[    6.179704] xhci-hcd 15008000.usb: new USB bus registered, assigned bus number 1
+[    6.190159] xhci-hcd 15008000.usb: hcc params 0x08000f81 hci version 0x110 quirks 0x0000218000000010
+[    6.197871] xhci-hcd 15008000.usb: irq 21, io mem 0x15008000
+[    6.203585] xhci-hcd 15008000.usb: xHCI Host Controller
+[    6.208660] xhci-hcd 15008000.usb: new USB bus registered, assigned bus number 2
+[    6.216063] xhci-hcd 15008000.usb: Host supports USB 3.1 Enhanced SuperSpeed
+[    6.223733] hub 1-0:1.0: USB hub found
+[    6.226873] hub 1-0:1.0: 1 port detected
+[    6.231121] usb usb2: We don't know the algorithms for LPM for this host, disabling LPM.
+[    6.239255] hub 2-0:1.0: USB hub found
+[    6.242571] hub 2-0:1.0: 1 port detected
+[    6.246952] xhci-hcd 15010000.usb3: USB1 configured non-coherent AXI DMA (0x20022002 -> 0x20002)
+[    6.255307] xhci-hcd 15010000.usb3: xHCI Host Controller
+[    6.260483] xhci-hcd 15010000.usb3: new USB bus registered, assigned bus number 3
+[    6.268199] xhci-hcd 15010000.usb3: hcc params 0x08000f81 hci version 0x110 quirks 0x0000218000000010
+[    6.277184] xhci-hcd 15010000.usb3: irq 22, io mem 0x15010000
+[    6.283069] xhci-hcd 15010000.usb3: xHCI Host Controller
+[    6.288167] xhci-hcd 15010000.usb3: new USB bus registered, assigned bus number 4
+[    6.295639] xhci-hcd 15010000.usb3: Host supports USB 3.1 Enhanced SuperSpeed
+[    6.303264] hub 3-0:1.0: USB hub found
+[    6.306545] hub 3-0:1.0: 1 port detected
+[    6.310776] usb usb4: We don't know the algorithms for LPM for this host, disabling LPM.
+[    6.318937] hub 4-0:1.0: USB hub found
+[    6.322257] hub 4-0:1.0: 1 port detected
+[    6.326761] usbcore: registered new interface driver usb-storage
+[    6.332198] i2c_dev: i2c /dev entries driver
+[    6.337843] zx279133-i2c 14f03000.i2c: registered bus i2c-0 at 100000 Hz (wclk 25000000 Hz)
+[    6.359536] thermal_sys: No trip points found for temperature-sensor@600100 id=0
+[    6.380060] zx279133-pvt 600100.temperature-sensor: ready: raw=2818 temp=41731 mC clock=5000000 Hz
+[    6.388375] zx279133-watchdog 14f09000.watchdog: running watchdog at 1024 Hz, timeout 60 s, reset 0x0:0x10
+[    6.424237] zx279133-ipsec 12000000.crypto: SEC queue probe [2Q PD1] skipped (QI_ISR=0x00000000 JS_ISR=0x00000000 Q1=1/0:0/0 FIFO_ST=0x00000000/0x00000000)
+[    6.756646] zx279133-ipsec 12000000.crypto: dedicated PD1..PD3 unavailable; multiplexed /dev/zx279133-sec & /dev/crypto onto shared PD0
+[    6.769757] zx279133-ipsec 12000000.crypto: PD0 split DMA bounce pool ready (128 x 20 KiB WC-src + cached-dst)
+[    6.778696] zx279133-ipsec 12000000.crypto: BTTL SEC 1Q-Mux(PD0) + TRNG ready (sec_wclk 200 MHz, ring 0x000000008f800000, 6+8+7 algs, sm4=0x00/0x51/0x00, hw-aes-gcm-sg-zc, /dev/zx279133-sec, /dev/crypto)
+[    6.797697] NET: Registered PF_INET6 protocol family
+[    6.801973] Segment Routing with IPv6
+[    6.804953] In-situ OAM (IOAM) with IPv6
+[    6.808872] NET: Registered PF_PACKET protocol family
+[    6.814064] 8021q: 802.1Q VLAN Support v1.8
+[    6.835907] Demotion targets for Node 0: null
+[    6.843388] 10d0d000.serial: ttyAMA0 MMIO32:0x0000000010d0d000 (irq = 14, base_baud = 0) is a PL011 rev1
+[    6.852895] printk: console [ttyAMA0] enabled
+[    6.852895] printk: console [ttyAMA0] enabled
+[    6.860123] printk: legacy bootconsole [zteuart0] disabled
+[    6.860123] printk: legacy bootconsole [zteuart0] disabled
+[    6.880724] zx279133-pcie 15200000.pcie: host bridge /soc/pcie@15200000 ranges:
+[    6.880758] zx279133-pcie 15200000.pcie:       IO 0x002f000000..0x002f0fffff -> 0x002f000000
+[    6.880777] zx279133-pcie 15200000.pcie:      MEM 0x0020000000..0x002effffff -> 0x0020000000
+[    6.880796] zx279133-pcie 15200000.pcie:   IB MEM 0x0080000000..0x00bfffffff -> 0x0080000000
+[    9.042712] zx279133-pcie 15200000.pcie: ZX279132 PCIe PHY ready (phy0=0x7ffe0777 phy3c=0xc0000000 phy1dc=0x002a0050 cal0=0x05000400 cal1=0x0d000c00 phy0_try=0 phy12_try=0)
+[    9.042748] zx279133-pcie 15200000.pcie: iATU: unroll T, 5 ob, 5 ib, align 64K, limit 4G
+[   10.872709] zx279133-pcie 15200000.pcie: Device not found
+[   10.872917] zx279133-pcie 15200000.pcie: PCI host bridge to bus 0000:00
+[   10.872929] pci_bus 0000:00: root bus resource [bus 00-ff]
+[   10.872939] pci_bus 0000:00: root bus resource [io  0x0000-0xfffff] (bus address [0x2f000000-0x2f0fffff])
+[   10.872947] pci_bus 0000:00: root bus resource [mem 0x20000000-0x2effffff]
+[   10.872981] pci 0000:00:00.0: [1cf2:0224] type 01 class 0x060400 PCIe Root Port
+[   10.873002] pci 0000:00:00.0: BAR 0 [mem 0x00000000-0x000fffff]
+[   10.873009] pci 0000:00:00.0: BAR 1 [mem 0x00000000-0x0000ffff]
+[   10.873017] pci 0000:00:00.0: PCI bridge to [bus 01-ff]
+[   10.873026] pci 0000:00:00.0:   bridge window [io  0x0000-0x0fff]
+[   10.873033] pci 0000:00:00.0:   bridge window [mem 0x00000000-0x000fffff]
+[   10.873043] pci 0000:00:00.0:   bridge window [mem 0x00000000-0x000fffff 64bit pref]
+[   10.873081] pci 0000:00:00.0: supports D1 D2
+[   10.873087] pci 0000:00:00.0: PME# supported from D0 D1 D3hot
+[   10.874489] pci 0000:00:00.0: BAR 0 [mem 0x20000000-0x200fffff]: assigned
+[   10.874500] pci 0000:00:00.0: BAR 1 [mem 0x20100000-0x2010ffff]: assigned
+[   10.874511] pci 0000:00:00.0: PCI bridge to [bus 01-ff]
+[   10.874522] pci_bus 0000:00: resource 4 [io  0x0000-0xfffff]
+[   10.874529] pci_bus 0000:00: resource 5 [mem 0x20000000-0x2effffff]
+[   10.874541] pci 0000:00:00.0: Max Payload Size set to  256/ 256 (was  128), Max Read Rq  512
+[   10.874815] pcieport 0000:00:00.0: PME: Signaling with IRQ 34
+[   10.875164] pcieport 0000:00:00.0: AER: enabled with IRQ 34
+[   10.884075] zx279133-pcie 15204000.pcie: host bridge /soc/pcie@15204000 ranges:
+[   10.884103] zx279133-pcie 15204000.pcie:       IO 0x004f000000..0x004f0fffff -> 0x004f000000
+[   10.884121] zx279133-pcie 15204000.pcie:      MEM 0x0040000000..0x004effffff -> 0x0040000000
+[   10.884140] zx279133-pcie 15204000.pcie:   IB MEM 0x0080000000..0x00bfffffff -> 0x0080000000
+[   10.884208] zx279133-pcie 15204000.pcie: iATU: unroll T, 5 ob, 5 ib, align 64K, limit 4G
+[   12.772708] zx279133-pcie 15204000.pcie: Device not found
+[   12.772806] zx279133-pcie 15204000.pcie: PCI host bridge to bus 0001:00
+[   12.772816] pci_bus 0001:00: root bus resource [bus 00-ff]
+[   12.772826] pci_bus 0001:00: root bus resource [io  0x100000-0x1fffff] (bus address [0x4f000000-0x4f0fffff])
+[   12.772833] pci_bus 0001:00: root bus resource [mem 0x40000000-0x4effffff]
+[   12.772860] pci 0001:00:00.0: [1cf2:0224] type 01 class 0x060400 PCIe Root Port
+[   12.772879] pci 0001:00:00.0: BAR 0 [mem 0x00000000-0x000fffff]
+[   12.772886] pci 0001:00:00.0: BAR 1 [mem 0x00000000-0x0000ffff]
+[   12.772894] pci 0001:00:00.0: PCI bridge to [bus 01-ff]
+[   12.772903] pci 0001:00:00.0:   bridge window [io  0x0000-0x0fff]
+[   12.772910] pci 0001:00:00.0:   bridge window [mem 0x00000000-0x000fffff]
+[   12.772920] pci 0001:00:00.0:   bridge window [mem 0x00000000-0x000fffff 64bit pref]
+[   12.772954] pci 0001:00:00.0: supports D1 D2
+[   12.772959] pci 0001:00:00.0: PME# supported from D0 D1 D3hot
+[   12.774333] pci 0001:00:00.0: BAR 0 [mem 0x40000000-0x400fffff]: assigned
+[   12.774344] pci 0001:00:00.0: BAR 1 [mem 0x40100000-0x4010ffff]: assigned
+[   12.774354] pci 0001:00:00.0: PCI bridge to [bus 01-ff]
+[   12.774365] pci_bus 0001:00: resource 4 [io  0x100000-0x1fffff]
+[   12.774372] pci_bus 0001:00: resource 5 [mem 0x40000000-0x4effffff]
+[   12.774383] pci 0001:00:00.0: Max Payload Size set to  256/ 256 (was  128), Max Read Rq  512
+[   12.774615] pcieport 0001:00:00.0: PME: Signaling with IRQ 35
+[   12.774961] pcieport 0001:00:00.0: AER: enabled with IRQ 35
+[   13.292945] clk: Disabling unused clocks
+[   13.292996] PM: genpd: Disabling unused power domains
+[   13.293726] Freeing unused kernel memory: 1216K
+[   13.293814] Run /init as init process
+[   13.845495] init: Console is alive
+[   13.845631] init: - watchdog -
+[   13.868093] kmodloader: loading kernel modules from /etc/modules-boot.d/*
+[   13.870672] Key type encrypted registered
+[   13.887391] device-mapper: ioctl: 4.50.0-ioctl (2025-04-28) initialised: dm-devel@lists.linux.dev
+[   13.892345] gpio_button_hotplug: loading out-of-tree module taints kernel.
+[   13.910306] zx279133-woe 19200000.woe: ZTE WOE (zx279132 dual-engine) ready: mmio 0x0000000019200000..0x000000001927ffff, woe_ddr 0x0000000093000000 (32 MiB, 2 ports, quiescent)
+[   13.910705] zx279133-eth 19000000.ethernet: NPU probe: begin
+[   13.910919] zx279133-eth 19000000.ethernet: BMU normal buffers: 8160 (reserved 0x0000000001300000 bytes)
+[   13.911040] zx279133-eth 19000000.ethernet: NPU probe: MMIO and reserved-memory resources mapped
+[   13.944391] zx279133-eth 19000000.ethernet: NPU probe: shared NP resource manager ready
+[   13.945465] zx279133-eth 19000000.ethernet: NPU probe: WAN netdev registered
+[   13.946082] zx279133-eth 19000000.ethernet: WAN netdev and LAN child devices registered
+[   13.962901] zx279133-ge 19000000.ethernet:ge-ports: lan2: physical port registered (SMAC1, HW port 2)
+[   13.964122] zx279133-ge 19000000.ethernet:ge-ports: lan3: physical port registered (SMAC2, HW port 3)
+[   13.965354] zx279133-ge 19000000.ethernet:ge-ports: lan4: physical port registered (SMAC3, HW port 4)
+[   13.985327] usbcore: registered new interface driver uas
+[   13.985565] kmodloader: done loading kernel modules from /etc/modules-boot.d/*
+[   13.989332] init: - preinit -
+[   14.288851] zx279133-eth 19000000.ethernet: NP init: SE PLCR setup begin
+[   14.288872] zx279133-eth 19000000.ethernet: NP init: SE PLCR setup done
+[   14.288877] zx279133-eth 19000000.ethernet: NP init: SE table descriptors begin
+[   14.289016] zx279133-eth 19000000.ethernet: ZX279132 tail SE tables: FAST_IKEY(0x2c) blk 27258..35449 (8192), FAST_STAT(0x1d) blk 36993..38016 (1024 pairs)
+[   14.291019] zx279133-eth 19000000.ethernet: ZX279132 tail SE TUN_PORT(0x4e): blk 35450..36473 (1024 blks, 131072-bit dport bitmap)
+[   14.291041] zx279133-eth 19000000.ethernet: ZX279132 HW_AGE Bank0 RCLR128 verified (bit_mode=1)
+[   14.291149] zx279133-eth 19000000.ethernet: NP init: SE table descriptors done
+[   14.291154] zx279133-eth 19000000.ethernet: NP init: statistics tables begin
+[   14.291159] zx279133-eth 19000000.ethernet: NP init: statistics tables done
+[   14.291163] zx279133-eth 19000000.ethernet: NP init: PPU microcode begin
+[   14.306310] zx279133-eth 19000000.ethernet: ZX279132 PPU microcode translated (high IRAM 12208..12483): 57 SE-trampoline (54 early-jmp, 7 BR-fold, 11 CBR-fold), 1 SDT26-tail, 65 bank-remap
+[   14.312398] zx279133-eth 19000000.ethernet: ZX279132 PPU inline SPR zero-prologue installed in high IRAM PC 12484..12787 (18/19 entries)
+[   14.312530] zx279133-eth 19000000.ethernet: ZX279132 PPU 4-Bulk DDR Miss-Chain installed at PC 12788..12819 (SDT 0x47/0x48/0x49 -> Bulks 2/3/4)
+[   14.313392] zx279133-eth 19000000.ethernet: PPU microcode version 0x10001.0x1
+[   14.313400] zx279133-eth 19000000.ethernet: guarded IPv4/IPv6+ESP RX hash installed, generation=1
+[   14.313407] zx279133-eth 19000000.ethernet: NP init: PPU microcode done
+[   14.313412] zx279133-eth 19000000.ethernet: NP init: PPU tables begin
+[   14.313562] zx279133-eth 19000000.ethernet: NP init: PPU tables done
+[   14.313567] zx279133-eth 19000000.ethernet: NP init: SPA attributes begin
+[   14.314058] zx279133-eth 19000000.ethernet: NP init: SPA attributes done
+[   14.314063] zx279133-eth 19000000.ethernet: NP init: NPPU early setup begin
+[   14.314086] zx279133-eth 19000000.ethernet: NP init: NPPU early setup done
+[   14.314090] zx279133-eth 19000000.ethernet: NP init: SMCT setup begin
+[   14.314102] zx279133-eth 19000000.ethernet: NP init: SMCT setup done
+[   14.314107] zx279133-eth 19000000.ethernet: NP init: NPPU late setup begin
+[   14.314111] zx279133-eth 19000000.ethernet: NP init: NPPU late setup done
+[   14.314116] zx279133-eth 19000000.ethernet: NP init: SDET setup begin
+[   14.314121] zx279133-eth 19000000.ethernet: NP init: SDET setup done
+[   14.314125] zx279133-eth 19000000.ethernet: NP init: SIPC scheduler setup begin
+[   14.314130] zx279133-eth 19000000.ethernet: NP init: SIPC scheduler setup done
+[   14.314134] zx279133-eth 19000000.ethernet: NP init: MF port PPU setup begin
+[   14.314215] zx279133-eth 19000000.ethernet: NP init: MF port PPU setup done
+[   14.314219] zx279133-eth 19000000.ethernet: NP init: direct ports bring-up begin
+[   14.314654] zx279133-eth 19000000.ethernet: NP init: LAN port bring-up done
+[   14.347744] zx279133-uni-serdes 16100000.phy: Uni SerDes lane 1 2500base-x profile ready, status 0xfff77066/0x11
+[   14.563054] RTL8221B-VB-CG 2.5Gbps PHY 14f01000.mdio:01: ZTE RTL822x SerDes armed: mode=0 force=1 75b5=0xe086 7580=0x9412 hold=-110
+[   14.593265] zx279133-eth 19000000.ethernet lan1: PHY [14f01000.mdio:01] driver [RTL8221B-VB-CG 2.5Gbps PHY] (irq=POLL)
+[   14.597197] zx279133-eth 19000000.ethernet lan1: configuring for phy/2500base-x link mode
+[   14.673076] 8021q: adding VLAN 0 to HW filter on device lan1
+Press the [f] key and hit [enter] to enter failsafe mode
+Press the [1], [2], [3] or [4] key and hit [enter] to select the debug level
+[   17.819764] zx279133-uni-serdes 16100000.phy: Uni SerDes lane 1 sgmii profile ready, status 0xffff707e/0x11
+[   17.941766] zx279133-uni-serdes 16100000.phy: Uni SerDes lane 1 sgmii profile ready, status 0xffff78f9/0x11
+- generating board file -
+[   18.942229] zx279133-eth 19000000.ethernet: XMAC1 sgmii XPCS link down after Uni-SerDes rearm (0x84=0x0 vend2 bmcr=0x140 bmsr=0x109 dig1=0x2000 an_ctrl=0x14 an_sts=0xa)
+[   18.957837] zx279133-eth 19000000.ethernet lan1: Link is Up - 1Gbps/Full - flow control off
+[   19.054637] zx279133-eth 19000000.ethernet lan1: Link is Down
+[   19.064657] procd: - early -
+[   19.064727] procd: - watchdog -
+[   19.107299] mtdblock: MTD device 'rootfs_data' is NAND, please consider using UBI block devices instead.
+[   19.247502] mtdblock: MTD device 'rootfs_data' is NAND, please consider using UBI block devices instead.
+[   19.396028] mtdblock: MTD device 'rootfs_data' is NAND, please consider using UBI block devices instead.
+[   19.544173] mtdblock: MTD device 'rootfs_data' is NAND, please consider using UBI block devices instead.
+[   19.594144] procd: - watchdog -
+[   19.596323] procd: - ubus -
+Please press Enter to activate this conso[   19.648141] procd: - init -
+le.
+[   19.697877] mtdblock: MTD device 'rootfs_data' is NAND, please consider using UBI block devices instead.
+[   19.848295] mtdblock: MTD device 'rootfs_data' is NAND, please consider using UBI block devices instead.
+[   19.925226] kmodloader: loading kernel modules from /etc/modules.d/*
+[   20.010583] NET: Registered PF_ALG protocol family
+[   20.018377] mtdblock: MTD device 'rootfs_data' is NAND, please consider using UBI block devices instead.
+[   20.022498] MACsec IEEE 802.1AE
+[   20.038750] PFKEY is deprecated and scheduled to be removed in 2027, please contact the netdev mailing list
+[   20.038774] NET: Registered PF_KEY protocol family
+[   20.040634] Initializing XFRM netlink socket
+[   20.042568] tun: Universal TUN/TAP device driver, 1.6
+[   20.072882] ipip: IPv4 and MPLS over IPv4 tunneling driver
+[   20.082031] sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver
+[   20.137267] zx279133-pon 19000000.ethernet:pon: ZTE PON initialized (mode=7, mac_mode=3, irq=45, seq=zx279132-an1, pll_stat=0xf84bb9f, rx_stat=0x4000304)
+[   20.137573] zx279133-pon 19000000.ethernet:pon: native /dev/zte-pon registered (ABI v2, irq=45, disable_tx=0)
+[   20.138982] gre: GRE over IPv4 demultiplexer driver
+[   20.139794] urngd: v1.0.2 started.
+[   20.140054] ip_gre: GRE over IPv4 tunneling driver
+[   20.143186] ip6_gre: GRE over IPv6 tunneling driver
+[   20.200475] zx279133-eth 19000000.ethernet: NPU flow scale-up active: ddr_ways=4 cuckoo=1 age_sweep=1 bidir_age=1 entry_sz=440
+[   20.296655] mtdblock: MTD device 'rootfs_data' is NAND, please consider using UBI block devices instead.
+[   20.367063] Loading modules backported from Linux version v6.18.67-0-g18432203a
+[   20.367073] Backport generated by backports.git 2745f61
+[   20.415690] wireguard: WireGuard 1.0.0 loaded. See www.wireguard.com for information.
+[   20.415703] wireguard: Copyright (C) 2015-2019 Jason A. Donenfeld <Jason@zx2c4.com>. All Rights Reserved.
+[   20.416810] IPsec XFRM device driver
+[   20.451731] xt_time: kernel timezone is -0000
+[   20.459616] mtdblock: MTD device 'rootfs_data' is NAND, please consider using UBI block devices instead.
+[   20.506376] PPP generic driver version 2.4.2
+[   20.507543] PPP MPPE Compression module registered
+[   20.508276] NET: Registered PF_PPPOX protocol family
+[   20.510336] kmodloader: done loading kernel modules from /etc/modules.d/*
+[   20.607996] mtdblock: MTD device 'rootfs_data' is NAND, please consider using UBI block devices instead.
+[   20.608648] jffs2: NAND pages can be programmed once: clean markers are in the data, 4096 bytes
+[   26.628572] zx279133-pon 19000000.ethernet:pon pon: ZTE PON: interface UP (mode=7)
+[   26.628866] 8021q: adding VLAN 0 to HW filter on device pon
+[   26.741786] jffs2: NAND pages can be programmed once: clean markers are in the data, 4096 bytes
+[   26.822459] jffs2: NAND pages can be programmed once: clean markers are in the data, 4096 bytes
+[   26.924981] jffs2: NAND pages can be programmed once: clean markers are in the data, 4096 bytes
+[   27.174417] zx279133-ge 19000000.ethernet:ge-ports lan2: Link is Down
+[   27.174681] 8021q: adding VLAN 0 to HW filter on device lan2
+[   27.175102] br-lan: port 1(lan2) entered blocking state
+[   27.175113] br-lan: port 1(lan2) entered disabled state
+[   27.175144] zx279133-ge 19000000.ethernet:ge-ports lan2: entered allmulticast mode
+[   27.175342] zx279133-ge 19000000.ethernet:ge-ports lan2: entered promiscuous mode
+[   27.196692] zx279133-ge 19000000.ethernet:ge-ports lan3: Link is Down
+[   27.196927] 8021q: adding VLAN 0 to HW filter on device lan3
+[   27.197569] br-lan: port 2(lan3) entered blocking state
+[   27.197579] br-lan: port 2(lan3) entered disabled state
+[   27.197608] zx279133-ge 19000000.ethernet:ge-ports lan3: entered allmulticast mode
+[   27.197825] zx279133-ge 19000000.ethernet:ge-ports lan3: entered promiscuous mode
+[   27.210240] zx279133-ge 19000000.ethernet:ge-ports lan4: Link is Down
+[   27.210520] 8021q: adding VLAN 0 to HW filter on device lan4
+[   27.213791] br-lan: port 3(lan4) entered blocking state
+[   27.213809] br-lan: port 3(lan4) entered disabled state
+[   27.213857] zx279133-ge 19000000.ethernet:ge-ports lan4: entered allmulticast mode
+[   27.214110] zx279133-ge 19000000.ethernet:ge-ports lan4: entered promiscuous mode
+[   27.224845] zx279133-pon 19000000.ethernet:pon pon: ZTE PON: interface DOWN
+[   27.229578] zx279133-pon 19000000.ethernet:pon pon: ZTE PON: interface UP (mode=7)
+[   27.229680] 8021q: adding VLAN 0 to HW filter on device pon
+[   27.313175] zx279133-eth 19000000.ethernet lan1: PHY [14f01000.mdio:01] driver [RTL8221B-VB-CG 2.5Gbps PHY] (irq=POLL)
+[   27.313442] zx279133-eth 19000000.ethernet lan1: configuring for phy/sgmii link mode
+[   27.342890] 8021q: adding VLAN 0 to HW filter on device lan1
+[   28.456396] zx279133-uni-serdes 16100000.phy: Uni SerDes lane 1 sgmii profile ready, status 0xffff747e/0x11
+[   29.457152] zx279133-eth 19000000.ethernet: XMAC1 sgmii XPCS link down after Uni-SerDes rearm (0x84=0x0 vend2 bmcr=0x140 bmsr=0x109 dig1=0x2000 an_ctrl=0x14 an_sts=0xa)
+[   29.461624] zx279133-eth 19000000.ethernet lan1: Link is Up - 1Gbps/Full - flow control off
+[   31.403886] zx279133-ge 19000000.ethernet:ge-ports lan3: Link is Up - 1000Mbps/Full
+[   31.404057] br-lan: port 2(lan3) entered blocking state
+[   31.404069] br-lan: port 2(lan3) entered forwarding state
+[   32.243792] g100-autorun: starting ...
+[   32.251294] jffs2: NAND pages can be programmed once: clean markers are in the data, 4096 bytes
+[   32.711438] g100: JFFS2 overlay ready on mtdblock7
+[   42.915033] zx279133-pon 19000000.ethernet:pon: ZTE PON: Assigned ONU-ID 0, state -> O4
+[   43.121198] zx279133-pon 19000000.ethernet:pon: ZTE PON: OMCI RX/TX ready (rx=idm_native, onu_id=0, 0x280000=0x0, 0x280054=0x1ff, 0x280058=0x0)
+[   43.121244] zx279133-pon 19000000.ethernet:pon: ZTE PON: Ranging EqD=615111 complete, state -> O5
+[   43.177243] zx279133-pon 19000000.ethernet:pon: ZTE PON: Downstream OMCI-MIC verified OK (path=idm, TID=0xf362, len=48)
+[   43.178097] zx279133-pon 19000000.ethernet:pon: ZTE PON: latched native mcode_intel IDM OMCI TX path
+[   43.243121] zx279133-pon 19000000.ethernet:pon: ZTE PON: PLOAM Key_Control flag=0 key_idx=1 seq=11
+[   43.249617] zx279133-pon 19000000.ethernet:pon: ZTE PON: PLOAM Key_Control flag=1 key_idx=1 seq=12
+[   43.679779] zx279133-pon 19000000.ethernet:pon: ZTE PON: PLOAM Assign_Alloc-ID alloc=1024 slot=1 flag=0x1
+[   43.679887] zx279133-pon 19000000.ethernet:pon: ZTE PON: PLOAM Assign_Alloc-ID alloc=1024 slot=1 flag=0x1
+[   43.679975] zx279133-pon 19000000.ethernet:pon: ZTE PON: PLOAM Assign_Alloc-ID alloc=1024 slot=1 flag=0x1
+[   43.873605] zx279133-pon 19000000.ethernet:pon: ZTE PON: Applied 6 flow(s), primary GEM=0x400 (mc_gem=0x0, tx_ctrl=0x8080400, vlan_rewrite=0)
+[   43.969867] zx279133-pon 19000000.ethernet:pon: ZTE PON: Applied 6 flow(s), primary GEM=0x400 (mc_gem=0x0, tx_ctrl=0x8080400, vlan_rewrite=0)
+[   44.102564] zx279133-pon 19000000.ethernet:pon: ZTE PON: Applied 6 flow(s), primary GEM=0x400 (mc_gem=0x0, tx_ctrl=0x8080400, vlan_rewrite=0)
+[  104.593478] g100-autorun: done

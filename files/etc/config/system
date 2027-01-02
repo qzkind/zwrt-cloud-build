@@ -1,0 +1,36 @@
+
+config system
+	option hostname '永强网络'
+	option timezone 'CST-8'
+	option zonename 'Asia/Shanghai'
+	option ttylogin '0'
+	option log_size '128'
+	option urandom_seed '0'
+	option zte_pon_mac_init '1'
+	option zte_duid_ll_migrated '1'
+	option sr1010_defaults '1'
+	option zte_onu_net_init '1'
+	option log_proto 'udp'
+	option conloglevel '8'
+	option cronloglevel '7'
+
+config timeserver 'ntp'
+	option enable_server '1'
+	list server 'ntp.tencent.com'
+	list server 'ntp1.aliyun.com'
+	list server 'ntp.ntsc.ac.cn'
+	list server 'cn.ntp.org.cn'
+	option interface 'lan'
+
+config led 'led_g100_sfp'
+	option name 'SFP'
+	option sysfs 'g100:sfp'
+	option trigger 'netdev'
+	option mode 'link'
+	option dev 'lan5'
+
+config imm_init
+	option lang '1'
+	option system_chn '1'
+	option apk_mirror 'https://mirrors.vsean.net/openwrt'
+

@@ -1,0 +1,2044 @@
+2026-12-30 11:30:14 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+========================================================
+  TE100X 网络分析仪
+  本机访问   : http://127.0.0.1:8000
+  局域网访问 : 默认关闭。需要时用 --lan 启动（会自动生成访问令牌）
+  设备       : 192.168.1.253:3000
+  模式       : 真实设备
+  窗口       : 桌面窗口
+========================================================
+[DB ERROR] list_templates: invalid literal for int() with base 10: ''
+2026-12-30 13:27:58 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+2026-12-30 16:12:37 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+========================================================
+  TE100X 网络分析仪
+  本机访问   : http://127.0.0.1:8000
+  局域网访问 : 默认关闭。需要时用 --lan 启动（会自动生成访问令牌）
+  设备       : 192.168.1.253:3000
+  模式       : 真实设备
+  窗口       : 桌面窗口
+========================================================
+[DB ERROR] list_templates: invalid literal for int() with base 10: ''
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 55740)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3032, in do_GET
+    with open(fp, 'r', encoding='utf-8') as f:
+        ^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3138, in api_status
+            conn.commit()
+               ^^^^^^^^^^
+    ...<2 lines>...
+    except Exception as e:
+    ^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3013, in _json
+    except Exception:
+        ^^^^^^^^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+2026-12-30 16:49:18 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+========================================================
+  TE100X 网络分析仪
+  本机访问   : http://127.0.0.1:8000
+  局域网访问 : 默认关闭。需要时用 --lan 启动（会自动生成访问令牌）
+  设备       : 192.168.1.253:3000
+  模式       : 真实设备
+  窗口       : 桌面窗口
+========================================================
+[DB ERROR] list_templates: invalid literal for int() with base 10: ''
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 16085)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3458, in do_GET
+    非浏览器客户端（curl/脚本直连）放行，保持向后兼容。"""
+          ^^^^^^^^^^^
+  File "network_analyzer.py", line 3574, in api_status
+    elif path == '/api/history/archive':
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        self.api_history_delete(params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3431, in _json
+    return []
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+2026-12-30 17:35:56 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+2026-12-30 17:52:58 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+========================================================
+  TE100X 网络分析仪
+  本机访问   : http://127.0.0.1:8000
+  局域网访问 : 默认关闭。需要时用 --lan 启动（会自动生成访问令牌）
+  设备       : 192.168.1.253:3000
+  模式       : 真实设备
+  窗口       : 桌面窗口
+========================================================
+[DB ERROR] list_templates: invalid literal for int() with base 10: ''
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 38950)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+[DB ERROR] list_templates: invalid literal for int() with base 10: ''
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 4107)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 6393)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 41213)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 26210)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 25159)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 57234)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 49331)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 51496)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 46665)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 32536)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 4064)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 13048)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 39274)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 2275)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 21880)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 6826)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 50890)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 15596)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 44599)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 41465)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 18414)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 15270)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 48452)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 19640)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 49667)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 9548)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 36275)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 62430)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 47673)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 15475)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3530, in do_GET
+    self.api_history()
+    ~~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 4095, in api_history
+    return self._json({'history': list_history()})
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 60382)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 47820)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 13561)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 7999)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 26255)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 14806)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 30290)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 1910)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 3782)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 32752)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 38784)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 65507)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 60820)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 21950)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 13983)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 20898)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 61941)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 63582)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 61683)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 31301)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 2870)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 32259)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 30418)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 52611)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 40859)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 62091)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 11078)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 23829)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 53274)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+2026-12-30 18:00:23 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 59537)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 44161)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 8789)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+[DB ERROR] list_templates: invalid literal for int() with base 10: ''
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 25861)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 14378)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 47369)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+2026-12-30 18:07:04 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+2026-12-30 18:11:29 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+========================================================
+  TE100X 网络分析仪
+  本机访问   : http://127.0.0.1:8000
+  局域网访问 : 默认关闭。需要时用 --lan 启动（会自动生成访问令牌）
+  设备       : 192.168.1.253:3000
+  模式       : 真实设备
+  窗口       : 桌面窗口
+========================================================
+2026-12-30 18:11:36 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 36565)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 24129)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3634, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+[DB ERROR] list_templates: invalid literal for int() with base 10: ''
+[DB ERROR] list_templates: invalid literal for int() with base 10: ''
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 23241)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    def _json(self, obj, code=200):
+                ^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3634, in api_status
+        send_ports = STATE.get('send_ports') or set()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        self._overlay_send(ports, running, send_ports)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 26096)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3518, in do_GET
+    def _json(self, obj, code=200):
+                ^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3634, in api_status
+        send_ports = STATE.get('send_ports') or set()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        self._overlay_send(ports, running, send_ports)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3491, in _json
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+[DB ERROR] list_templates: invalid literal for int() with base 10: ''
+2026-12-30 18:26:22 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+2026-12-30 18:27:45 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+2026-12-30 18:30:09 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+2026-12-30 18:31:56 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+2026-12-30 18:39:19 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+========================================================
+  TE100X 网络分析仪
+  本机访问   : http://127.0.0.1:8000
+  局域网访问 : 默认关闭。需要时用 --lan 启动（会自动生成访问令牌）
+  设备       : 192.168.1.253:3000
+  模式       : 真实设备
+  窗口       : 桌面窗口
+========================================================
+========================================================
+  TE100X 网络分析仪
+  本机访问   : http://127.0.0.1:8000
+  局域网访问 : 默认关闭。需要时用 --lan 启动（会自动生成访问令牌）
+  设备       : 192.168.1.253:3000
+  模式       : 真实设备
+  窗口       : 桌面窗口
+========================================================
+[DB ERROR] list_templates: invalid literal for int() with base 10: ''
+[DB ERROR] list_templates: invalid literal for int() with base 10: ''
+[DB ERROR] list_templates: invalid literal for int() with base 10: ''
+[DB ERROR] list_templates: invalid literal for int() with base 10: ''
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 22801)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3578, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3694, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3551, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+[DB ERROR] list_templates: invalid literal for int() with base 10: ''
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 12656)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3578, in do_GET
+    self._json({'ok': False, 'error': '未授权访问'}, 403)
+            ^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3694, in api_status
+    with STATE_LOCK:
+           ^^^^^^^^^
+    ...<2 lines>...
+    if DEMO_MODE:
+    ^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3551, in _json
+    except Exception:
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+2026-12-30 18:44:35 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+2026-12-30 18:54:44 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+2026-12-30 19:39:46 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+2026-12-30 19:40:17 [DB ERROR] list_templates: invalid literal for int() with base 10: ''
+========================================================
+  TE100X 网络分析仪
+  本机访问   : http://127.0.0.1:8000
+  局域网访问 : 默认关闭。需要时用 --lan 启动（会自动生成访问令牌）
+  设备       : 192.168.1.253:3000
+  模式       : 真实设备
+  窗口       : 桌面窗口
+========================================================
+========================================================
+  TE100X 网络分析仪
+  本机访问   : http://127.0.0.1:8000
+  局域网访问 : 默认关闭。需要时用 --lan 启动（会自动生成访问令牌）
+  设备       : 192.168.1.253:3000
+  模式       : 真实设备
+  窗口       : 桌面窗口
+========================================================
+========================================================
+  TE100X 网络分析仪
+  本机访问   : http://127.0.0.1:8000
+  局域网访问 : 默认关闭。需要时用 --lan 启动（会自动生成访问令牌）
+  设备       : 192.168.1.253:3000
+  模式       : 真实设备
+  窗口       : 桌面窗口
+========================================================
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 5300)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http\server.py", line 447, in handle
+  File "http\server.py", line 435, in handle_one_request
+  File "network_analyzer.py", line 3769, in do_GET
+    self.api_status()
+    ~~~~~~~~~~~~~~~^^
+  File "network_analyzer.py", line 3885, in api_status
+    return self._json({'ok': ok, 'host': STATE.get('device_host', DEVICE_HOST),
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'demo': False, 'connected': ok,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'ports': ports, 'running': running,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       'progress': STATE['progress']})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "network_analyzer.py", line 3742, in _json
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "socketserver.py", line 845, in write
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+----------------------------------------
+========================================================
+  TE100X 网络分析仪
+  本机访问   : http://127.0.0.1:8000
+  局域网访问 : 默认关闭。需要时用 --lan 启动（会自动生成访问令牌）
+  设备       : 192.168.1.253:3000
+  模式       : 真实设备
+  窗口       : 桌面窗口
+========================================================

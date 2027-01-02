@@ -1,0 +1,13 @@
+{
+	"admin/services/toolbox": {
+		"title": "永强工具箱",
+		"order": 15,
+		"action": {
+			"type": "view",
+			"path": "toolbox"
+		},
+		"depends": {
+			"acl": [ "luci-app-toolbox" ]
+		}
+	}
+}

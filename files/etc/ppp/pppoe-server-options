@@ -1,0 +1,22 @@
+# PPP options for the PPPoE server
+# LIC: GPL
+login
+lcp-echo-interval 10
+lcp-echo-failure 2
+mru 1492
+mtu 1492
+
+# >>> pppoe auth >>>
+noauth
+# <<< pppoe auth <<<
+# >>> pppoe dual-stack >>>
++ipv6
+ipv6cp-use-persistent
+ipv6 ::1
+ipv6-up-script /etc/ppp/ipv6-up
+ipv6-down-script /etc/ppp/ipv6-down
+# <<< pppoe dual-stack <<<
+# >>> pppoe online >>>
+ip-up-script /etc/ppp/pppoe-online-up
+ip-down-script /etc/ppp/pppoe-online-down
+# <<< pppoe online <<<

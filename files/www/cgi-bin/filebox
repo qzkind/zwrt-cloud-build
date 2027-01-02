@@ -1,0 +1,290 @@
+#!/usr/bin/ucode
+// 永强工具箱 - 文件备份 CGI (v2: 目录支持 + 流式上传)
+// 存储优先级: /mnt/usb/tfilebox (U盘已挂载) > /etc/tfilebox (路由器闪存)
+import { lsdir, stat, mkdir, unlink, popen, open, rename } from 'fs';
+
+function pick_base() {
+	if (stat('/mnt/usb/tfilebox'))
+		return '/mnt/usb/tfilebox';
+	return '/etc/tfilebox';
+}
+
+function usb_ok() {
+	return stat('/mnt/usb/tfilebox') ? 1 : 0;
+}
+
+function free_kb(path) {
+	const p = popen('df -k ' + path + ' 2>/dev/null | tail -n 1', 'r');
+	if (!p)
+		return -1;
+	const line = p.read('all');
+	p.close();
+	const f = split(trim(line), /[ \t]+/);
+	if (length(f) >= 4)
+		return int(f[3]);
+	return -1;
+}
+
+function esc(s) {
+	s = (s == null) ? '' : '' + s;
+	s = replace(s, /\\/g, '\\\\');
+	s = replace(s, /"/g, '\\"');
+	return s;
+}
+
+function urldecode(s) {
+	s = (s == null) ? '' : '' + s;
+	const HEX = '0123456789abcdef';
+	const HEXU = '0123456789ABCDEF';
+	let out = '';
+	for (let i = 0; i < length(s); i++) {
+		const c = substr(s, i, 1);
+		if (c == '+' ) {
+			out += ' ';
+		} else if (c == '%' && i + 2 < length(s)) {
+			const h1 = substr(s, i + 1, 1);
+			const h2 = substr(s, i + 2, 1);
+			const a = index(HEX, h1) >= 0 ? index(HEX, h1) : index(HEXU, h1);
+			const b = index(HEX, h2) >= 0 ? index(HEX, h2) : index(HEXU, h2);
+			if (a >= 0 && b >= 0) {
+				out += chr(a * 16 + b);
+				i += 2;
+			} else {
+				out += c;
+			}
+		} else {
+			out += c;
+		}
+	}
+	return out;
+}
+
+function qs_get(key) {
+	const qs = getenv('QUERY_STRING') || '';
+	const pairs = split(qs, '&');
+	for (let pair in pairs) {
+		const kv = split(pair, '=');
+		if (kv[0] == key)
+			return urldecode(length(kv) > 1 ? kv[1] : '');
+	}
+	return null;
+}
+
+// 单段名称清洗: 保留中文等多字节字符与安全 ASCII 字符
+function safe_seg(n) {
+	n = trim((n == null) ? '' : '' + n);
+	if (!n || n == '.' || n == '..')
+		return null;
+	let out = '';
+	const ok = ' ._()-+@#[]~';
+	for (let i = 0; i < length(n); i++) {
+		const c = substr(n, i, 1);
+		const code = ord(c);
+		if (code >= 128 || (code >= 48 && code <= 57) || (code >= 65 && code <= 90) ||
+		    (code >= 97 && code <= 122) || index(ok, c) >= 0)
+			out += c;
+		else
+			out += '_';
+	}
+	out = trim(out);
+	if (!out || out == '.' || out == '..')
+		return null;
+	return out;
+}
+
+// 相对路径(可含多级目录) -> 清洗后的 'a/b/c'，非法返回 null
+function rel_path(raw) {
+	if (raw == null)
+		return '';
+	let s = '' + raw;
+	s = replace(s, /\\/g, '/');
+	const parts = split(s, '/');
+	let out = '';
+	for (let p in parts) {
+		if (!p)
+			continue;
+		const seg = safe_seg(p);
+		if (seg == null) {
+			if (p == '..' || trim(p) == '..')
+				return null;
+			continue;
+		}
+		out = out ? (out + '/' + seg) : seg;
+	}
+	return out;
+}
+
+function mkdir_p(path) {
+	const parts = split(path, '/');
+	let cur = '';
+	for (let p in parts) {
+		cur += '/' + p;
+		if (cur == '/' || cur == '')
+			continue;
+		if (!stat(cur))
+			mkdir(cur);
+	}
+}
+
+function dirname(path) {
+	let last = -1;
+	for (let i = 0; i < length(path); i++) {
+		if (substr(path, i, 1) == '/')
+			last = i;
+	}
+	if (last <= 0)
+		return '/';
+	return substr(path, 0, last);
+}
+
+function ok_json(extra) {
+	let s = 'Content-Type: application/json; charset=utf-8\r\n\r\n{"ok":1';
+	if (extra)
+		s += ',' + extra;
+	s += '}';
+	print(s);
+}
+
+function err(msg) {
+	print('Content-Type: application/json; charset=utf-8\r\n\r\n{"ok":0,"err":"' + esc(msg) + '"}');
+}
+
+const BASE = pick_base();
+if (!stat('/etc/tfilebox'))
+	popen('mkdir -p /etc/tfilebox');
+if (usb_ok() && !stat(BASE))
+	mkdir_p(BASE);
+
+const op = qs_get('op') || 'list';
+
+// 把相对路径转成绝对路径，非法返回 null
+function abs_of(rel) {
+	if (rel == null || rel == '')
+		return BASE;
+	return BASE + '/' + rel;
+}
+
+if (getenv('REQUEST_METHOD') == 'POST') {
+	if (op == 'up') {
+		const rel = rel_path(qs_get('f'));
+		if (rel == null || rel == '') {
+			err('bad filename');
+			return;
+		}
+		const path = abs_of(rel);
+		mkdir_p(dirname(path));
+		const tmp = path + '.part';
+		const fout = open(tmp, 'w');
+		if (!fout) {
+			err('cannot create file');
+			return;
+		}
+		let total = 0;
+		const fin = open('/dev/stdin', 'r');
+		if (fin) {
+			while (true) {
+				const c = fin.read(262144);
+				if (!c || length(c) == 0)
+					break;
+				fout.write(c);
+				total += length(c);
+			}
+			fin.close();
+		}
+		fout.close();
+		rename(tmp, path);
+		ok_json('"name":"' + esc(rel) + '","size":' + total + ',"usb":' + usb_ok());
+	} else if (op == 'del') {
+		const rel = rel_path(qs_get('f'));
+		if (rel == null || rel == '') {
+			err('bad filename');
+			return;
+		}
+		const path = abs_of(rel);
+		const st = stat(path);
+		if (!st) {
+			err('not found');
+			return;
+		}
+		if (st.type == 'directory') {
+			// 白名单已排除单引号, 路径可安全放入单引号
+			popen("rm -rf -- '" + path + "'").close();
+		} else {
+			unlink(path);
+		}
+		ok_json();
+	} else if (op == 'mkdir') {
+		const rel = rel_path(qs_get('f'));
+		if (rel == null || rel == '') {
+			err('bad dirname');
+			return;
+		}
+		mkdir_p(abs_of(rel));
+		ok_json('"name":"' + esc(rel) + '"');
+	} else {
+		err('unknown op: ' + op);
+	}
+	return;
+}
+
+// GET
+if (op == 'list') {
+	const drel = rel_path(qs_get('d'));
+	const dir = abs_of(drel == null ? '' : drel);
+	let items = [];
+	let ni = 0;
+	if (stat(dir)) {
+		const names = lsdir(dir);
+		for (let n in names) {
+			const st = stat(dir + '/' + n);
+			if (!st)
+				continue;
+			if (st.type == 'file') {
+				items[ni] = { n: n, sz: st.size, mt: st.mtime, d: 0 };
+				ni++;
+			} else if (st.type == 'directory') {
+				items[ni] = { n: n, sz: 0, mt: st.mtime, d: 1 };
+				ni++;
+			}
+		}
+	}
+	let out = 'Content-Type: application/json; charset=utf-8\r\n\r\n{"ok":1,"usb":' + usb_ok() +
+		',"base":"' + esc(BASE) + '","dir":"' + esc(drel == null ? '' : drel) +
+		'","free_kb":' + free_kb(BASE) + ',"files":[';
+	for (let i = 0; i < length(items); i++) {
+		if (i)
+			out += ',';
+		out += '{"name":"' + esc(items[i].n) + '","is_dir":' + items[i].d +
+			',"size":' + items[i].sz + ',"mtime":' + items[i].mt + '}';
+	}
+	out += ']}';
+	print(out);
+} else if (op == 'down') {
+	const rel = rel_path(qs_get('f'));
+	if (rel == null || rel == '') {
+		err('bad filename');
+		return;
+	}
+	const path = abs_of(rel);
+	const st = stat(path);
+	if (!st || st.type == 'directory') {
+		err('not found');
+		return;
+	}
+	print('Content-Type: application/octet-stream\r\n');
+	printf('Content-Length: %d\r\n\r\n', st.size);
+	const f = open(path, 'r');
+	if (!f)
+		return;
+	while (true) {
+		const chunk = f.read(262144);
+		if (!chunk || length(chunk) == 0)
+			break;
+		print(chunk);
+	}
+	f.close();
+} else if (op == 'info') {
+	ok_json('"base":"' + esc(BASE) + '","usb":' + usb_ok() + ',"free_kb":' + free_kb(BASE));
+} else {
+	err('unknown op: ' + op);
+}

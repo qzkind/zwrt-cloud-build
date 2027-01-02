@@ -1,0 +1,353 @@
+#!/usr/bin/ucode
+// 永强工具箱 - U盘管理 CGI
+// op: status | snap | del | down | mount | umount
+import { stat, lsdir, popen, open, unlink, readfile } from 'fs';
+
+const MNT = '/mnt/usb';
+const SNAP_DIR = '/mnt/usb/backup';
+const SNAP_SH = '/usr/bin/toolbox-snapshot.sh';
+
+function esc(s) {
+	s = (s == null) ? '' : '' + s;
+	s = replace(s, /\\/g, '\\\\');
+	s = replace(s, /"/g, '\\"');
+	s = replace(s, /\n/g, '\\n');
+	s = replace(s, /\r/g, '');
+	s = replace(s, /\t/g, '\\t');
+	return s;
+}
+
+function qs_get(key) {
+	const qs = getenv('QUERY_STRING') || '';
+	const pairs = split(qs, '&');
+	for (let pair in pairs) {
+		const kv = split(pair, '=');
+		if (kv[0] == key)
+			return length(kv) > 1 ? kv[1] : '';
+	}
+	return null;
+}
+
+function ok_json(extra) {
+	let s = 'Content-Type: application/json; charset=utf-8\r\n\r\n{"ok":1';
+	if (extra)
+		s += ',' + extra;
+	s += '}';
+	print(s);
+}
+
+function err(msg) {
+	print('Content-Type: application/json; charset=utf-8\r\n\r\n{"ok":0,"err":"' + esc(msg) + '"}');
+}
+
+// 执行 shell 命令, 返回 { code, out }
+function run(cmd) {
+	const p = popen('{ ' + cmd + ' ; } 2>&1; echo "__RC__=$?"', 'r');
+	if (!p)
+		return { code: -1, out: '' };
+	const raw = p.read('all');
+	p.close();
+	if (raw == null)
+		return { code: -1, out: '' };
+	const lines = split(raw, '\n');
+	let code = -1;
+	let keep = [];
+	let n = 0;
+	for (let line in lines) {
+		if (substr(line, 0, 7) == '__RC__=') {
+			code = int(substr(line, 7));
+		} else {
+			keep[n] = line;
+			n++;
+		}
+	}
+	let out = '';
+	for (let i = 0; i < n; i++) {
+		if (i)
+			out += '\n';
+		out += keep[i];
+	}
+	return { code: code, out: trim(out) };
+}
+
+function mount_info() {
+	const raw = readfile('/proc/mounts');
+	if (!raw)
+		return null;
+	const lines = split(raw, '\n');
+	for (let line in lines) {
+		const f = split(trim(line), /[ \t]+/);
+		if (length(f) >= 3 && f[1] == MNT)
+			return { dev: f[0], fstype: f[2], opts: (length(f) > 3 ? f[3] : '') };
+	}
+	return null;
+}
+
+function df_kb() {
+	const r = run('df -kP ' + MNT + ' | tail -n 1');
+	if (r.code != 0 || !r.out)
+		return null;
+	const f = split(r.out, /[ \t]+/);
+	if (length(f) < 5)
+		return null;
+	const total = int(f[1]);
+	const used = int(f[2]);
+	const avail = int(f[3]);
+	let pct = int(replace(f[4], /%/g, ''));
+	if (pct <= 0 && total > 0)
+		pct = int(used * 100 / total);
+	return { total: total, used: used, free: avail, pct: pct };
+}
+
+function is_digit(c) {
+	return (c >= '0' && c <= '9');
+}
+
+function disks() {
+	let arr = [];
+	let n = 0;
+	const names = lsdir('/sys/block');
+	if (!names)
+		return arr;
+	for (let name in names) {
+		if (substr(name, 0, 2) != 'sd')
+			continue;
+		const dir = '/sys/block/' + name;
+		let sectors = int(trim(readfile(dir + '/size') || '0'));
+		let gb = int(sectors * 10 / 2097152) / 10;
+		let vendor = trim(readfile(dir + '/device/vendor') || '');
+		let model = trim(readfile(dir + '/device/model') || '');
+		let label = trim(vendor + ' ' + model);
+		let removable = trim(readfile(dir + '/removable') || '0') == '1' ? 1 : 0;
+		let parts = [];
+		let pn = 0;
+		const sub = lsdir(dir);
+		if (sub) {
+			for (let s in sub) {
+				if (s == name)
+					continue;
+				if (stat(dir + '/' + s + '/partition')) {
+					parts[pn] = '/dev/' + s;
+					pn++;
+				}
+			}
+		}
+		if (!pn) {
+			parts[0] = '/dev/' + name;
+			pn = 1;
+		}
+		arr[n] = { name: name, size_gb: gb, label: label, removable: removable, parts: parts };
+		n++;
+	}
+	return arr;
+}
+
+function is_snap_name(nm) {
+	if (nm == null)
+		return false;
+	nm = '' + nm;
+	// toolbox-YYYYMMDD-HHMM.tar.gz (28 chars)
+	if (length(nm) != 28)
+		return false;
+	if (substr(nm, 0, 8) != 'toolbox-')
+		return false;
+	if (substr(nm, 21, 7) != '.tar.gz')
+		return false;
+	if (substr(nm, 16, 1) != '-')
+		return false;
+	for (let i = 8; i < 16; i++) {
+		if (!is_digit(substr(nm, i, 1)))
+			return false;
+	}
+	for (let i = 17; i < 21; i++) {
+		if (!is_digit(substr(nm, i, 1)))
+			return false;
+	}
+	return true;
+}
+
+function list_snaps() {
+	let arr = [];
+	let n = 0;
+	const names = lsdir(SNAP_DIR);
+	if (!names)
+		return arr;
+	for (let nm in names) {
+		if (!is_snap_name(nm))
+			continue;
+		const st = stat(SNAP_DIR + '/' + nm);
+		if (!st || st.type != 'file')
+			continue;
+		arr[n] = { name: nm, size: st.size, mtime: st.mtime };
+		n++;
+	}
+	// mtime 降序
+	for (let i = 1; i < n; i++) {
+		const cur = arr[i];
+		let j = i - 1;
+		while (j >= 0 && arr[j].mtime < cur.mtime) {
+			arr[j + 1] = arr[j];
+			j--;
+		}
+		arr[j + 1] = cur;
+	}
+	return arr;
+}
+
+function auto_snap() {
+	if (!stat(SNAP_SH))
+		return 0;
+	const c = readfile('/etc/crontabs/root');
+	if (c && index(c, 'toolbox-snapshot.sh') >= 0)
+		return 1;
+	return 0;
+}
+
+function status_json() {
+	const m = mount_info();
+	let out = 'Content-Type: application/json; charset=utf-8\r\n\r\n{"ok":1';
+	out += ',"mounted":' + (m ? 1 : 0);
+	out += ',"mountpoint":"' + MNT + '"';
+	if (m) {
+		out += ',"device":"' + esc(m.dev) + '","fstype":"' + esc(m.fstype) + '","opts":"' + esc(m.opts) + '"';
+		const df = df_kb();
+		if (df) {
+			out += ',"total_kb":' + df.total + ',"used_kb":' + df.used +
+				',"free_kb":' + df.free + ',"use_pct":' + df.pct;
+		} else {
+			out += ',"total_kb":0,"used_kb":0,"free_kb":0,"use_pct":0';
+		}
+	} else {
+		out += ',"device":"","fstype":"","opts":"","total_kb":0,"used_kb":0,"free_kb":0,"use_pct":0';
+	}
+
+	const d = disks();
+	out += ',"disks":[';
+	for (let i = 0; i < length(d); i++) {
+		if (i)
+			out += ',';
+		const it = d[i];
+		out += '{"name":"' + esc(it.name) + '","size_gb":' + it.size_gb +
+			',"label":"' + esc(it.label) + '","removable":' + it.removable + ',"parts":[';
+		for (let j = 0; j < length(it.parts); j++) {
+			if (j)
+				out += ',';
+			out += '"' + esc(it.parts[j]) + '"';
+		}
+		out += ']}';
+	}
+	out += ']';
+
+	const s = list_snaps();
+	let total = 0;
+	out += ',"snapshots":[';
+	for (let i = 0; i < length(s); i++) {
+		if (i)
+			out += ',';
+		total += s[i].size;
+		out += '{"name":"' + esc(s[i].name) + '","size":' + s[i].size + ',"mtime":' + s[i].mtime + '}';
+	}
+	out += '],"snap_count":' + length(s) + ',"snap_bytes":' + total;
+	out += ',"auto_snap":' + auto_snap() + ',"snap_dir":"' + SNAP_DIR + '"';
+	out += '}';
+	print(out);
+}
+
+const op = qs_get('op') || 'status';
+
+if (op == 'status') {
+	status_json();
+} else if (op == 'snap') {
+	if (!mount_info()) {
+		err('U盘未挂载，请先插入或挂载U盘');
+	} else if (!stat(SNAP_SH)) {
+		err('快照脚本不存在');
+	} else {
+		const r = run('sh ' + SNAP_SH);
+		if (r.code != 0)
+			err('快照失败: ' + r.out);
+		else {
+			const s = list_snaps();
+			const latest = length(s) ? s[0].name : '';
+			ok_json('"msg":"快照完成","latest":"' + esc(latest) + '"');
+		}
+	}
+} else if (op == 'del') {
+	const nm = qs_get('name');
+	if (!is_snap_name(nm)) {
+		err('非法文件名');
+	} else if (!mount_info()) {
+		err('U盘未挂载');
+	} else {
+		const path = SNAP_DIR + '/' + nm;
+		const st = stat(path);
+		if (!st || st.type != 'file')
+			err('快照不存在');
+		else {
+			const r = unlink(path);
+			if (r === false || r === null)
+				err('删除失败');
+			else
+				ok_json('"name":"' + esc(nm) + '"');
+		}
+	}
+} else if (op == 'down') {
+	const nm = qs_get('name');
+	if (!is_snap_name(nm)) {
+		err('非法文件名');
+	} else {
+		const path = SNAP_DIR + '/' + nm;
+		const st = stat(path);
+		if (!st || st.type != 'file') {
+			err('快照不存在');
+		} else {
+			print('Content-Type: application/gzip\r\n');
+			print('Content-Disposition: attachment; filename="' + nm + '"\r\n');
+			printf('Content-Length: %d\r\n\r\n', st.size);
+			const f = open(path, 'r');
+			if (!f)
+				return;
+			while (true) {
+				const chunk = f.read(262144);
+				if (!chunk || length(chunk) == 0)
+					break;
+				print(chunk);
+			}
+			f.close();
+		}
+	}
+} else if (op == 'mount') {
+	if (mount_info()) {
+		ok_json('"msg":"已挂载"');
+	} else {
+		let dev = '';
+		const d = disks();
+		for (let i = 0; i < length(d) && !dev; i++) {
+			if (length(d[i].parts))
+				dev = d[i].parts[0];
+		}
+		if (!dev) {
+			err('未检测到U盘设备');
+		} else {
+			const r = run('mkdir -p ' + MNT + ' && mount ' + dev + ' ' + MNT);
+			if (r.code != 0)
+				err('挂载失败: ' + r.out);
+			else if (!mount_info())
+				err('挂载命令已执行但未挂上（U盘分区可能未格式化）');
+			else
+				ok_json('"msg":"挂载成功","device":"' + esc(dev) + '"');
+		}
+	}
+} else if (op == 'umount') {
+	if (!mount_info()) {
+		ok_json('"msg":"未挂载"');
+	} else {
+		const r = run('umount ' + MNT);
+		if (r.code != 0)
+			err('卸载失败（可能正在读写）: ' + r.out);
+		else
+			ok_json('"msg":"已卸载"');
+	}
+} else {
+	err('unknown op: ' + op);
+}

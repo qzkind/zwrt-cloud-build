@@ -8,7 +8,7 @@ config pppoe_accounts 'pppoe_accounts'
 	option ipv6_prefix 'auto'
 	option ipv6_local_ifid '1'
 	# --- PPPoE 服务器通用设置 (同步到 /etc/config/pppoe) ---
-	# interface 用实际桥接口名 br-lan；localip 必须独立网段，避开 br-lan 的 18.18.18.1
+	# interface 用实际桥接口名 br-lan；localip 必须独立网段，避开 br-lan 的 192.168.1.1
 	option interface 'br-lan'
 	option localip '192.168.20.1'
 	option firstremoteip '192.168.20.2'

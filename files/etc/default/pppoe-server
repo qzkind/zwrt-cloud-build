@@ -1,0 +1,1 @@
+OPTIONS="-C ZWRT-PPPOE -I br-lan -L 192.168.20.1 -R 192.168.20.2 -N 64 -O /etc/ppp/pppoe-server-options -r"

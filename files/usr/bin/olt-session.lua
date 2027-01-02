@@ -13,7 +13,7 @@ if not (host and port and vendor) then
 	os.exit(2)
 end
 
-local eol = (vendor == 'huawei') and '\r\n' or '\n'
+local eol = '\r\n'
 
 local function die(msg)
 	io.stderr:write(msg .. '\n')
@@ -79,11 +79,12 @@ local function wait_pred(pred, timeout_s)
 	return pred()
 end
 
--- 等待输出增长且末行回到提示符形态(以 # 或 > 结尾)
+-- 等待本次命令之后新收到的数据末尾出现提示符(以 # 或 > 结尾)
 local function wait_cmd_done(mark, timeout_s)
 	return wait_pred(function()
 		if #buffer <= mark then return false end
-		return last_line():match('[#>]$') ~= nil
+		local seg = buffer:sub(mark + 1)
+		return seg:match('[#>]%s*$') ~= nil
 	end, timeout_s or 25)
 end
 

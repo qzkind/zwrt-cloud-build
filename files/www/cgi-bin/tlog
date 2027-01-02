@@ -1,0 +1,214 @@
+#!/usr/bin/ucode
+// 永强工具箱 - 测试日志 CGI
+// 存储: /etc/tlog/data.jsonl (JSONL, 一行一条, 前端逐行解析)
+import { readfile, writefile, stat, mkdir, popen, open } from 'fs';
+
+const DATA = '/etc/tlog/data.jsonl';
+
+function esc(s) {
+	s = (s == null) ? '' : '' + s;
+	s = replace(s, /\\/g, '\\\\');
+	s = replace(s, /"/g, '\\"');
+	s = replace(s, /\n/g, '\\n');
+	s = replace(s, /\r/g, '');
+	s = replace(s, /\t/g, '\\t');
+	return s;
+}
+
+function jarr(a) {
+	let out = '[';
+	for (let i = 0; i < length(a); i++) {
+		if (i)
+			out += ',';
+		out += '"' + esc(a[i]) + '"';
+	}
+	return out + ']';
+}
+
+function qs_get(key) {
+	const qs = getenv('QUERY_STRING') || '';
+	const pairs = split(qs, '&');
+	for (let pair in pairs) {
+		const kv = split(pair, '=');
+		if (kv[0] == key)
+			return length(kv) > 1 ? kv[1] : '';
+	}
+	return null;
+}
+
+function read_body() {
+	let raw = '';
+	const f = open('/dev/stdin', 'r');
+	if (f) {
+		while (true) {
+			const c = f.read(4096);
+			if (!c || length(c) == 0)
+				break;
+			raw += c;
+		}
+		f.close();
+	}
+	if (!raw)
+		return null;
+	try {
+		return json(raw);
+	} catch (e) {
+		return null;
+	}
+}
+
+function ok_json(extra) {
+	let s = 'Content-Type: application/json; charset=utf-8\r\n\r\n{"ok":1';
+	if (extra)
+		s += ',' + extra;
+	s += '}';
+	print(s);
+}
+
+function err(msg) {
+	print('Content-Type: application/json; charset=utf-8\r\n\r\n{"ok":0,"err":"' + esc(msg) + '"}');
+}
+
+function read_lines() {
+	if (!stat(DATA))
+		return [];
+	const raw = readfile(DATA);
+	const lines = split(raw, '\n');
+	const res = [];
+	let n = 0;
+	for (let l in lines) {
+		const t = trim(l);
+		if (t) {
+			res[n] = t;
+			n++;
+		}
+	}
+	return res;
+}
+
+function write_lines(lines) {
+	let raw = '';
+	for (let l in lines)
+		raw += l + '\n';
+	writefile(DATA, raw);
+}
+
+function free_kb(path) {
+	const p = popen('df -k ' + path + ' 2>/dev/null | tail -n 1', 'r');
+	if (!p)
+		return -1;
+	const line = p.read('all');
+	p.close();
+	const f = split(trim(line), /[ \t]+/);
+	if (length(f) >= 4)
+		return int(f[3]);
+	return -1;
+}
+
+const op = qs_get('op') || 'list';
+mkdir('/etc/tlog');
+
+if (getenv('REQUEST_METHOD') == 'POST') {
+	const b = read_body();
+	if (!b) {
+		err('bad json body');
+		return;
+	}
+
+	if (op == 'add') {
+		const now = time();
+		const id = now + '-' + (length(read_lines()) + 1);
+		const entry = {
+			id: id,
+			ts: now,
+			pc: b.pc || '',
+			author: b.author || '',
+			title: b.title || '',
+			content: b.content || '',
+			tags: b.tags || []
+		};
+		const line = '{"id":"' + esc(entry.id) + '","ts":' + entry.ts +
+			',"pc":"' + esc(entry.pc) + '","author":"' + esc(entry.author) +
+			'","title":"' + esc(entry.title) + '","content":"' + esc(entry.content) +
+			'","tags":' + jarr(entry.tags) + '}';
+		writefile(DATA, (readfile(DATA) || '') + line + '\n');
+		ok_json('"id":"' + id + '","ts":' + now);
+	} else if (op == 'edit') {
+		if (!b.id) {
+			err('missing id');
+			return;
+		}
+		const lines = read_lines();
+		let found = 0;
+		const out = [];
+		let m = 0;
+		for (let l in lines) {
+			let e;
+			try { e = json(l); } catch (e2) { continue; }
+			if (e && e.id == b.id) {
+				found = 1;
+				e.title = b.title || e.title;
+				e.content = b.content || '';
+				e.tags = b.tags || [];
+				const now = time();
+				e.mts = now;
+				out[m] = '{"id":"' + esc(e.id) + '","ts":' + e.ts +
+					',"pc":"' + esc(e.pc) + '","author":"' + esc(e.author) +
+					'","title":"' + esc(e.title) + '","content":"' + esc(e.content) +
+					'","tags":' + jarr(e.tags) + (e.mts ? ',"mts":' + e.mts : '') + '}';
+				m++;
+			} else {
+				out[m] = l;
+				m++;
+			}
+		}
+		if (!found) {
+			err('id not found');
+			return;
+		}
+		write_lines(out);
+		ok_json();
+	} else if (op == 'del') {
+		if (!b.id) {
+			err('missing id');
+			return;
+		}
+		const lines = read_lines();
+		const out = [];
+		let found = 0;
+		let m = 0;
+		for (let l in lines) {
+			let e;
+			try { e = json(l); } catch (e2) { continue; }
+			if (e && e.id == b.id) {
+				found = 1;
+				continue;
+			}
+			out[m] = l;
+			m++;
+		}
+		if (!found) {
+			err('id not found');
+			return;
+		}
+		write_lines(out);
+		ok_json();
+	} else {
+		err('unknown op: ' + op);
+	}
+	return;
+}
+
+// GET 请求
+if (op == 'list') {
+	print('Content-Type: application/x-ndjson; charset=utf-8\r\n\r\n');
+	if (stat(DATA))
+		print(readfile(DATA));
+} else if (op == 'info') {
+	let n = 0;
+	if (stat(DATA))
+		n = length(read_lines());
+	ok_json('"path":"' + esc(DATA) + '","count":' + n + ',"free_kb":' + free_kb('/etc/tlog'));
+} else {
+	err('unknown op: ' + op);
+}

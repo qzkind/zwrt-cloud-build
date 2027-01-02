@@ -1,0 +1,30 @@
+#!/bin/sh
+# PPPoE 会话 IPv6 建立后配置服务器端全局地址（$1=接口名）
+[ -n "$1" ] || exit 0
+IFNAME="$1"
+IFID="$(uci -q get pppoe-accounts.pppoe_accounts.ipv6_local_ifid 2>/dev/null || echo 1)"
+PFX="$(uci -q get pppoe-accounts.pppoe_accounts.ipv6_prefix 2>/dev/null || echo auto)"
+
+PREFIX=""
+if [ "$PFX" != "auto" ]; then
+	PREFIX="${PFX%%/*}"
+	while [ "${PREFIX%:}" != "$PREFIX" ]; do PREFIX="${PREFIX%:}"; done
+else
+	addr=$(ip -6 addr show br-lan 2>/dev/null | awk '/scope global/ && $2 !~ /^fd/ && $2 !~ /^fe80/ {print $2; exit}')
+	if [ -n "$addr" ]; then
+		base="${addr%%/*}"
+		base="${base%%::*}"
+		g1="${base%%:*}"; rest="${base#*:}"
+		g2="${rest%%:*}"; rest="${rest#*:}"
+		g3="${rest%%:*}"; g4="${rest#*:}"
+		g4=$((0x$g4 + 1))
+		g4=$(printf '%x' "$g4")
+		PREFIX="$g1:$g2:$g3:$g4"
+	else
+		PREFIX="fd00:1"
+	fi
+fi
+
+ip -6 addr add "${PREFIX}::${IFID}/64" dev "$IFNAME" 2>/dev/null
+ip -6 route replace "${PREFIX}::/64" dev "$IFNAME" 2>/dev/null
+exit 0

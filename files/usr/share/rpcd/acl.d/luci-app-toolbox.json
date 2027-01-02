@@ -1,0 +1,12 @@
+{
+	"luci-app-toolbox": {
+		"description": "Grant access to Yongqiang Toolbox web UI",
+		"read": {
+			"file": {
+				"/www/toolbox/*": [ "read" ],
+				"/www/cgi-bin/usb": [ "exec" ],
+				"/www/cgi-bin/vpncli": [ "exec" ]
+			}
+		}
+	}
+}
